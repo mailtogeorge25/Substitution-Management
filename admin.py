@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import datetime
 import config
-from config import Button, setup_ttk_styles
+from config import Button, setup_ttk_styles, PlaceholderEntry, SCHOOL_NAME
 import database
 import timetable
 import leave
@@ -52,7 +52,7 @@ class AdminDashboard(tk.Tk):
 
         lbl_title = tk.Label(
             header_frame,
-            text="GOOD SHEPHERD CENTRAL SCHOOL - ADMIN PORTAL",
+            text=f"{SCHOOL_NAME} - ADMIN PORTAL",
             font=config.FONT_HEADER,
             fg="white",
             bg=config.COLOR_PRIMARY
@@ -161,23 +161,23 @@ class AdminDashboard(tk.Tk):
         lbl_form_head.pack(anchor=tk.W, pady=(0, 15))
 
         fields = [
-            ("Teacher ID:", "tid"),
-            ("Full Name:", "name"),
-            ("Username:", "uname"),
-            ("Password:", "pass"),
-            ("Primary Subject:", "subject"),
-            ("Department:", "dept"),
-            ("Phone Number:", "phone")
+            ("Teacher ID:", "tid", "e.g. T016"),
+            ("Full Name:", "name", "e.g. Mr. Sharma"),
+            ("Username:", "uname", "e.g. sharma"),
+            ("Password:", "pass", "e.g. pass123"),
+            ("Primary Subject:", "subject", None),
+            ("Department:", "dept", "e.g. Science"),
+            ("Phone Number:", "phone", "e.g. 9876543210")
         ]
 
         self.teacher_entries = {}
-        for label_text, key in fields:
+        for label_text, key, placeholder in fields:
             lbl = tk.Label(form_frame, text=label_text, font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
             lbl.pack(anchor=tk.W, pady=(4, 0))
             if key == "subject":
                 ent = ttk.Combobox(form_frame, values=config.SUBJECTS, font=config.FONT_BODY)
             else:
-                ent = ttk.Entry(form_frame, font=config.FONT_BODY)
+                ent = PlaceholderEntry(form_frame, placeholder=placeholder or "", is_password=(key == "pass"), font=config.FONT_BODY)
             ent.pack(fill=tk.X, pady=(0, 8))
             self.teacher_entries[key] = ent
 
@@ -205,7 +205,7 @@ class AdminDashboard(tk.Tk):
         lbl_s = tk.Label(search_frm, text="Search Teachers:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_s.pack(side=tk.LEFT, padx=5)
 
-        self.ent_teacher_search = ttk.Entry(search_frm, font=config.FONT_BODY)
+        self.ent_teacher_search = PlaceholderEntry(search_frm, placeholder="🔍 Search teacher by name or subject...", font=config.FONT_BODY)
         self.ent_teacher_search.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
         self.ent_teacher_search.bind("<KeyRelease>", lambda e: self.load_teachers_tree())
 
@@ -412,7 +412,7 @@ class AdminDashboard(tk.Tk):
 
         lbl_room = tk.Label(form_frame, text="Room Number:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_room.pack(anchor=tk.W, pady=(4, 0))
-        self.ent_tt_room = ttk.Entry(form_frame, font=config.FONT_BODY)
+        self.ent_tt_room = PlaceholderEntry(form_frame, placeholder="e.g. Room 101 or Lab 1", font=config.FONT_BODY)
         self.ent_tt_room.insert(0, "Room 101")
         self.ent_tt_room.pack(fill=tk.X, pady=(0, 15))
 
@@ -560,7 +560,7 @@ class AdminDashboard(tk.Tk):
 
         lbl_d = tk.Label(form_frame, text="Leave Date (YYYY-MM-DD):", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.pack(anchor=tk.W, pady=(4, 0))
-        self.ent_leave_date = ttk.Entry(form_frame, font=config.FONT_BODY)
+        self.ent_leave_date = PlaceholderEntry(form_frame, placeholder="YYYY-MM-DD", font=config.FONT_BODY)
         self.ent_leave_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_leave_date.pack(fill=tk.X, pady=(0, 10))
 
@@ -572,7 +572,7 @@ class AdminDashboard(tk.Tk):
 
         lbl_r = tk.Label(form_frame, text="Reason:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_r.pack(anchor=tk.W, pady=(4, 0))
-        self.ent_leave_reason = ttk.Entry(form_frame, font=config.FONT_BODY)
+        self.ent_leave_reason = PlaceholderEntry(form_frame, placeholder="e.g. Personal Leave, Medical...", font=config.FONT_BODY)
         self.ent_leave_reason.insert(0, "Personal Leave")
         self.ent_leave_reason.pack(fill=tk.X, pady=(0, 15))
 
@@ -657,7 +657,7 @@ class AdminDashboard(tk.Tk):
         lbl_d = tk.Label(top_card, text="Substitution Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.grid(row=0, column=0, padx=5, sticky="w")
 
-        self.ent_sub_date = ttk.Entry(top_card, font=config.FONT_BODY, width=14)
+        self.ent_sub_date = PlaceholderEntry(top_card, placeholder="YYYY-MM-DD", font=config.FONT_BODY, width=14)
         self.ent_sub_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_sub_date.grid(row=0, column=1, padx=5, sticky="w")
 
@@ -1030,7 +1030,7 @@ class AdminDashboard(tk.Tk):
         lbl_d = tk.Label(top_card, text="Report Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.pack(side=tk.LEFT, padx=5)
 
-        self.ent_rpt_date = ttk.Entry(top_card, font=config.FONT_BODY, width=14)
+        self.ent_rpt_date = PlaceholderEntry(top_card, placeholder="YYYY-MM-DD", font=config.FONT_BODY, width=14)
         self.ent_rpt_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_rpt_date.pack(side=tk.LEFT, padx=5)
 
@@ -1116,7 +1116,7 @@ class AdminDashboard(tk.Tk):
         lbl_q = tk.Label(search_card, text="Search Keyword:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_q.pack(side=tk.LEFT, padx=(15, 5))
 
-        self.ent_master_search = ttk.Entry(search_card, font=config.FONT_BODY, width=25)
+        self.ent_master_search = PlaceholderEntry(search_card, placeholder="🔍 Search keyword...", font=config.FONT_BODY, width=25)
         self.ent_master_search.pack(side=tk.LEFT, padx=5)
         self.ent_master_search.bind("<Return>", lambda e: self.perform_master_search())
 

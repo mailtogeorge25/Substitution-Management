@@ -1,14 +1,14 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import config
-from config import Button, setup_ttk_styles
+from config import Button, setup_ttk_styles, PlaceholderEntry, SCHOOL_NAME, FONT_FAMILY
 import database
 
 class LoginScreen(tk.Tk):
     def __init__(self, on_login_success_callback):
         super().__init__()
         setup_ttk_styles(self)
-        self.title("School Staff Management System - Login")
+        self.title(f"{SCHOOL_NAME} - Login")
         self.geometry("520x620")
         self.resizable(False, False)
         self.configure(bg=config.COLOR_BG_LIGHT)
@@ -37,8 +37,8 @@ class LoginScreen(tk.Tk):
 
         lbl_school = tk.Label(
             header_frame, 
-            text="GOOD SHEPHERD CENTRAL SCHOOL",
-            font=("Segoe UI", 12, "bold"),
+            text=SCHOOL_NAME,
+            font=(FONT_FAMILY, 12, "bold"),
             fg=config.COLOR_SIDEBAR_TEXT,
             bg=config.COLOR_PRIMARY
         )
@@ -47,7 +47,7 @@ class LoginScreen(tk.Tk):
         lbl_title = tk.Label(
             header_frame,
             text="Staff Management & Substitution System",
-            font=("Segoe UI", 15, "bold"),
+            font=(FONT_FAMILY, 15, "bold"),
             fg=config.COLOR_SECONDARY,
             bg=config.COLOR_PRIMARY
         )
@@ -66,19 +66,19 @@ class LoginScreen(tk.Tk):
         )
         lbl_login_head.pack(pady=(25, 20))
 
-        # Username Field
+        # Username Field with visible placeholder
         lbl_user = tk.Label(card_frame, text="Username / Teacher ID:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
         lbl_user.pack(anchor=tk.W, padx=35, pady=(5, 2))
 
-        self.ent_user = ttk.Entry(card_frame, font=config.FONT_BODY)
+        self.ent_user = PlaceholderEntry(card_frame, placeholder="e.g. admin or T001", font=config.FONT_BODY)
         self.ent_user.pack(fill=tk.X, padx=35, ipady=6, pady=(0, 15))
         self.ent_user.focus()
 
-        # Password Field
+        # Password Field with visible placeholder
         lbl_pass = tk.Label(card_frame, text="Password:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
         lbl_pass.pack(anchor=tk.W, padx=35, pady=(5, 2))
 
-        self.ent_pass = ttk.Entry(card_frame, font=config.FONT_BODY, show="•")
+        self.ent_pass = PlaceholderEntry(card_frame, placeholder="Enter password", is_password=True, font=config.FONT_BODY)
         self.ent_pass.pack(fill=tk.X, padx=35, ipady=6, pady=(0, 20))
 
         # Role Selection
@@ -199,9 +199,7 @@ class LoginScreen(tk.Tk):
             frm.pack(fill=tk.X, padx=30, pady=5)
             lbl = tk.Label(frm, text=label_text, font=config.FONT_BODY_BOLD, width=15, anchor="w")
             lbl.pack(side=tk.LEFT)
-            ent = ttk.Entry(frm, font=config.FONT_BODY)
-            if key == "password":
-                ent.config(show="•")
+            ent = PlaceholderEntry(frm, placeholder=f"Enter {label_text.replace(':', '')}", is_password=(key == "password"), font=config.FONT_BODY)
             ent.insert(0, val)
             ent.pack(side=tk.RIGHT, fill=tk.X, expand=True)
             entries[key] = ent

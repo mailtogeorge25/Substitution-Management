@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import datetime
 import config
-from config import Button, setup_ttk_styles
+from config import Button, setup_ttk_styles, PlaceholderEntry, SCHOOL_NAME
 import database
 import timetable
 import leave
@@ -43,7 +43,7 @@ class HODDashboard(tk.Tk):
 
         lbl_title = tk.Label(
             header_frame,
-            text="GOOD SHEPHERD CENTRAL SCHOOL - PRINCIPAL & HOD PORTAL (VIEW ONLY)",
+            text=f"{SCHOOL_NAME} - PRINCIPAL & HOD PORTAL (VIEW ONLY)",
             font=config.FONT_HEADER,
             fg="white",
             bg=config.COLOR_PRIMARY
@@ -264,7 +264,7 @@ class HODDashboard(tk.Tk):
         lbl_d = tk.Label(top_card, text="Report Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.pack(side=tk.LEFT, padx=5)
 
-        self.ent_hod_date = ttk.Entry(top_card, font=config.FONT_BODY, width=14)
+        self.ent_hod_date = PlaceholderEntry(top_card, placeholder="YYYY-MM-DD", font=config.FONT_BODY, width=14)
         self.ent_hod_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_hod_date.pack(side=tk.LEFT, padx=5)
 

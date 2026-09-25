@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import datetime
 import config
-from config import Button, setup_ttk_styles
+from config import Button, setup_ttk_styles, PlaceholderEntry, SCHOOL_NAME
 import database
 import timetable
 import substitution
@@ -49,7 +49,7 @@ class TeacherDashboard(tk.Tk):
 
         lbl_school = tk.Label(
             header,
-            text="GOOD SHEPHERD CENTRAL SCHOOL",
+            text=SCHOOL_NAME,
             font=(config.FONT_FAMILY, 10, "bold"),
             fg=config.COLOR_SECONDARY,
             bg=config.COLOR_PRIMARY
@@ -84,7 +84,7 @@ class TeacherDashboard(tk.Tk):
         lbl_date_tag = tk.Label(ctrl_bar, text="Selected Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_date_tag.pack(side=tk.LEFT, padx=(15, 5), pady=10)
 
-        self.ent_view_date = ttk.Entry(ctrl_bar, font=config.FONT_BODY, width=14)
+        self.ent_view_date = PlaceholderEntry(ctrl_bar, placeholder="YYYY-MM-DD", font=config.FONT_BODY, width=14)
         self.ent_view_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_view_date.pack(side=tk.LEFT, padx=5, pady=10)
 

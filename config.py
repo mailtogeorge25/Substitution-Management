@@ -61,6 +61,9 @@ FONT_BODY = (FONT_FAMILY, 10)
 FONT_BODY_BOLD = (FONT_FAMILY, 10, "bold")
 FONT_SMALL = (FONT_FAMILY, 9)
 
+# School Branding
+SCHOOL_NAME = "GOOD SHEPHERD'S CENTRAL SCHOOL"
+
 # Cross-platform Button (Ensures full bg/fg color rendering on macOS & Windows)
 if IS_MAC:
     try:
@@ -74,6 +77,81 @@ if IS_MAC:
         Button = tk.Button
 else:
     Button = tk.Button
+
+class PlaceholderEntry(tk.Entry):
+    """
+    Modern Entry widget with visible, elegant placeholder text and dark-mode safety.
+    Guarantees that placeholders and text are crisp and visible regardless of macOS Light/Dark Mode.
+    """
+    def __init__(self, master=None, placeholder="", is_password=False, font=None, **kwargs):
+        self.placeholder = placeholder
+        self.is_password = is_password
+        self._has_placeholder = False
+        self.default_fg = kwargs.pop("fg", COLOR_TEXT_MAIN)
+        self.placeholder_fg = "#94A3B8"  # Slate grey placeholder color
+
+        kwargs.setdefault("bg", COLOR_CARD_BG)
+        kwargs.setdefault("insertbackground", COLOR_TEXT_MAIN)
+        kwargs.setdefault("relief", "solid")
+        kwargs.setdefault("bd", 1)
+        kwargs.setdefault("highlightthickness", 1)
+        kwargs.setdefault("highlightbackground", "#CBD5E1")
+        kwargs.setdefault("highlightcolor", COLOR_SECONDARY)
+
+        super().__init__(master, font=font or FONT_BODY, fg=self.default_fg, **kwargs)
+
+        self.bind("<FocusIn>", self._on_focus_in)
+        self.bind("<FocusOut>", self._on_focus_out)
+
+        if placeholder:
+            self._put_placeholder()
+
+    def _put_placeholder(self):
+        if not super().get():
+            self._has_placeholder = True
+            if self.is_password:
+                self.config(show="")
+            self.config(fg=self.placeholder_fg)
+            super().delete(0, tk.END)
+            super().insert(0, self.placeholder)
+
+    def _on_focus_in(self, event=None):
+        if self._has_placeholder:
+            super().delete(0, tk.END)
+            if self.is_password:
+                self.config(show="•")
+            self.config(fg=self.default_fg)
+            self._has_placeholder = False
+
+    def _on_focus_out(self, event=None):
+        if not super().get():
+            self._put_placeholder()
+
+    def get(self):
+        if self._has_placeholder:
+            return ""
+        return super().get()
+
+    def delete(self, first, last=None):
+        self._has_placeholder = False
+        super().delete(first, last)
+        if (first == 0 or str(first) == "0") and (last is None or last == tk.END or str(last) == "end") and self.placeholder:
+            try:
+                if self.focus_get() != self:
+                    self._put_placeholder()
+            except Exception:
+                self._put_placeholder()
+
+    def insert(self, index, string):
+        if not string:
+            return
+        if self._has_placeholder:
+            super().delete(0, tk.END)
+            if self.is_password:
+                self.config(show="•")
+            self.config(fg=self.default_fg)
+            self._has_placeholder = False
+        super().insert(index, string)
 
 def setup_ttk_styles(root=None):
     """Configures clean, consistent TTK styling across macOS and Windows."""
@@ -94,6 +172,21 @@ def setup_ttk_styles(root=None):
         style.map("Treeview",
                   background=[("selected", COLOR_SECONDARY)],
                   foreground=[("selected", "#FFFFFF")])
+
+        # Style standard TEntry and TCombobox to avoid macOS Dark Mode invisible text
+        style.configure("TEntry",
+                        foreground=COLOR_TEXT_MAIN,
+                        fieldbackground=COLOR_CARD_BG,
+                        insertcolor=COLOR_TEXT_MAIN)
+        style.configure("TCombobox",
+                        foreground=COLOR_TEXT_MAIN,
+                        fieldbackground=COLOR_CARD_BG,
+                        insertcolor=COLOR_TEXT_MAIN)
+        style.map("TCombobox",
+                  fieldbackground=[("readonly", COLOR_CARD_BG)],
+                  selectbackground=[("readonly", COLOR_SECONDARY)],
+                  selectforeground=[("readonly", "#FFFFFF")],
+                  foreground=[("readonly", COLOR_TEXT_MAIN)])
     except Exception as e:
         print(f"TTK style configuration notice: {e}")
 

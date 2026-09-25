@@ -1,6 +1,7 @@
 import os
 import csv
 import datetime
+import config
 import substitution
 import database
 
@@ -9,7 +10,7 @@ def generate_daily_substitution_report_text(sub_date_str):
     subs = substitution.get_substitutions_by_date(sub_date_str)
     
     header = "=" * 80 + "\n"
-    header += f"              GOOD SHEPHERD CENTRAL SCHOOL - DAILY SUBSTITUTION REPORT\n"
+    header += f"              {config.SCHOOL_NAME} - DAILY SUBSTITUTION REPORT\n"
     header += f"                               DATE: {sub_date_str}\n"
     header += "=" * 80 + "\n\n"
 
