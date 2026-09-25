@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import datetime
 import config
-from config import Button, setup_ttk_styles, PlaceholderEntry, SCHOOL_NAME
+from config import Button, setup_ttk_styles, PlaceholderEntry, SCHOOL_NAME, DatePickerEntry
 import database
 import timetable
 import leave
@@ -558,9 +558,9 @@ class AdminDashboard(tk.Tk):
         self.cmb_leave_teacher = ttk.Combobox(form_frame, values=t_values, font=config.FONT_BODY, state="readonly")
         self.cmb_leave_teacher.pack(fill=tk.X, pady=(0, 10))
 
-        lbl_d = tk.Label(form_frame, text="Leave Date (YYYY-MM-DD):", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_d = tk.Label(form_frame, text="Leave Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.pack(anchor=tk.W, pady=(4, 0))
-        self.ent_leave_date = PlaceholderEntry(form_frame, placeholder="YYYY-MM-DD", font=config.FONT_BODY)
+        self.ent_leave_date = DatePickerEntry(form_frame, font=config.FONT_BODY)
         self.ent_leave_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_leave_date.pack(fill=tk.X, pady=(0, 10))
 
@@ -741,7 +741,7 @@ class AdminDashboard(tk.Tk):
         lbl_d = tk.Label(top_card, text="Substitution Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.grid(row=0, column=0, padx=5, sticky="w")
 
-        self.ent_sub_date = PlaceholderEntry(top_card, placeholder="YYYY-MM-DD", font=config.FONT_BODY, width=14)
+        self.ent_sub_date = DatePickerEntry(top_card, font=config.FONT_BODY, width=12, on_date_change=lambda d: self.load_affected_periods_for_sub())
         self.ent_sub_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_sub_date.grid(row=0, column=1, padx=5, sticky="w")
 
@@ -1140,7 +1140,7 @@ class AdminDashboard(tk.Tk):
         lbl_d = tk.Label(top_card, text="Report Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.pack(side=tk.LEFT, padx=5)
 
-        self.ent_rpt_date = PlaceholderEntry(top_card, placeholder="YYYY-MM-DD", font=config.FONT_BODY, width=14)
+        self.ent_rpt_date = DatePickerEntry(top_card, font=config.FONT_BODY, width=12, on_date_change=lambda d: self.load_report_text())
         self.ent_rpt_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_rpt_date.pack(side=tk.LEFT, padx=5)
 

@@ -1,6 +1,8 @@
 import unittest
 import os
 import datetime
+import tkinter as tk
+import config
 import database
 import timetable
 import leave
@@ -301,6 +303,21 @@ class TestSubstitutionSystem(unittest.TestCase):
 
         # Cleanup
         leave.cancel_leave(leave_rec["leave_id"])
+
+    def test_datepicker_entry_component(self):
+        root = tk.Tk()
+        root.withdraw()
+        try:
+            dp = config.DatePickerEntry(root, font=config.FONT_BODY)
+            dp.set_date("2026-09-30")
+            self.assertEqual(dp.get(), "2026-09-30")
+
+            # Test insertion and deletion
+            dp.delete(0, tk.END)
+            dp.insert(0, "2026-10-15")
+            self.assertEqual(dp.get(), "2026-10-15")
+        finally:
+            root.destroy()
 
 if __name__ == "__main__":
     unittest.main()

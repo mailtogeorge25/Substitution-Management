@@ -210,3 +210,6 @@ PREVENT_RE_SUBSTITUTION_OF_SLOT = True
 MAX_SUBS_PER_CLASS_PER_DAY = None
 
 LEAVE_TYPES = ["Casual Leave", "Sick Leave", "Earned Leave", "Duty Leave", "Other"]
+
+# DatePicker Widget Export
+from datepicker import DatePickerEntry, CalendarPopup
