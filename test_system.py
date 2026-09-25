@@ -319,5 +319,30 @@ class TestSubstitutionSystem(unittest.TestCase):
         finally:
             root.destroy()
 
+    def test_delete_all_timetable_entries(self):
+        # Insert test slots for a temporary teacher
+        database.execute_query(
+            "INSERT INTO teachers (teacher_id, name, username, password, subject, department) VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE name=name",
+            ("TEST_T99", "Test Teacher 99", "test99", "pass", "Testing", "Science")
+        )
+        timetable.add_timetable_entry("TEST_T99", "Saturday", 1, "9", "C", "Testing", "Room 99")
+        timetable.add_timetable_entry("TEST_T99", "Saturday", 2, "9", "C", "Testing", "Room 99")
+
+        # Verify slots exist
+        slots = timetable.get_teacher_timetable("TEST_T99")
+        self.assertEqual(len(slots), 2)
+
+        # Delete all slots for this teacher
+        success, msg, count = timetable.delete_all_timetable_entries(teacher_id="TEST_T99")
+        self.assertTrue(success)
+        self.assertEqual(count, 2)
+
+        # Verify slots are gone
+        remaining = timetable.get_teacher_timetable("TEST_T99")
+        self.assertEqual(len(remaining), 0)
+
+        # Cleanup teacher
+        database.execute_query("DELETE FROM teachers WHERE teacher_id = 'TEST_T99'")
+
 if __name__ == "__main__":
     unittest.main()

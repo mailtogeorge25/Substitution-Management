@@ -466,8 +466,30 @@ class AdminDashboard(tk.Tk):
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.tt_tree.pack(fill=tk.BOTH, expand=True)
 
-        btn_del_tt = Button(right_frame, text="Delete Selected Slot", font=config.FONT_BODY, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.delete_tt_entry)
-        btn_del_tt.pack(anchor=tk.E, pady=(10, 0))
+        action_bar_tt = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
+        action_bar_tt.pack(fill=tk.X, pady=(10, 0))
+
+        btn_del_all_tt = Button(
+            action_bar_tt,
+            text="🗑️ Delete All Timetable Slots",
+            font=config.FONT_BODY_BOLD,
+            bg="#DC2626",
+            fg="white",
+            bd=0,
+            command=self.delete_all_tt_entries
+        )
+        btn_del_all_tt.pack(side=tk.LEFT, ipady=5, padx=(0, 10))
+
+        btn_del_tt = Button(
+            action_bar_tt,
+            text="Delete Selected Slot",
+            font=config.FONT_BODY,
+            bg=config.COLOR_DANGER,
+            fg="white",
+            bd=0,
+            command=self.delete_tt_entry
+        )
+        btn_del_tt.pack(side=tk.RIGHT, ipady=5)
 
         self.load_timetable_tree()
 
@@ -530,6 +552,71 @@ class AdminDashboard(tk.Tk):
             self.load_timetable_tree()
         else:
             messagebox.showerror("Error", msg, parent=self)
+
+    def delete_all_tt_entries(self):
+        t_sel = self.cmb_flt_teacher.get()
+        day_sel = self.cmb_flt_day.get()
+
+        is_filtered = (t_sel != "All Teachers" or day_sel != "All Days")
+
+        tid = t_sel.split(" - ")[0] if t_sel != "All Teachers" else None
+        day = day_sel if day_sel != "All Days" else None
+
+        total_in_school_row = database.fetch_one("SELECT COUNT(*) as cnt FROM timetable")
+        total_in_school = total_in_school_row["cnt"] if total_in_school_row else 0
+
+        if total_in_school == 0:
+            messagebox.showinfo("Notice", "The timetable is already empty. No entries to delete.", parent=self)
+            return
+
+        if is_filtered:
+            conds = []
+            params = []
+            if tid:
+                conds.append("teacher_id = %s")
+                params.append(tid)
+            if day:
+                conds.append("day = %s")
+                params.append(day)
+            filtered_count_row = database.fetch_one(f"SELECT COUNT(*) as cnt FROM timetable WHERE {' AND '.join(conds)}", tuple(params))
+            filtered_count = filtered_count_row["cnt"] if filtered_count_row else 0
+
+            if filtered_count == 0:
+                messagebox.showinfo("Notice", "No timetable entries match the current filter.", parent=self)
+                return
+
+            msg = (
+                f"You currently have filters active:\n"
+                f"• Teacher: {t_sel}\n"
+                f"• Day: {day_sel}\n\n"
+                f"This will delete {filtered_count} matching timetable slot(s).\n"
+                f"(Total timetable slots in school: {total_in_school})\n\n"
+                f"Are you sure you want to delete these {filtered_count} slots?"
+            )
+            if not messagebox.askyesno("Confirm Delete Filtered Timetable", msg, parent=self):
+                return
+            success, res_msg, deleted = timetable.delete_all_timetable_entries(tid, day)
+        else:
+            msg = (
+                f"⚠️ WARNING: DELETE ENTIRE SCHOOL TIMETABLE\n\n"
+                f"You are about to delete ALL {total_in_school} timetable slots across the ENTIRE school!\n\n"
+                f"This will completely clear the master timetable for all teachers, days, and classes.\n"
+                f"This action CANNOT be undone.\n\n"
+                f"Are you sure you want to permanently delete all timetable entries?"
+            )
+            if not messagebox.askyesno("⚠️ Delete Entire Timetable", msg, parent=self):
+                return
+
+            if not messagebox.askyesno("Final Confirmation", "Please confirm once more: Are you absolutely sure you want to wipe ALL timetable records?", parent=self):
+                return
+
+            success, res_msg, deleted = timetable.delete_all_timetable_entries(None, None)
+
+        if success:
+            messagebox.showinfo("Timetable Cleared", f"Successfully deleted {deleted} timetable slot(s).", parent=self)
+            self.load_timetable_tree()
+        else:
+            messagebox.showerror("Error", res_msg, parent=self)
 
     # =========================================================================
     # 3. LEAVE MANAGEMENT MODULE

@@ -47,6 +47,35 @@ def delete_timetable_entry(timetable_id):
         return True, "Timetable entry deleted successfully."
     return False, f"Database error: {result}"
 
+def delete_all_timetable_entries(teacher_id=None, day=None):
+    """
+    Delete all timetable entries, or filter by teacher_id and/or day if provided.
+    Returns (success, message, deleted_count).
+    """
+    conditions = []
+    params = []
+    if teacher_id and teacher_id != "All Teachers":
+        conditions.append("teacher_id = %s")
+        params.append(teacher_id)
+    if day and day != "All Days":
+        conditions.append("day = %s")
+        params.append(day)
+
+    where_clause = " WHERE " + " AND ".join(conditions) if conditions else ""
+
+    count_sql = f"SELECT COUNT(*) as cnt FROM timetable{where_clause}"
+    count_row = database.fetch_one(count_sql, tuple(params) if params else None)
+    count = count_row["cnt"] if count_row else 0
+
+    if count == 0:
+        return True, "No timetable entries to delete.", 0
+
+    delete_sql = f"DELETE FROM timetable{where_clause}"
+    success, result = database.execute_query(delete_sql, tuple(params) if params else None)
+    if success:
+        return True, f"Successfully deleted {count} timetable slot(s).", count
+    return False, f"Database error: {result}", 0
+
 def get_teacher_timetable(teacher_id, day=None):
     """Get weekly or daily timetable for a specific teacher."""
     if day:
