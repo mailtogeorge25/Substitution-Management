@@ -576,7 +576,7 @@ class AdminDashboard(tk.Tk):
         self.ent_leave_reason.insert(0, "Personal Leave")
         self.ent_leave_reason.pack(fill=tk.X, pady=(0, 15))
 
-        btn_mark = Button(form_frame, text="Mark Leave & Auto-Allocate", font=config.FONT_BODY_BOLD, bg=config.COLOR_WARNING, fg="white", bd=0, command=self.process_mark_leave)
+        btn_mark = Button(form_frame, text="Mark Leave", font=config.FONT_BODY_BOLD, bg=config.COLOR_WARNING, fg="white", bd=0, command=self.process_mark_leave)
         btn_mark.pack(fill=tk.X, ipady=6)
 
         right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
@@ -621,23 +621,8 @@ class AdminDashboard(tk.Tk):
 
         success, msg, affected = leave.mark_teacher_leave(tid, ldate, ltype, reason)
         if success:
-            info = f"{msg}\n\nAffected Timetable Classes requiring substitution:\n"
-            if affected:
-                for slot in affected:
-                    info += f"• Period {slot['period']} -> Class {slot['class_name']}-{slot['division']} ({slot['subject']})\n"
-            else:
-                info += "• No regular classes scheduled for this teacher on this day."
-
-            messagebox.showinfo("Leave Marked", info, parent=self)
+            messagebox.showinfo("Leave Marked", f"Leave marked successfully for {t_sel}.\n\nAffected classes ({len(affected)}) can be viewed and allocated in the '⚡ Auto Substitution' panel.", parent=self)
             self.load_leave_tree()
-
-            if affected and messagebox.askyesno("1-Click Auto Allocation", "Would you like to auto-allocate substitutions for all affected classes in 1 CLICK now?", parent=self):
-                self.show_substitution_tab()
-                self.ent_sub_date.delete(0, tk.END)
-                self.ent_sub_date.insert(0, ldate)
-                self.cmb_sub_absent_teacher.set(t_sel)
-                self.load_affected_periods_for_sub()
-                self.automate_all_substitutions()
         else:
             messagebox.showerror("Error", msg, parent=self)
 
