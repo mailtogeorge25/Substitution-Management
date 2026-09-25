@@ -89,10 +89,56 @@ def get_all_leaves(leave_date_str=None):
         """
         return database.fetch_all(sql)
 
-def cancel_leave(leave_id):
-    """Cancel a leave record."""
+def get_leave_by_id(leave_id):
+    """Retrieve details for a single leave record."""
+    sql = """
+        SELECT l.*, tr.name as teacher_name, tr.subject, tr.department
+        FROM leave_records l
+        JOIN teachers tr ON l.teacher_id = tr.teacher_id
+        WHERE l.leave_id = %s
+    """
+    return database.fetch_one(sql, (leave_id,))
+
+def get_associated_substitutions(teacher_id, leave_date_str):
+    """Retrieve all substitutions assigned for an absent teacher on a given date."""
+    sql = """
+        SELECT s.*, tr.name as substitute_teacher_name, tr.subject as substitute_subject
+        FROM substitutions s
+        JOIN teachers tr ON s.substitute_teacher_id = tr.teacher_id
+        WHERE s.absent_teacher_id = %s AND s.sub_date = %s AND s.status = 'CONFIRMED'
+        ORDER BY s.period ASC
+    """
+    return database.fetch_all(sql, (teacher_id, leave_date_str))
+
+def cancel_leave(leave_id, cancel_associated_substitutions=True):
+    """
+    Cancel / undo a leave record.
+    Optionally cancels all substitution duties that were arranged for this teacher's absence.
+    """
+    leave_rec = database.fetch_one("SELECT * FROM leave_records WHERE leave_id = %s", (leave_id,))
+    if not leave_rec:
+        return False, "Leave record not found."
+
+    tid = leave_rec["teacher_id"]
+    ldate = str(leave_rec["leave_date"])
+
+    subs_cancelled = 0
+    if cancel_associated_substitutions:
+        subs = database.fetch_all(
+            "SELECT sub_id FROM substitutions WHERE absent_teacher_id = %s AND sub_date = %s",
+            (tid, ldate)
+        )
+        if subs:
+            subs_cancelled = len(subs)
+            database.execute_query(
+                "DELETE FROM substitutions WHERE absent_teacher_id = %s AND sub_date = %s",
+                (tid, ldate)
+            )
+
     sql = "DELETE FROM leave_records WHERE leave_id = %s"
     success, result = database.execute_query(sql, (leave_id,))
     if success:
-        return True, "Leave record cancelled successfully."
+        sub_msg = f" Also revoked {subs_cancelled} associated substitution duty/duties." if subs_cancelled > 0 else ""
+        return True, f"Leave record cancelled successfully.{sub_msg}"
     return False, f"Database error: {result}"
+

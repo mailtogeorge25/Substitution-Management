@@ -607,6 +607,34 @@ class AdminDashboard(tk.Tk):
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.leave_tree.pack(fill=tk.BOTH, expand=True)
 
+        # Leave Action Bar (Undo / Cancel Leave)
+        action_bar = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
+        action_bar.pack(fill=tk.X, pady=(10, 0))
+
+        btn_undo_leave = Button(
+            action_bar,
+            text="↩ Undo / Cancel Selected Leave",
+            font=config.FONT_BODY_BOLD,
+            bg="#EF4444",
+            fg="white",
+            bd=0,
+            command=self.process_undo_leave
+        )
+        btn_undo_leave.pack(side=tk.LEFT, ipady=6, padx=(0, 10))
+
+        lbl_undo_hint = tk.Label(
+            action_bar,
+            text="💡 Select a leave above and click to undo. Also revokes any substitutions created for it.",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_CARD_BG
+        )
+        lbl_undo_hint.pack(side=tk.LEFT, pady=5)
+
+        self.leave_tree.bind("<Double-1>", lambda e: self.process_undo_leave())
+        self.leave_tree.bind("<Delete>", lambda e: self.process_undo_leave())
+        self.leave_tree.bind("<BackSpace>", lambda e: self.process_undo_leave())
+
         self.load_leave_tree()
 
     def process_mark_leave(self):
@@ -621,10 +649,66 @@ class AdminDashboard(tk.Tk):
 
         success, msg, affected = leave.mark_teacher_leave(tid, ldate, ltype, reason)
         if success:
-            messagebox.showinfo("Leave Marked", f"Leave marked successfully for {t_sel}.\n\nAffected classes ({len(affected)}) can be viewed and allocated in the '⚡ Auto Substitution' panel.", parent=self)
+            messagebox.showinfo(
+                "Leave Marked",
+                f"Leave marked successfully for {t_sel}.\n\n"
+                f"Affected classes ({len(affected)}) can be viewed and allocated in the '⚡ Auto Substitution' panel.\n\n"
+                f"💡 Note: If marked by mistake, you can select it from Leave History and click '↩ Undo / Cancel Selected Leave'.",
+                parent=self
+            )
             self.load_leave_tree()
         else:
             messagebox.showerror("Error", msg, parent=self)
+
+    def process_undo_leave(self):
+        sel = self.leave_tree.selection()
+        if not sel:
+            messagebox.showwarning("Selection Required", "Please select a leave record from the table to undo.", parent=self)
+            return
+
+        item = self.leave_tree.item(sel[0])
+        vals = item["values"]
+        if not vals:
+            return
+
+        leave_id = vals[0]
+        leave_info = leave.get_leave_by_id(leave_id)
+        if not leave_info:
+            messagebox.showerror("Error", "Selected leave record could not be found in the database.", parent=self)
+            return
+
+        t_name = leave_info["teacher_name"]
+        t_id = leave_info["teacher_id"]
+        l_date = str(leave_info["leave_date"])
+        l_type = leave_info["leave_type"]
+
+        # Check for associated substitutions
+        subs = leave.get_associated_substitutions(t_id, l_date)
+        if subs:
+            sub_lines = "\n".join([f"  • Period {s['period']} (Class {s['class_name']}-{s['division']}): Substituted by {s['substitute_teacher_name']}" for s in subs])
+            confirm_msg = (
+                f"Undo / Cancel Leave for:\n"
+                f"Teacher: {t_name} ({t_id})\n"
+                f"Date: {l_date} | Type: {l_type}\n\n"
+                f"⚠️ NOTICE: The following {len(subs)} substitution(s) were already arranged for this absence and will also be CANCELLED so those teachers are freed:\n\n"
+                f"{sub_lines}\n\n"
+                f"Do you want to proceed and undo this leave?"
+            )
+        else:
+            confirm_msg = (
+                f"Are you sure you want to undo / cancel leave for:\n\n"
+                f"Teacher: {t_name} ({t_id})\n"
+                f"Date: {l_date}\n"
+                f"Type: {l_type} ({leave_info.get('reason', '')})?"
+            )
+
+        if messagebox.askyesno("Undo Leave Confirmation", confirm_msg, parent=self):
+            success, msg = leave.cancel_leave(leave_id, cancel_associated_substitutions=True)
+            if success:
+                messagebox.showinfo("Leave Undone", f"Leave for {t_name} ({l_date}) has been cancelled.\n\n{msg}", parent=self)
+                self.load_leave_tree()
+            else:
+                messagebox.showerror("Error", msg, parent=self)
 
     def load_leave_tree(self):
         for row in self.leave_tree.get_children():

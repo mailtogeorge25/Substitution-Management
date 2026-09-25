@@ -260,5 +260,47 @@ class TestSubstitutionSystem(unittest.TestCase):
         pri = substitution.get_teacher_priority_class("T001")
         self.assertIsNone(pri)
 
+    def test_undo_leave_cleans_up_substitutions(self):
+        # Mark T007 on leave
+        leave.mark_teacher_leave("T007", self.test_date, "Sick Leave")
+        self.assertTrue(leave.is_teacher_on_leave("T007", self.test_date))
+
+        # Auto-assign substitutions for T007's absence
+        assigned, _, _, _ = substitution.auto_assign_all_substitutions_for_date(self.test_date)
+        self.assertGreater(assigned, 0)
+
+        # Confirm substitutions exist
+        assoc_subs = leave.get_associated_substitutions("T007", self.test_date)
+        self.assertGreater(len(assoc_subs), 0)
+
+        # Retrieve leave record and cancel/undo with substitution cleanup
+        leave_rec = database.fetch_one("SELECT leave_id FROM leave_records WHERE teacher_id = 'T007' AND leave_date = %s", (self.test_date,))
+        self.assertIsNotNone(leave_rec)
+
+        can_ok, can_msg = leave.cancel_leave(leave_rec["leave_id"], cancel_associated_substitutions=True)
+        self.assertTrue(can_ok)
+        self.assertIn("revoked", can_msg.lower())
+
+        # Verify teacher is no longer on leave
+        self.assertFalse(leave.is_teacher_on_leave("T007", self.test_date))
+
+        # Verify all substitutions for T007 on test date were cleanly removed
+        remaining_subs = leave.get_associated_substitutions("T007", self.test_date)
+        self.assertEqual(len(remaining_subs), 0)
+
+    def test_get_leave_by_id(self):
+        leave.mark_teacher_leave("T003", self.test_date, "Casual Leave", "Dentist appointment")
+        leave_rec = database.fetch_one("SELECT leave_id FROM leave_records WHERE teacher_id = 'T003' AND leave_date = %s", (self.test_date,))
+        self.assertIsNotNone(leave_rec)
+
+        info = leave.get_leave_by_id(leave_rec["leave_id"])
+        self.assertIsNotNone(info)
+        self.assertEqual(info["teacher_id"], "T003")
+        self.assertEqual(info["teacher_name"], "Ms. Priya")
+        self.assertEqual(info["leave_type"], "Casual Leave")
+
+        # Cleanup
+        leave.cancel_leave(leave_rec["leave_id"])
+
 if __name__ == "__main__":
     unittest.main()
