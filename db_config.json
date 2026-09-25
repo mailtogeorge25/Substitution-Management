@@ -1,0 +1,7 @@
+{
+    "host": "localhost",
+    "user": "root",
+    "password": "mysql",
+    "database": "school_management_db",
+    "port": 3306
+}

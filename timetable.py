@@ -1,0 +1,135 @@
+import database
+
+def add_timetable_entry(teacher_id, day, period, class_name, division, subject, room_no="Main Building"):
+    """Add a new timetable slot with conflict checking."""
+    # Check if teacher is already busy in this slot
+    existing_t = database.fetch_one(
+        "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
+        (teacher_id, day, period)
+    )
+    if existing_t:
+        return False, f"Teacher {teacher_id} already has a class in Period {period} on {day}."
+
+    # Check if class is already occupied in this slot
+    existing_c = database.fetch_one(
+        "SELECT * FROM timetable WHERE class_name = %s AND division = %s AND day = %s AND period = %s",
+        (class_name, division, day, period)
+    )
+    if existing_c:
+        return False, f"Class {class_name}-{division} already has a scheduled class in Period {period} on {day}."
+
+    sql = """
+        INSERT INTO timetable (teacher_id, day, period, class_name, division, subject, room_no)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """
+    success, result = database.execute_query(sql, (teacher_id, day, period, class_name, division, subject, room_no))
+    if success:
+        return True, "Timetable entry added successfully."
+    return False, f"Database error: {result}"
+
+def update_timetable_entry(timetable_id, teacher_id, day, period, class_name, division, subject, room_no):
+    """Update an existing timetable entry."""
+    sql = """
+        UPDATE timetable
+        SET teacher_id = %s, day = %s, period = %s, class_name = %s, division = %s, subject = %s, room_no = %s
+        WHERE timetable_id = %s
+    """
+    success, result = database.execute_query(sql, (teacher_id, day, period, class_name, division, subject, room_no, timetable_id))
+    if success:
+        return True, "Timetable entry updated successfully."
+    return False, f"Database error: {result}"
+
+def delete_timetable_entry(timetable_id):
+    """Delete a timetable entry."""
+    sql = "DELETE FROM timetable WHERE timetable_id = %s"
+    success, result = database.execute_query(sql, (timetable_id,))
+    if success:
+        return True, "Timetable entry deleted successfully."
+    return False, f"Database error: {result}"
+
+def get_teacher_timetable(teacher_id, day=None):
+    """Get weekly or daily timetable for a specific teacher."""
+    if day:
+        sql = """
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+            WHERE t.teacher_id = %s AND t.day = %s
+            ORDER BY t.period ASC
+        """
+        return database.fetch_all(sql, (teacher_id, day))
+    else:
+        sql = """
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+            WHERE t.teacher_id = %s
+            ORDER BY FIELD(t.day, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), t.period ASC
+        """
+        return database.fetch_all(sql, (teacher_id,))
+
+def get_class_timetable(class_name, division, day=None):
+    """Get weekly or daily timetable for a specific class."""
+    if day:
+        sql = """
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+            WHERE t.class_name = %s AND t.division = %s AND t.day = %s
+            ORDER BY t.period ASC
+        """
+        return database.fetch_all(sql, (class_name, division, day))
+    else:
+        sql = """
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+            WHERE t.class_name = %s AND t.division = %s
+            ORDER BY FIELD(t.day, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), t.period ASC
+        """
+        return database.fetch_all(sql, (class_name, division))
+
+def get_all_timetables():
+    """Fetch master timetable list."""
+    sql = """
+        SELECT t.*, tr.name as teacher_name
+        FROM timetable t
+        JOIN teachers tr ON t.teacher_id = tr.teacher_id
+        ORDER BY FIELD(t.day, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), t.period ASC, t.class_name ASC
+    """
+    return database.fetch_all(sql)
+
+def get_free_teachers(day, period):
+    """Find all active teachers who do NOT have a regular class scheduled in period P on day D."""
+    sql = """
+        SELECT tr.*
+        FROM teachers tr
+        WHERE tr.status = 'ACTIVE'
+        AND tr.teacher_id NOT IN (
+            SELECT teacher_id
+            FROM timetable
+            WHERE day = %s AND period = %s
+        )
+        ORDER BY tr.name ASC
+    """
+    return database.fetch_all(sql, (day, period))
+
+def get_teachers_for_class(class_name, division):
+    """Find all teachers who normally teach any subject to a given class."""
+    sql = """
+        SELECT DISTINCT tr.teacher_id, tr.name, tr.subject as primary_subject, t.subject as taught_subject
+        FROM timetable t
+        JOIN teachers tr ON t.teacher_id = tr.teacher_id
+        WHERE t.class_name = %s AND t.division = %s AND tr.status = 'ACTIVE'
+    """
+    return database.fetch_all(sql, (class_name, division))
+
+def get_teachers_by_subject(subject):
+    """Find all teachers who teach a specific subject (by primary subject or scheduled subject)."""
+    sql = """
+        SELECT DISTINCT tr.teacher_id, tr.name, tr.subject, tr.department
+        FROM teachers tr
+        LEFT JOIN timetable t ON tr.teacher_id = t.teacher_id
+        WHERE tr.status = 'ACTIVE' AND (LOWER(tr.subject) = LOWER(%s) OR LOWER(t.subject) = LOWER(%s))
+    """
+    return database.fetch_all(sql, (subject, subject))

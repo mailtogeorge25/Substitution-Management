@@ -1,0 +1,224 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import config
+import database
+
+class LoginScreen(tk.Tk):
+    def __init__(self, on_login_success_callback):
+        super().__init__()
+        self.title("School Staff Management System - Login")
+        self.geometry("520x620")
+        self.resizable(False, False)
+        self.configure(bg=config.COLOR_BG_LIGHT)
+
+        self.on_login_success = on_login_success_callback
+
+        # Center Window
+        self.center_window()
+
+        # Build UI Components
+        self.create_widgets()
+
+    def center_window(self):
+        self.update_idletasks()
+        width = self.winfo_width()
+        height = self.winfo_height()
+        x = (self.winfo_screenwidth() // 2) - (width // 2)
+        y = (self.winfo_screenheight() // 2) - (height // 2)
+        self.geometry(f"{width}x{height}+{x}+{y}")
+
+    def create_widgets(self):
+        # Header Banner Frame
+        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=140)
+        header_frame.pack(fill=tk.X)
+        header_frame.pack_propagate(False)
+
+        lbl_school = tk.Label(
+            header_frame, 
+            text="GOOD SHEPHERD CENTRAL SCHOOL",
+            font=("Segoe UI", 12, "bold"),
+            fg=config.COLOR_SIDEBAR_TEXT,
+            bg=config.COLOR_PRIMARY
+        )
+        lbl_school.pack(pady=(25, 5))
+
+        lbl_title = tk.Label(
+            header_frame,
+            text="Staff Management & Substitution System",
+            font=("Segoe UI", 15, "bold"),
+            fg=config.COLOR_SECONDARY,
+            bg=config.COLOR_PRIMARY
+        )
+        lbl_title.pack()
+
+        # Main Card Frame
+        card_frame = tk.Frame(self, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
+        card_frame.pack(padx=40, pady=30, fill=tk.BOTH, expand=True)
+
+        lbl_login_head = tk.Label(
+            card_frame,
+            text="Sign In to Your Account",
+            font=config.FONT_HEADER,
+            fg=config.COLOR_TEXT_MAIN,
+            bg=config.COLOR_CARD_BG
+        )
+        lbl_login_head.pack(pady=(25, 20))
+
+        # Username Field
+        lbl_user = tk.Label(card_frame, text="Username / Teacher ID:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
+        lbl_user.pack(anchor=tk.W, padx=35, pady=(5, 2))
+
+        self.ent_user = ttk.Entry(card_frame, font=config.FONT_BODY)
+        self.ent_user.pack(fill=tk.X, padx=35, ipady=6, pady=(0, 15))
+        self.ent_user.focus()
+
+        # Password Field
+        lbl_pass = tk.Label(card_frame, text="Password:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
+        lbl_pass.pack(anchor=tk.W, padx=35, pady=(5, 2))
+
+        self.ent_pass = ttk.Entry(card_frame, font=config.FONT_BODY, show="•")
+        self.ent_pass.pack(fill=tk.X, padx=35, ipady=6, pady=(0, 20))
+
+        # Role Selection
+        lbl_role = tk.Label(card_frame, text="Select Role:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
+        lbl_role.pack(anchor=tk.W, padx=35, pady=(5, 2))
+
+        self.cmb_role = ttk.Combobox(card_frame, values=["ADMIN", "TEACHER", "HOD / PRINCIPAL"], state="readonly", font=config.FONT_BODY)
+        self.cmb_role.set("ADMIN")
+        self.cmb_role.pack(fill=tk.X, padx=35, ipady=4, pady=(0, 25))
+
+        # Bind Enter Key
+        self.ent_pass.bind("<Return>", lambda event: self.handle_login())
+
+        # Login Button
+        btn_login = tk.Button(
+            card_frame,
+            text="LOGIN",
+            font=("Segoe UI", 11, "bold"),
+            bg=config.COLOR_SECONDARY,
+            fg="white",
+            activebackground="#2563EB",
+            activeforeground="white",
+            bd=0,
+            cursor="hand2",
+            command=self.handle_login
+        )
+        btn_login.pack(fill=tk.X, padx=35, ipady=8, pady=(0, 15))
+
+        # DB Settings Button
+        btn_db_settings = tk.Button(
+            self,
+            text="⚙ Database Settings",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_BG_LIGHT,
+            bd=0,
+            cursor="hand2",
+            command=self.open_db_settings_dialog
+        )
+        btn_db_settings.pack(pady=(0, 15))
+
+    def handle_login(self):
+        username = self.ent_user.get().strip()
+        password = self.ent_pass.get().strip()
+        selected_role = self.cmb_role.get()
+
+        if not username or not password:
+            messagebox.showwarning("Input Error", "Please enter both Username and Password.", parent=self)
+            return
+
+        # Query users table
+        user = database.fetch_one(
+            "SELECT * FROM users WHERE username = %s AND password = %s",
+            (username, password)
+        )
+
+        if not user:
+            # Also check teachers table directly by username or teacher_id if logging in as teacher
+            teacher = database.fetch_one(
+                "SELECT * FROM teachers WHERE (username = %s OR teacher_id = %s) AND password = %s",
+                (username, username, password)
+            )
+            if teacher and "TEACHER" in selected_role:
+                user = {
+                    "user_id": 0,
+                    "username": teacher["username"],
+                    "password": teacher["password"],
+                    "role": "TEACHER",
+                    "teacher_id": teacher["teacher_id"]
+                }
+
+        if not user:
+            messagebox.showerror("Login Failed", "Invalid Username or Password. Please try again.", parent=self)
+            return
+
+        # Role mismatch validation
+        mapped_role = "HOD" if "HOD" in selected_role else selected_role
+        if user["role"] != mapped_role and user["role"] != "ADMIN":
+            messagebox.showwarning("Role Mismatch", f"User '{username}' is registered as {user['role']}. Please select the correct role.", parent=self)
+            return
+
+        # Success - destroy login and trigger callback
+        user_info = {
+            "user_id": user["user_id"],
+            "username": user["username"],
+            "role": user["role"],
+            "teacher_id": user.get("teacher_id")
+        }
+        self.destroy()
+        self.on_login_success(user_info)
+
+    def open_db_settings_dialog(self):
+        """Open DB configuration popup."""
+        dlg = tk.Toplevel(self)
+        dlg.title("MySQL Connection Settings")
+        dlg.geometry("400x420")
+        dlg.resizable(False, False)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        cfg = config.get_db_config()
+
+        lbl_head = tk.Label(dlg, text="MySQL Database Settings", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY)
+        lbl_head.pack(pady=15)
+
+        fields = [
+            ("Host:", "host", cfg["host"]),
+            ("Port:", "port", str(cfg["port"])),
+            ("Username:", "user", cfg["user"]),
+            ("Password:", "password", cfg["password"]),
+            ("Database Name:", "database", cfg["database"])
+        ]
+
+        entries = {}
+
+        for label_text, key, val in fields:
+            frm = tk.Frame(dlg)
+            frm.pack(fill=tk.X, padx=30, pady=5)
+            lbl = tk.Label(frm, text=label_text, font=config.FONT_BODY_BOLD, width=15, anchor="w")
+            lbl.pack(side=tk.LEFT)
+            ent = ttk.Entry(frm, font=config.FONT_BODY)
+            if key == "password":
+                ent.config(show="•")
+            ent.insert(0, val)
+            ent.pack(side=tk.RIGHT, fill=tk.X, expand=True)
+            entries[key] = ent
+
+        def save_and_test():
+            new_cfg = {
+                "host": entries["host"].get().strip(),
+                "port": int(entries["port"].get().strip() or 3306),
+                "user": entries["user"].get().strip(),
+                "password": entries["password"].get().strip(),
+                "database": entries["database"].get().strip()
+            }
+            config.save_db_config(new_cfg)
+            success, msg = database.init_database()
+            if success:
+                messagebox.showinfo("Success", "Database connection successful and initialized!", parent=dlg)
+                dlg.destroy()
+            else:
+                messagebox.showerror("Connection Failed", f"Could not connect to MySQL:\n{msg}", parent=dlg)
+
+        btn_save = tk.Button(dlg, text="Save & Test Connection", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=save_and_test)
+        btn_save.pack(pady=20, ipadx=10, ipady=5)

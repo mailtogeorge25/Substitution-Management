@@ -1,0 +1,278 @@
+import datetime
+import database
+import leave
+
+def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_name, division, subject):
+    """
+    Finds and ranks candidate substitute teachers based on 4 Priority Rules:
+    1. Same Class Teacher (+100 pts)
+    2. Same Subject Teacher (+50 pts)
+    3. Other Free Teacher (+10 pts)
+    4. Workload Balancing (-15 pts per existing substitution today)
+
+    STRICT GUARANTEES & OVERLAP PREVENTION:
+    - Teachers marked absent / on leave on sub_date_str are COMPLETELY EXCLUDED.
+    - Teachers with a regular class in period P are COMPLETELY EXCLUDED.
+    - Teachers already assigned to another substitution in period P are COMPLETELY EXCLUDED.
+    """
+    try:
+        dt = datetime.datetime.strptime(sub_date_str, "%Y-%m-%d")
+        day_name = dt.strftime("%A")
+    except ValueError:
+        return []
+
+    # Get all active teachers except absent teacher
+    sql_teachers = "SELECT * FROM teachers WHERE status = 'ACTIVE' AND teacher_id != %s"
+    all_teachers = database.fetch_all(sql_teachers, (absent_teacher_id,))
+
+    candidates = []
+
+    for t in all_teachers:
+        tid = t["teacher_id"]
+        tname = t["name"]
+        tsubject = t["subject"]
+
+        # Conflict Filter 1: ABSENT / ON LEAVE FILTER
+        if leave.is_teacher_on_leave(tid, sub_date_str):
+            continue
+
+        # Conflict Filter 2: REGULAR CLASS OVERLAP FILTER
+        reg_class = database.fetch_one(
+            "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
+            (tid, day_name, period)
+        )
+        if reg_class:
+            continue
+
+        # Conflict Filter 3: SUBSTITUTION OVERLAP FILTER
+        existing_sub = database.fetch_one(
+            "SELECT * FROM substitutions WHERE substitute_teacher_id = %s AND sub_date = %s AND period = %s AND status = 'CONFIRMED'",
+            (tid, sub_date_str, period)
+        )
+        if existing_sub:
+            continue
+
+        # --- CANDIDATE IS COMPLETELY FREE & NON-OVERLAPPING ---
+        score = 0
+        reasons = []
+
+        # Rule 1: Same Class Teacher (normally teaches another subject to affected class)
+        class_teaching_entry = database.fetch_one(
+            "SELECT DISTINCT subject FROM timetable WHERE teacher_id = %s AND class_name = %s AND division = %s",
+            (tid, class_name, division)
+        )
+        is_same_class = False
+        if class_teaching_entry:
+            is_same_class = True
+            score += 100
+            reasons.append(f"Teaches Class {class_name}-{division} ({class_teaching_entry['subject']})")
+
+        # Rule 2: Same Subject Teacher
+        is_same_subject = (tsubject.lower() == subject.lower())
+        if is_same_subject:
+            score += 50
+            reasons.append(f"Teaches {tsubject}")
+
+        # Rule 3: Other Free Teacher
+        if not is_same_class and not is_same_subject:
+            score += 10
+            reasons.append(f"Free in Period {period}")
+
+        # Rule 4: Substitution Workload Balancing
+        sub_count_row = database.fetch_one(
+            "SELECT COUNT(*) as count FROM substitutions WHERE substitute_teacher_id = %s AND sub_date = %s AND status = 'CONFIRMED'",
+            (tid, sub_date_str)
+        )
+        subs_today = sub_count_row["count"] if sub_count_row else 0
+
+        # Workload penalty (-15 points per sub today)
+        score -= (subs_today * 15)
+
+        # Priority Rating Label
+        if is_same_class:
+            priority = "High"
+        elif is_same_subject:
+            priority = "Medium"
+        else:
+            priority = "Low"
+
+        reason_str = " | ".join(reasons)
+
+        candidates.append({
+            "teacher_id": tid,
+            "name": tname,
+            "subject": tsubject,
+            "score": score,
+            "priority": priority,
+            "reason": reason_str,
+            "subs_today": subs_today
+        })
+
+    # Sort candidates by score DESC, then subs_today ASC, then name ASC
+    candidates.sort(key=lambda x: (-x["score"], x["subs_today"], x["name"]))
+
+    return candidates
+
+def check_substitution_conflict(substitute_teacher_id, sub_date_str, period):
+    """Enforces strict non-overlapping validation before confirming a substitute."""
+    # 1. Absent / On Leave Check
+    if leave.is_teacher_on_leave(substitute_teacher_id, sub_date_str):
+        return True, "Selected teacher is marked absent / on leave for this date."
+
+    # 2. Regular Class Overlap Check
+    try:
+        dt = datetime.datetime.strptime(sub_date_str, "%Y-%m-%d")
+        day_name = dt.strftime("%A")
+    except ValueError:
+        return True, "Invalid date format."
+
+    reg_class = database.fetch_one(
+        "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
+        (substitute_teacher_id, day_name, period)
+    )
+    if reg_class:
+        return True, f"Overlap Conflict: Teacher has regular class ({reg_class['class_name']}-{reg_class['division']} {reg_class['subject']}) during Period {period}."
+
+    # 3. Existing Substitution Overlap Check
+    existing_sub = database.fetch_one(
+        "SELECT * FROM substitutions WHERE substitute_teacher_id = %s AND sub_date = %s AND period = %s AND status = 'CONFIRMED'",
+        (substitute_teacher_id, sub_date_str, period)
+    )
+    if existing_sub:
+        return True, f"Overlap Conflict: Teacher is already assigned to substitute in Class {existing_sub['class_name']}-{existing_sub['division']} during Period {period}."
+
+    return False, "No conflict detected."
+
+def confirm_substitution(sub_date_str, period, class_name, division, subject, absent_teacher_id, substitute_teacher_id, reason_assigned, assigned_by="ADMIN"):
+    """Validates non-overlap constraints and records a confirmed substitution in MySQL."""
+    has_conflict, error_msg = check_substitution_conflict(substitute_teacher_id, sub_date_str, period)
+    if has_conflict:
+        return False, error_msg
+
+    # Remove any existing sub for this class/period slot to prevent class double-booking
+    database.execute_query(
+        "DELETE FROM substitutions WHERE sub_date = %s AND period = %s AND class_name = %s AND division = %s",
+        (sub_date_str, period, class_name, division)
+    )
+
+    sql = """
+        INSERT INTO substitutions (sub_date, period, class_name, division, subject, absent_teacher_id, substitute_teacher_id, status, assigned_by, reason_assigned)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, 'CONFIRMED', %s, %s)
+    """
+    success, result = database.execute_query(
+        sql,
+        (sub_date_str, period, class_name, division, subject, absent_teacher_id, substitute_teacher_id, assigned_by, reason_assigned)
+    )
+
+    if success:
+        return True, "Substitution confirmed successfully."
+    return False, f"Database error: {result}"
+
+def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_id=None, assigned_by="1_CLICK_AUTO_SYSTEM"):
+    """
+    Single-click automated substitution engine.
+    Finds all absent teachers and affected slots for sub_date_str, evaluates candidate priority
+    with strict non-overlapping constraints, and confirms optimal substitutions in a single operation.
+    """
+    if target_absent_teacher_id:
+        absent_teachers = [{"teacher_id": target_absent_teacher_id}]
+    else:
+        absent_leaves = leave.get_all_leaves(sub_date_str)
+        if not absent_leaves:
+            return 0, 0, 0, ["No teachers marked on leave for this date."]
+        absent_teachers = [{"teacher_id": l["teacher_id"]} for l in absent_leaves]
+
+    assigned_count = 0
+    skipped_count = 0
+    unassigned_count = 0
+    summary_details = []
+
+    for at in absent_teachers:
+        absent_tid = at["teacher_id"]
+        t_info = database.fetch_one("SELECT name FROM teachers WHERE teacher_id = %s", (absent_tid,))
+        absent_name = t_info["name"] if t_info else absent_tid
+
+        affected_slots = leave.get_affected_periods(absent_tid, sub_date_str)
+        if not affected_slots:
+            continue
+
+        for slot in affected_slots:
+            period = slot["period"]
+            cname = slot["class_name"]
+            div = slot["division"]
+            subject = slot["subject"]
+
+            # Query non-overlapping candidate teachers
+            candidates = get_substitute_candidates(
+                absent_teacher_id=absent_tid,
+                sub_date_str=sub_date_str,
+                period=period,
+                class_name=cname,
+                division=div,
+                subject=subject
+            )
+
+            if not candidates:
+                unassigned_count += 1
+                summary_details.append(f"❌ Period {period} (Class {cname}-{div} {subject}): No available non-overlapping free teacher.")
+                continue
+
+            # Pick top-ranked non-overlapping candidate
+            best_cand = candidates[0]
+
+            success, msg = confirm_substitution(
+                sub_date_str=sub_date_str,
+                period=period,
+                class_name=cname,
+                division=div,
+                subject=subject,
+                absent_teacher_id=absent_tid,
+                substitute_teacher_id=best_cand["teacher_id"],
+                reason_assigned=f"1-Click Auto ({best_cand['priority']} Priority): {best_cand['reason']}",
+                assigned_by=assigned_by
+            )
+
+            if success:
+                assigned_count += 1
+                summary_details.append(
+                    f"✔ Period {period} (Class {cname}-{div} {subject}): Assigned {best_cand['name']} [{best_cand['priority']} Priority]"
+                )
+            else:
+                unassigned_count += 1
+                summary_details.append(f"⚠️ Period {period} (Class {cname}-{div}): Failed ({msg})")
+
+    return assigned_count, skipped_count, unassigned_count, summary_details
+
+def get_substitutions_by_date(sub_date_str):
+    """Retrieve all confirmed substitutions for a given date."""
+    sql = """
+        SELECT s.*, 
+               t_abs.name as absent_teacher_name, 
+               t_sub.name as substitute_teacher_name,
+               t_sub.subject as substitute_subject
+        FROM substitutions s
+        JOIN teachers t_abs ON s.absent_teacher_id = t_abs.teacher_id
+        JOIN teachers t_sub ON s.substitute_teacher_id = t_sub.teacher_id
+        WHERE s.sub_date = %s AND s.status = 'CONFIRMED'
+        ORDER BY s.period ASC, s.class_name ASC
+    """
+    return database.fetch_all(sql, (sub_date_str,))
+
+def get_substitutions_by_teacher(teacher_id, sub_date_str):
+    """Retrieve substitution duties assigned to a specific teacher on a date."""
+    sql = """
+        SELECT s.*, t_abs.name as absent_teacher_name
+        FROM substitutions s
+        JOIN teachers t_abs ON s.absent_teacher_id = t_abs.teacher_id
+        WHERE s.substitute_teacher_id = %s AND s.sub_date = %s AND s.status = 'CONFIRMED'
+        ORDER BY s.period ASC
+    """
+    return database.fetch_all(sql, (teacher_id, sub_date_str))
+
+def cancel_substitution(sub_id):
+    """Cancel a substitution duty."""
+    sql = "DELETE FROM substitutions WHERE sub_id = %s"
+    success, result = database.execute_query(sql, (sub_id,))
+    if success:
+        return True, "Substitution cancelled successfully."
+    return False, f"Database error: {result}"
