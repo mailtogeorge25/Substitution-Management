@@ -778,7 +778,7 @@ class AdminDashboard(tk.Tk):
             messagebox.showinfo("No Slots", f"No scheduled classes found requiring substitution on {sdate}.", parent=self)
             return
 
-        # Sort affected slots by Priority First: URGENT (3) -> HIGH (2) -> MEDIUM (1) -> NORMAL (0), then Period ASC
+        # Sort affected slots by Priority First: Priority Class (1) -> Normal (0), then Period ASC
         affected.sort(key=lambda s: (-s.get("priority_weight", 0), s["period"], s["class_name"]))
 
         for slot in affected:
@@ -790,15 +790,8 @@ class AdminDashboard(tk.Tk):
                 status_text = "⚠️ Unassigned"
                 tag_status = "pending"
 
-            pri_level = slot.get("priority_level", "NORMAL").upper()
-            if pri_level == "URGENT":
-                pri_badge = "⚡ URGENT"
-            elif pri_level == "HIGH":
-                pri_badge = "⭐ HIGH"
-            elif pri_level == "MEDIUM":
-                pri_badge = "MEDIUM"
-            else:
-                pri_badge = "Normal"
+            is_pri = slot.get("is_priority", False)
+            pri_badge = "⭐ PRIORITY" if is_pri else "-"
 
             self.slots_tree.insert("", tk.END, values=(
                 pri_badge,
@@ -806,7 +799,7 @@ class AdminDashboard(tk.Tk):
                 f"{slot['class_name']}-{slot['division']}",
                 slot["subject"],
                 status_text
-            ), tags=(slot["teacher_id"], slot["timetable_id"], tag_status, pri_level, slot.get("instructions", "")))
+            ), tags=(slot["teacher_id"], slot["timetable_id"], tag_status, "PRIORITY" if is_pri else "NORMAL"))
 
     def on_affected_period_select(self, event):
         sel = self.slots_tree.selection()
@@ -821,8 +814,7 @@ class AdminDashboard(tk.Tk):
         subject = vals[3]
         tags = item["tags"] if item["tags"] else ()
         absent_tid = tags[0] if len(tags) > 0 else self.cmb_sub_absent_teacher.get().split(" - ")[0]
-        pri_level = tags[3] if len(tags) > 3 else "NORMAL"
-        instructions = tags[4] if len(tags) > 4 else ""
+        is_pri = (len(tags) > 3 and tags[3] == "PRIORITY")
 
         sdate = self.ent_sub_date.get().strip()
 
@@ -833,8 +825,7 @@ class AdminDashboard(tk.Tk):
             "subject": subject,
             "absent_teacher_id": absent_tid,
             "sub_date": sdate,
-            "priority_level": pri_level,
-            "instructions": instructions
+            "is_priority": is_pri
         }
 
         # Check if already substituted
@@ -856,10 +847,9 @@ class AdminDashboard(tk.Tk):
             self.btn_auto_slot_sub.config(state="disabled")
             self.btn_cancel_sub.pack(side=tk.LEFT, padx=3, ipady=6)
         else:
-            pri_msg = f" | {pri_badge} PRIORITY" if pri_level != "NORMAL" else ""
-            note_msg = f" (Topic: {instructions})" if instructions else ""
+            pri_msg = " | ⭐ TEACHER'S PRIORITY CLASS" if is_pri else ""
             self.lbl_selected_slot_info.config(
-                text=f"Evaluating Candidates for Period {period} | Class {cname}-{div} ({subject}){pri_msg}{note_msg}",
+                text=f"Evaluating Candidates for Period {period} | Class {cname}-{div} ({subject}){pri_msg}",
                 fg=config.COLOR_SECONDARY
             )
             self.btn_confirm_sub.config(state="normal")
@@ -957,11 +947,9 @@ class AdminDashboard(tk.Tk):
         if not cand:
             return
 
-        pri_level = slot.get("priority_level", "NORMAL")
-        instr = slot.get("instructions", "")
-        pri_tag = f"[{pri_level} PRIORITY]" if pri_level != "NORMAL" else ""
-        note_tag = f" Note: {instr} |" if instr else ""
-        reason_assigned = f"{pri_tag}{note_tag} {cand['reason']}".strip()
+        is_pri = slot.get("is_priority", False)
+        pri_tag = "[⭐ TEACHER PRIORITY CLASS] " if is_pri else ""
+        reason_assigned = f"{pri_tag}{cand['reason']}".strip()
 
         success, msg = substitution.confirm_substitution(
             sub_date_str=slot["sub_date"],
@@ -1004,11 +992,9 @@ class AdminDashboard(tk.Tk):
 
         best_cand = self.current_sub_candidates[0]
 
-        pri_level = slot.get("priority_level", "NORMAL")
-        instr = slot.get("instructions", "")
-        pri_tag = f"[{pri_level} PRIORITY]" if pri_level != "NORMAL" else ""
-        note_tag = f" Note: {instr} |" if instr else ""
-        reason_assigned = f"Auto-Assigned {pri_tag}{note_tag} ({best_cand['priority']} Priority): {best_cand['reason']}".strip()
+        is_pri = slot.get("is_priority", False)
+        pri_tag = "[⭐ TEACHER PRIORITY CLASS] " if is_pri else ""
+        reason_assigned = f"Auto-Assigned {pri_tag}({best_cand['priority']} Priority): {best_cand['reason']}".strip()
 
         success, msg = substitution.confirm_substitution(
             sub_date_str=slot["sub_date"],

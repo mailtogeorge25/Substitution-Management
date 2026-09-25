@@ -171,19 +171,13 @@ def init_database():
             ) ENGINE=InnoDB;
         """)
 
-        # Table: class_substitution_priorities
+        # Table: teacher_priority_class (Stores the single priority class chosen by each teacher)
         cursor.execute("""
-            CREATE TABLE IF NOT EXISTS class_substitution_priorities (
-                priority_id INT AUTO_INCREMENT PRIMARY KEY,
-                teacher_id VARCHAR(20) NOT NULL,
-                day VARCHAR(15) NOT NULL,
-                period INT NOT NULL,
+            CREATE TABLE IF NOT EXISTS teacher_priority_class (
+                teacher_id VARCHAR(20) PRIMARY KEY,
                 class_name VARCHAR(10) NOT NULL,
                 division VARCHAR(5) NOT NULL,
-                priority_level VARCHAR(20) NOT NULL DEFAULT 'HIGH',
-                sub_date DATE NULL,
-                instructions VARCHAR(255) DEFAULT '',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id) ON DELETE CASCADE
             ) ENGINE=InnoDB;
         """)

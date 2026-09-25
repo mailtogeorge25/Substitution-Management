@@ -20,13 +20,13 @@ class TestSubstitutionSystem(unittest.TestCase):
         # Clean any existing test records on this date
         database.execute_query("DELETE FROM substitutions WHERE sub_date = %s", (self.test_date,))
         database.execute_query("DELETE FROM leave_records WHERE leave_date = %s", (self.test_date,))
-        database.execute_query("DELETE FROM class_substitution_priorities WHERE teacher_id = 'T001' OR sub_date = %s", (self.test_date,))
+        database.execute_query("DELETE FROM teacher_priority_class WHERE teacher_id = 'T001'")
 
     def tearDown(self):
         # Clean test records
         database.execute_query("DELETE FROM substitutions WHERE sub_date = %s", (self.test_date,))
         database.execute_query("DELETE FROM leave_records WHERE leave_date = %s", (self.test_date,))
-        database.execute_query("DELETE FROM class_substitution_priorities WHERE teacher_id = 'T001' OR sub_date = %s", (self.test_date,))
+        database.execute_query("DELETE FROM teacher_priority_class WHERE teacher_id = 'T001'")
 
     def test_database_connection(self):
         conn = database.get_connection()
@@ -186,70 +186,46 @@ class TestSubstitutionSystem(unittest.TestCase):
         self.assertTrue(os.path.exists(csv_path))
         os.remove(csv_path)
 
-    def test_set_and_get_class_substitution_priority(self):
-        # Teacher T001 sets priority for Monday Period 1 (Class 10-A) to HIGH
-        success, msg = substitution.set_class_substitution_priority(
-            teacher_id="T001",
-            day="Monday",
-            period=1,
-            class_name="10",
-            division="A",
-            priority_level="HIGH",
-            instructions="Complete chapter 4 trigonometry exercises",
-            sub_date=self.test_date
-        )
-        self.assertTrue(success, f"Failed to set priority: {msg}")
+    def test_get_classes_taught_by_teacher(self):
+        # T001 (Mrs. Anu) teaches mathematics in multiple classes
+        classes = substitution.get_classes_taught_by_teacher("T001")
+        self.assertIsInstance(classes, list)
+        self.assertGreater(len(classes), 0)
+        self.assertTrue(any(c["class_name"] == "10" and c["division"] == "A" for c in classes))
 
-        # Retrieve priority specifically for that date
-        pri = substitution.get_class_substitution_priority(
-            teacher_id="T001",
-            day="Monday",
-            period=1,
-            class_name="10",
-            division="A",
-            sub_date=self.test_date
-        )
+    def test_set_and_get_teacher_priority_class(self):
+        # Teacher T001 selects Class 10-A as priority class
+        success, msg = substitution.set_teacher_priority_class("T001", "10", "A")
+        self.assertTrue(success)
+
+        # Retrieve priority class
+        pri = substitution.get_teacher_priority_class("T001")
         self.assertIsNotNone(pri)
-        self.assertEqual(pri["priority_level"], "HIGH")
-        self.assertEqual(pri["instructions"], "Complete chapter 4 trigonometry exercises")
+        self.assertEqual(pri["teacher_id"], "T001")
+        self.assertEqual(pri["class_name"], "10")
+        self.assertEqual(pri["division"], "A")
 
-    def test_affected_periods_includes_priority(self):
-        # Set recurring URGENT priority on Monday Period 4
-        substitution.set_class_substitution_priority(
-            teacher_id="T001",
-            day="Monday",
-            period=4,
-            class_name="9",
-            division="A",
-            priority_level="URGENT",
-            instructions="Pre-board examination invigilation",
-            sub_date=None # Recurring
-        )
+    def test_affected_periods_includes_priority_class(self):
+        # Set Class 10-A as priority class for T001
+        substitution.set_teacher_priority_class("T001", "10", "A")
 
-        # Mark leave on test_date (which is Monday)
+        # Mark leave for T001 on test date (Monday)
         leave.mark_teacher_leave("T001", self.test_date, "Casual Leave")
         affected = leave.get_affected_periods("T001", self.test_date)
         self.assertGreater(len(affected), 0)
 
-        # Find period 4 in affected slots
-        p4 = next((s for s in affected if s["period"] == 4), None)
-        self.assertIsNotNone(p4)
-        self.assertEqual(p4["priority_level"], "URGENT")
-        self.assertEqual(p4["priority_weight"], 3)
-        self.assertEqual(p4["instructions"], "Pre-board examination invigilation")
+        # Slots for 10-A must have is_priority == True and priority_weight == 1
+        for s in affected:
+            if s["class_name"] == "10" and s["division"] == "A":
+                self.assertTrue(s["is_priority"])
+                self.assertEqual(s["priority_weight"], 1)
+            else:
+                self.assertFalse(s["is_priority"])
+                self.assertEqual(s["priority_weight"], 0)
 
-    def test_auto_assign_respects_priority_ordering(self):
-        # Set URGENT priority on Period 4
-        substitution.set_class_substitution_priority(
-            teacher_id="T001",
-            day="Monday",
-            period=4,
-            class_name="9",
-            division="A",
-            priority_level="URGENT",
-            instructions="Crucial lab exam",
-            sub_date=self.test_date
-        )
+    def test_auto_assign_respects_priority_class_ordering(self):
+        # Set Class 10-A as priority class
+        substitution.set_teacher_priority_class("T001", "10", "A")
 
         # Mark leave
         leave.mark_teacher_leave("T001", self.test_date, "Casual Leave")
@@ -258,41 +234,20 @@ class TestSubstitutionSystem(unittest.TestCase):
         assigned, skipped, unassigned, details = substitution.auto_assign_all_substitutions_for_date(self.test_date)
         self.assertGreater(assigned, 0)
 
-        # Verify Period 4 substitution record contains the priority and instructions in reason_assigned
+        # Verify Class 10-A substitution record contains PRIORITY CLASS tag
         subs = substitution.get_substitutions_by_date(self.test_date)
-        sub_p4 = next((s for s in subs if s["period"] == 4), None)
-        self.assertIsNotNone(sub_p4)
-        self.assertIn("URGENT PRIORITY", sub_p4["reason_assigned"])
-        self.assertIn("Crucial lab exam", sub_p4["reason_assigned"])
+        sub_10a = next((s for s in subs if s["class_name"] == "10" and s["division"] == "A"), None)
+        self.assertIsNotNone(sub_10a)
+        self.assertIn("PRIORITY CLASS", sub_10a["reason_assigned"])
 
-    def test_clear_substitution_priority(self):
+    def test_clear_teacher_priority_class(self):
         # Set then clear
-        substitution.set_class_substitution_priority(
-            teacher_id="T001",
-            day="Monday",
-            period=1,
-            class_name="10",
-            division="A",
-            priority_level="MEDIUM",
-            instructions="Normal study",
-            sub_date=self.test_date
-        )
-        # Clear
-        clr_success, clr_msg = substitution.clear_class_substitution_priority(
-            teacher_id="T001",
-            day="Monday",
-            period=1,
-            sub_date=self.test_date
-        )
+        substitution.set_teacher_priority_class("T001", "10", "A")
+        clr_success, clr_msg = substitution.clear_teacher_priority_class("T001")
         self.assertTrue(clr_success)
 
         # Verify it's gone
-        pri = substitution.get_class_substitution_priority(
-            teacher_id="T001",
-            day="Monday",
-            period=1,
-            sub_date=self.test_date
-        )
+        pri = substitution.get_teacher_priority_class("T001")
         self.assertIsNone(pri)
 
 if __name__ == "__main__":

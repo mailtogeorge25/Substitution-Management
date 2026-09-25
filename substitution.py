@@ -291,16 +291,16 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
 
         if not candidates:
             unassigned_count += 1
-            pri_tag = f" [{priority_level} Priority]" if priority_level != "NORMAL" else ""
+            pri_tag = " [⭐ Priority Class]" if slot.get("is_priority") else ""
             summary_details.append(f"❌ Period {period} (Class {cname}-{div} {subject}){pri_tag}: No available non-overlapping free teacher.")
             continue
 
         # Pick top-ranked non-overlapping candidate
         best_cand = candidates[0]
 
-        pri_note = f"[{priority_level} PRIORITY]" if priority_level != "NORMAL" else ""
-        instr_note = f" Note: {instructions}" if instructions else ""
-        assignment_reason = f"1-Click Auto {pri_note}{instr_note} ({best_cand['priority']} Priority Match): {best_cand['reason']}".strip()
+        is_pri = slot.get("is_priority", False)
+        pri_note = "[⭐ TEACHER PRIORITY CLASS]" if is_pri else ""
+        assignment_reason = f"1-Click Auto {pri_note} ({best_cand['priority']} Priority Match): {best_cand['reason']}".strip()
 
         success, msg = confirm_substitution(
             sub_date_str=sub_date_str,
@@ -314,7 +314,7 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
             assigned_by=assigned_by
         )
 
-        pri_badge = f" [⭐ {priority_level} PRIORITY]" if priority_level != "NORMAL" else ""
+        pri_badge = " [⭐ PRIORITY CLASS]" if is_pri else ""
         if success:
             assigned_count += 1
             summary_details.append(
@@ -361,109 +361,41 @@ def cancel_substitution(sub_id):
     return False, f"Database error: {result}"
 
 # =====================================================================
-# TEACHER CLASS SUBSTITUTION PRIORITY MANAGEMENT
+# TEACHER PRIORITY CLASS MANAGEMENT
 # =====================================================================
 
-PRIORITY_WEIGHTS = {
-    "URGENT": 3,
-    "HIGH": 2,
-    "MEDIUM": 1,
-    "NORMAL": 0
-}
-
-def set_class_substitution_priority(teacher_id, day, period, class_name, division, priority_level="HIGH", instructions="", sub_date=None):
-    """
-    Saves or updates a teacher's substitution priority and instructions for a class slot.
-    - If sub_date is provided (YYYY-MM-DD), priority applies specifically to that date.
-    - If sub_date is None, priority applies recurringly to that weekly timetable slot.
-    """
-    priority_level = (priority_level or "HIGH").upper()
-    if priority_level not in PRIORITY_WEIGHTS:
-        priority_level = "HIGH"
-
-    # Delete any existing priority record for this exact slot & date scope
-    if sub_date:
-        del_sql = """
-            DELETE FROM class_substitution_priorities 
-            WHERE teacher_id = %s AND day = %s AND period = %s AND class_name = %s AND division = %s AND sub_date = %s
-        """
-        database.execute_query(del_sql, (teacher_id, day, period, class_name, division, sub_date))
-    else:
-        del_sql = """
-            DELETE FROM class_substitution_priorities 
-            WHERE teacher_id = %s AND day = %s AND period = %s AND class_name = %s AND division = %s AND sub_date IS NULL
-        """
-        database.execute_query(del_sql, (teacher_id, day, period, class_name, division))
-
+def get_classes_taught_by_teacher(teacher_id):
+    """Fetches list of distinct (class_name, division) taught by the teacher."""
     sql = """
-        INSERT INTO class_substitution_priorities (teacher_id, day, period, class_name, division, priority_level, sub_date, instructions)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        SELECT DISTINCT class_name, division
+        FROM timetable
+        WHERE teacher_id = %s
+        ORDER BY class_name ASC, division ASC
     """
-    success, result = database.execute_query(
-        sql, 
-        (teacher_id, day, period, class_name, division, priority_level, sub_date, (instructions or "").strip())
-    )
+    return database.fetch_all(sql, (teacher_id,))
+
+def get_teacher_priority_class(teacher_id):
+    """Retrieves the single priority class chosen by the teacher, or None."""
+    sql = "SELECT * FROM teacher_priority_class WHERE teacher_id = %s"
+    return database.fetch_one(sql, (teacher_id,))
+
+def set_teacher_priority_class(teacher_id, class_name, division):
+    """Sets the teacher's single priority class for substitution."""
+    sql = """
+        INSERT INTO teacher_priority_class (teacher_id, class_name, division)
+        VALUES (%s, %s, %s)
+        ON DUPLICATE KEY UPDATE class_name = VALUES(class_name), division = VALUES(division)
+    """
+    success, result = database.execute_query(sql, (teacher_id, class_name, division))
     if success:
-        return True, f"Substitution priority for Class {class_name}-{division} Period {period} set to {priority_level}."
+        return True, f"Class {class_name}-{division} set as your priority class."
     return False, f"Database error: {result}"
 
-def get_class_substitution_priority(teacher_id, day, period, class_name=None, division=None, sub_date=None):
-    """
-    Retrieves the active substitution priority for a teacher's class slot.
-    Checks date-specific priority first, then falls back to recurring timetable slot priority.
-    """
-    # 1. Date-specific priority
-    if sub_date:
-        sql_date = """
-            SELECT * FROM class_substitution_priorities
-            WHERE teacher_id = %s AND day = %s AND period = %s AND sub_date = %s
-            LIMIT 1
-        """
-        res = database.fetch_one(sql_date, (teacher_id, day, period, sub_date))
-        if res:
-            return res
-
-    # 2. Recurring timetable slot priority
-    sql_general = """
-        SELECT * FROM class_substitution_priorities
-        WHERE teacher_id = %s AND day = %s AND period = %s AND sub_date IS NULL
-        LIMIT 1
-    """
-    return database.fetch_one(sql_general, (teacher_id, day, period))
-
-def clear_class_substitution_priority(teacher_id, day, period, class_name=None, division=None, sub_date=None):
-    """Resets/clears substitution priority for a class slot."""
-    if sub_date:
-        sql = "DELETE FROM class_substitution_priorities WHERE teacher_id = %s AND day = %s AND period = %s AND (sub_date = %s OR sub_date IS NULL)"
-        success, result = database.execute_query(sql, (teacher_id, day, period, sub_date))
-    else:
-        sql = "DELETE FROM class_substitution_priorities WHERE teacher_id = %s AND day = %s AND period = %s"
-        success, result = database.execute_query(sql, (teacher_id, day, period))
-
+def clear_teacher_priority_class(teacher_id):
+    """Clears the teacher's priority class."""
+    sql = "DELETE FROM teacher_priority_class WHERE teacher_id = %s"
+    success, result = database.execute_query(sql, (teacher_id,))
     if success:
-        return True, "Substitution priority reset to Normal."
+        return True, "Priority class cleared."
     return False, f"Database error: {result}"
-
-def get_teacher_class_priorities(teacher_id, sub_date=None):
-    """
-    Fetches all substitution priorities set by a teacher.
-    Returns a dict mapping (day, period) -> priority record.
-    """
-    if sub_date:
-        sql = """
-            SELECT * FROM class_substitution_priorities
-            WHERE teacher_id = %s AND (sub_date = %s OR sub_date IS NULL)
-            ORDER BY sub_date DESC
-        """
-        rows = database.fetch_all(sql, (teacher_id, sub_date))
-    else:
-        sql = "SELECT * FROM class_substitution_priorities WHERE teacher_id = %s"
-        rows = database.fetch_all(sql, (teacher_id,))
-
-    pri_map = {}
-    for r in rows:
-        key = (r["day"], r["period"])
-        if key not in pri_map:
-            pri_map[key] = r
-    return pri_map
 

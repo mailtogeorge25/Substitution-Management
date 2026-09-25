@@ -50,29 +50,20 @@ def get_affected_periods(teacher_id, leave_date_str):
     """
     slots = database.fetch_all(sql, (teacher_id, day_name))
 
-    # Enrich with teacher's substitution priority and substitute instructions
-    weights = {"URGENT": 3, "HIGH": 2, "MEDIUM": 1, "NORMAL": 0}
-    for s in slots:
-        # Check date-specific priority first
-        pri = database.fetch_one(
-            "SELECT * FROM class_substitution_priorities WHERE teacher_id = %s AND day = %s AND period = %s AND sub_date = %s",
-            (teacher_id, day_name, s["period"], leave_date_str)
-        )
-        if not pri:
-            # Fall back to recurring priority for this slot
-            pri = database.fetch_one(
-                "SELECT * FROM class_substitution_priorities WHERE teacher_id = %s AND day = %s AND period = %s AND sub_date IS NULL",
-                (teacher_id, day_name, s["period"])
-            )
+    # Fetch teacher's designated priority class (one class chosen by teacher)
+    pri_row = database.fetch_one("SELECT * FROM teacher_priority_class WHERE teacher_id = %s", (teacher_id,))
+    pri_cname = pri_row["class_name"] if pri_row else None
+    pri_div = pri_row["division"] if pri_row else None
 
-        if pri:
-            s["priority_level"] = pri["priority_level"]
-            s["priority_weight"] = weights.get(pri["priority_level"], 0)
-            s["instructions"] = pri.get("instructions", "") or ""
+    for s in slots:
+        if pri_cname and s["class_name"] == pri_cname and s["division"] == pri_div:
+            s["is_priority"] = True
+            s["priority_level"] = "PRIORITY"
+            s["priority_weight"] = 1
         else:
+            s["is_priority"] = False
             s["priority_level"] = "NORMAL"
             s["priority_weight"] = 0
-            s["instructions"] = ""
 
     return slots
 

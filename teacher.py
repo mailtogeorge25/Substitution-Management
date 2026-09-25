@@ -79,7 +79,7 @@ class TeacherDashboard(tk.Tk):
 
         # Date Control Bar
         ctrl_bar = tk.Frame(shell, bg=config.COLOR_CARD_BG, height=50, bd=1, relief=tk.RIDGE)
-        ctrl_bar.pack(fill=tk.X, padx=15, pady=10)
+        ctrl_bar.pack(fill=tk.X, padx=15, pady=(10, 5))
 
         lbl_date_tag = tk.Label(ctrl_bar, text="Selected Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_date_tag.pack(side=tk.LEFT, padx=(15, 5), pady=10)
@@ -91,18 +91,66 @@ class TeacherDashboard(tk.Tk):
         btn_refresh = Button(ctrl_bar, text="🔄 Load Schedule", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_schedule)
         btn_refresh.pack(side=tk.LEFT, padx=10, pady=10)
 
-        btn_prioritize = Button(ctrl_bar, text="⭐ Prioritize Selected Class", font=config.FONT_BODY_BOLD, bg=config.COLOR_WARNING, fg="white", bd=0, command=self.open_prioritize_dialog)
-        btn_prioritize.pack(side=tk.LEFT, padx=10, pady=10)
+        # Priority Class Selection Card (Teacher chooses ONE class they teach as priority)
+        pri_card = tk.Frame(shell, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
+        pri_card.pack(fill=tk.X, padx=15, pady=(5, 10))
+
+        lbl_pri_title = tk.Label(
+            pri_card,
+            text="⭐ My Priority Class for Substitution:",
+            font=config.FONT_BODY_BOLD,
+            fg=config.COLOR_PRIMARY,
+            bg=config.COLOR_CARD_BG
+        )
+        lbl_pri_title.pack(side=tk.LEFT, padx=(15, 8), pady=10)
+
+        # Populate classes taught by this teacher
+        self.taught_classes = substitution.get_classes_taught_by_teacher(self.teacher_id)
+        pri_values = ["-- No Priority Class --"] + [f"Class {c['class_name']}-{c['division']}" for c in self.taught_classes]
+
+        self.cmb_priority_class = ttk.Combobox(pri_card, values=pri_values, font=config.FONT_BODY, state="readonly", width=22)
+        self.cmb_priority_class.pack(side=tk.LEFT, padx=5, pady=10)
+
+        btn_save_pri = Button(
+            pri_card,
+            text="Save Priority Class",
+            font=config.FONT_BODY_BOLD,
+            bg=config.COLOR_ACCENT,
+            fg="white",
+            bd=0,
+            command=self.save_priority_class
+        )
+        btn_save_pri.pack(side=tk.LEFT, padx=8, pady=10)
+
+        btn_clear_pri = Button(
+            pri_card,
+            text="Clear",
+            font=config.FONT_BODY,
+            bg="#CBD5E1",
+            fg=config.COLOR_TEXT_MAIN,
+            bd=0,
+            command=self.clear_priority_class
+        )
+        btn_clear_pri.pack(side=tk.LEFT, padx=3, pady=10)
+
+        self.lbl_pri_status = tk.Label(
+            pri_card,
+            text="",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_CARD_BG
+        )
+        self.lbl_pri_status.pack(side=tk.LEFT, padx=10, pady=10)
 
         # Main Scrollable Body
         body_frame = tk.Frame(shell, bg=config.COLOR_BG_LIGHT)
         body_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 15))
 
         # Section 1: Today's Regular Timetable
-        lbl_sec1 = tk.Label(body_frame, text="📅 MY SCHEDULE & CLASS SUBSTITUTION PRIORITIES", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_BG_LIGHT)
+        lbl_sec1 = tk.Label(body_frame, text="📅 MY SCHEDULE & PRIORITY CLASS STATUS", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_BG_LIGHT)
         lbl_sec1.pack(anchor=tk.W, pady=(5, 5))
 
-        cols_tt = ("period", "class", "subject", "room", "status", "priority", "instructions")
+        cols_tt = ("period", "class", "subject", "room", "status", "priority")
         self.tt_tree = ttk.Treeview(body_frame, columns=cols_tt, show="headings", height=8, selectmode="browse")
 
         self.tt_tree.heading("period", text="Period")
@@ -110,24 +158,19 @@ class TeacherDashboard(tk.Tk):
         self.tt_tree.heading("subject", text="Subject")
         self.tt_tree.heading("room", text="Room")
         self.tt_tree.heading("status", text="Status")
-        self.tt_tree.heading("priority", text="Sub Priority")
-        self.tt_tree.heading("instructions", text="Substitute Topic / Notes")
+        self.tt_tree.heading("priority", text="Substitution Priority")
 
-        self.tt_tree.column("period", width=55, anchor="center")
-        self.tt_tree.column("class", width=75, anchor="center")
-        self.tt_tree.column("subject", width=140)
-        self.tt_tree.column("room", width=85)
-        self.tt_tree.column("status", width=95, anchor="center")
-        self.tt_tree.column("priority", width=110, anchor="center")
-        self.tt_tree.column("instructions", width=220)
+        self.tt_tree.column("period", width=65, anchor="center")
+        self.tt_tree.column("class", width=85, anchor="center")
+        self.tt_tree.column("subject", width=160)
+        self.tt_tree.column("room", width=100)
+        self.tt_tree.column("status", width=110, anchor="center")
+        self.tt_tree.column("priority", width=160, anchor="center")
 
-        self.tt_tree.tag_configure("pri_urgent", foreground="#DC2626")
-        self.tt_tree.tag_configure("pri_high", foreground="#D97706")
-        self.tt_tree.tag_configure("pri_medium", foreground="#2563EB")
-        self.tt_tree.tag_configure("pri_normal", foreground=config.COLOR_TEXT_MAIN)
+        self.tt_tree.tag_configure("priority_tag", foreground="#B45309")
+        self.tt_tree.tag_configure("normal_tag", foreground=config.COLOR_TEXT_MAIN)
 
         self.tt_tree.pack(fill=tk.X, pady=(0, 15))
-        self.tt_tree.bind("<Double-1>", lambda e: self.open_prioritize_dialog())
 
         # Section 2: Substitution Duties Assigned
         lbl_sec2 = tk.Label(body_frame, text="⚡ SUBSTITUTION DUTIES ASSIGNED TO ME", font=config.FONT_HEADER, fg=config.COLOR_ACCENT, bg=config.COLOR_BG_LIGHT)
@@ -150,174 +193,53 @@ class TeacherDashboard(tk.Tk):
 
         self.sub_tree.pack(fill=tk.X)
 
+        self.load_teacher_priority_selection()
         self.load_schedule()
 
-    def open_prioritize_dialog(self):
-        sel = self.tt_tree.selection()
-        if not sel:
-            messagebox.showinfo("Select Class", "Please select a scheduled class period from the table to set substitution priority.", parent=self)
-            return
-
-        item = self.tt_tree.item(sel[0])
-        vals = item["values"]
-        if not vals or vals[1] == "-":
-            messagebox.showinfo("Invalid Selection", "Free periods cannot be prioritized. Please select a regular class.", parent=self)
-            return
-
-        period = int(vals[0])
-        class_parts = str(vals[1]).split("-")
-        class_name = class_parts[0]
-        division = class_parts[1] if len(class_parts) > 1 else "A"
-        subject = str(vals[2])
-
-        date_str = self.ent_view_date.get().strip()
-        try:
-            dt = datetime.datetime.strptime(date_str, "%Y-%m-%d")
-            day_name = dt.strftime("%A")
-        except ValueError:
-            messagebox.showerror("Invalid Date", "Please enter date in YYYY-MM-DD format first.", parent=self)
-            return
-
-        # Fetch current priority if any
-        current_pri = substitution.get_class_substitution_priority(
-            self.teacher_id, day_name, period, class_name, division, date_str
-        )
-
-        # Create Modal Window
-        dlg = tk.Toplevel(self)
-        dlg.title("⭐ Set Class Substitution Priority")
-        dlg.geometry("500x470")
-        dlg.resizable(False, False)
-        dlg.configure(bg=config.COLOR_BG_LIGHT)
-        dlg.transient(self)
-        dlg.grab_set()
-
-        # Center Dialog relative to self
-        self.update_idletasks()
-        dlg_x = self.winfo_x() + (self.winfo_width() // 2) - 250
-        dlg_y = self.winfo_y() + (self.winfo_height() // 2) - 235
-        dlg.geometry(f"500x470+{dlg_x}+{dlg_y}")
-
-        # Header Frame
-        hdr = tk.Frame(dlg, bg=config.COLOR_PRIMARY, height=70)
-        hdr.pack(fill=tk.X)
-        hdr.pack_propagate(False)
-
-        lbl_h = tk.Label(hdr, text="⭐ CLASS SUBSTITUTION PRIORITY", font=config.FONT_HEADER, fg="white", bg=config.COLOR_PRIMARY)
-        lbl_h.pack(pady=(12, 2))
-
-        lbl_subh = tk.Label(hdr, text=f"Class {class_name}-{division} | Period {period} | {subject}", font=config.FONT_BODY, fg=config.COLOR_SIDEBAR_TEXT, bg=config.COLOR_PRIMARY)
-        lbl_subh.pack()
-
-        # Body Container Card
-        card = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=20, pady=15)
-        card.pack(fill=tk.BOTH, expand=True, padx=20, pady=15)
-
-        # 1. Priority Level Dropdown
-        lbl_p = tk.Label(card, text="Substitution Priority Tier:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_p.pack(anchor=tk.W, pady=(0, 4))
-
-        pri_options = [
-            "⚡ URGENT (Immediate coverage essential / Examination)",
-            "⭐ HIGH (Crucial syllabus / Board class / Lab session)",
-            "MEDIUM (Standard lesson / Regular class)",
-            "NORMAL (Standard / Low priority)"
-        ]
-        cmb_pri = ttk.Combobox(card, values=pri_options, font=config.FONT_BODY, state="readonly")
-        
-        default_idx = 1 # default to HIGH
-        if current_pri:
-            cur_lvl = current_pri["priority_level"].upper()
-            if cur_lvl == "URGENT":
-                default_idx = 0
-            elif cur_lvl == "HIGH":
-                default_idx = 1
-            elif cur_lvl == "MEDIUM":
-                default_idx = 2
-            elif cur_lvl == "NORMAL":
-                default_idx = 3
-        cmb_pri.current(default_idx)
-        cmb_pri.pack(fill=tk.X, pady=(0, 12))
-
-        # 2. Substitute Instructions / Syllabus
-        lbl_inst = tk.Label(card, text="Lesson Topic / Instructions for Substitute Teacher:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_inst.pack(anchor=tk.W, pady=(0, 4))
-
-        ent_inst = PlaceholderEntry(card, placeholder="e.g. Conduct Chapter 4 exercise 4.2 revision questions", font=config.FONT_BODY)
-        if current_pri and current_pri.get("instructions"):
-            ent_inst.insert(0, current_pri["instructions"])
-        ent_inst.pack(fill=tk.X, pady=(0, 12))
-
-        # 3. Scope Selection
-        lbl_scope = tk.Label(card, text="Application Scope:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_scope.pack(anchor=tk.W, pady=(0, 4))
-
-        scope_var = tk.StringVar(value="DATE")
-        rb_date = tk.Radiobutton(card, text=f"Apply for this specific date ({date_str}, {day_name})", variable=scope_var, value="DATE", bg=config.COLOR_CARD_BG, font=config.FONT_BODY)
-        rb_date.pack(anchor=tk.W, pady=2)
-
-        rb_recurring = tk.Radiobutton(card, text=f"Apply recurringly to all {day_name}s (Weekly Slot)", variable=scope_var, value="RECURRING", bg=config.COLOR_CARD_BG, font=config.FONT_BODY)
-        rb_recurring.pack(anchor=tk.W, pady=2)
-
-        # 4. Action Buttons
-        btn_bar = tk.Frame(card, bg=config.COLOR_CARD_BG)
-        btn_bar.pack(fill=tk.X, pady=(15, 0))
-
-        def do_save():
-            sel_text = cmb_pri.get()
-            if "URGENT" in sel_text:
-                lvl = "URGENT"
-            elif "HIGH" in sel_text:
-                lvl = "HIGH"
-            elif "MEDIUM" in sel_text:
-                lvl = "MEDIUM"
-            else:
-                lvl = "NORMAL"
-
-            note = ent_inst.get().strip()
-            target_date = date_str if scope_var.get() == "DATE" else None
-
-            success, msg = substitution.set_class_substitution_priority(
-                teacher_id=self.teacher_id,
-                day=day_name,
-                period=period,
-                class_name=class_name,
-                division=division,
-                priority_level=lvl,
-                instructions=note,
-                sub_date=target_date
+    def load_teacher_priority_selection(self):
+        pri = substitution.get_teacher_priority_class(self.teacher_id)
+        if pri:
+            val = f"Class {pri['class_name']}-{pri['division']}"
+            self.cmb_priority_class.set(val)
+            self.lbl_pri_status.config(
+                text=f"✔ Active: {val} is prioritized whenever you take leave",
+                fg="#059669"
             )
-            if success:
-                messagebox.showinfo("Priority Saved", f"Class {class_name}-{division} (Period {period}) substitution priority updated to {lvl}!", parent=dlg)
-                dlg.destroy()
-                self.load_schedule()
-            else:
-                messagebox.showerror("Error", msg, parent=dlg)
+        else:
+            self.cmb_priority_class.set("-- No Priority Class --")
+            self.lbl_pri_status.config(
+                text="No priority class set (all classes treated equally)",
+                fg=config.COLOR_TEXT_MUTED
+            )
 
-        def do_reset():
-            if messagebox.askyesno("Reset Priority", f"Reset substitution priority for Class {class_name}-{division} Period {period} to Normal?", parent=dlg):
-                target_date = date_str if scope_var.get() == "DATE" else None
-                substitution.clear_class_substitution_priority(
-                    teacher_id=self.teacher_id,
-                    day=day_name,
-                    period=period,
-                    class_name=class_name,
-                    division=division,
-                    sub_date=target_date
-                )
-                messagebox.showinfo("Reset", "Substitution priority reset to Normal.", parent=dlg)
-                dlg.destroy()
-                self.load_schedule()
+    def save_priority_class(self):
+        sel = self.cmb_priority_class.get()
+        if not sel or sel.startswith("--"):
+            self.clear_priority_class()
+            return
 
-        btn_save = Button(btn_bar, text="✔ Save Priority", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=do_save)
-        btn_save.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, ipady=5)
+        class_str = sel.replace("Class ", "").strip()
+        parts = class_str.split("-")
+        cname = parts[0]
+        div = parts[1] if len(parts) > 1 else "A"
 
-        if current_pri:
-            btn_reset = Button(btn_bar, text="Reset to Normal", font=config.FONT_BODY, bg=config.COLOR_DANGER, fg="white", bd=0, command=do_reset)
-            btn_reset.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=4, ipady=5)
+        success, msg = substitution.set_teacher_priority_class(self.teacher_id, cname, div)
+        if success:
+            messagebox.showinfo(
+                "Priority Class Saved",
+                f"Class {cname}-{div} is now set as your priority class!\n\nWhenever you are absent or on leave, this class will be prioritized first for substitution.",
+                parent=self
+            )
+            self.load_teacher_priority_selection()
+            self.load_schedule()
+        else:
+            messagebox.showerror("Error", msg, parent=self)
 
-        btn_cancel = Button(btn_bar, text="Cancel", font=config.FONT_BODY, bg="#CBD5E1", fg=config.COLOR_TEXT_MAIN, bd=0, command=dlg.destroy)
-        btn_cancel.pack(side=tk.LEFT, padx=4, ipady=5)
+    def clear_priority_class(self):
+        substitution.clear_teacher_priority_class(self.teacher_id)
+        messagebox.showinfo("Priority Cleared", "Priority class cleared. All your classes will have standard substitution priority.", parent=self)
+        self.load_teacher_priority_selection()
+        self.load_schedule()
 
     def load_schedule(self):
         date_str = self.ent_view_date.get().strip()
@@ -341,40 +263,33 @@ class TeacherDashboard(tk.Tk):
         regular_slots = timetable.get_teacher_timetable(self.teacher_id, day_name)
         slot_map = {s["period"]: s for s in regular_slots}
 
+        # Check teacher's active priority class
+        pri_row = substitution.get_teacher_priority_class(self.teacher_id)
+        pri_cname = pri_row["class_name"] if pri_row else None
+        pri_div = pri_row["division"] if pri_row else None
+
         # Render 8 Periods
         for p in config.PERIODS:
             if p in slot_map:
                 s = slot_map[p]
                 status = "ON LEAVE" if on_leave else "Regular Class"
 
-                pri = substitution.get_class_substitution_priority(
-                    self.teacher_id, day_name, p, s["class_name"], s["division"], date_str
-                )
-                if pri:
-                    pri_lvl = pri["priority_level"].upper()
-                    if pri_lvl == "URGENT":
-                        pri_badge = "⚡ URGENT"
-                    elif pri_lvl == "HIGH":
-                        pri_badge = "⭐ HIGH"
-                    elif pri_lvl == "MEDIUM":
-                        pri_badge = "MEDIUM"
-                    else:
-                        pri_badge = "Normal"
-                    instr = pri.get("instructions", "") or "-"
-                    tag = f"pri_{pri_lvl.lower()}"
+                is_pri = (pri_cname and s["class_name"] == pri_cname and s["division"] == pri_div)
+                if is_pri:
+                    pri_badge = "⭐ PRIORITY CLASS"
+                    tag = "priority_tag"
                 else:
-                    pri_badge = "Normal"
-                    instr = "-"
-                    tag = "pri_normal"
+                    pri_badge = "-"
+                    tag = "normal_tag"
 
                 self.tt_tree.insert("", tk.END, values=(
-                    p, f"{s['class_name']}-{s['division']}", s["subject"], s["room_no"], status, pri_badge, instr
+                    p, f"{s['class_name']}-{s['division']}", s["subject"], s["room_no"], status, pri_badge
                 ), tags=(tag,))
             else:
                 status = "ON LEAVE" if on_leave else "FREE PERIOD"
                 self.tt_tree.insert("", tk.END, values=(
-                    p, "-", "-", "-", status, "-", "-"
-                ), tags=("pri_normal",))
+                    p, "-", "-", "-", status, "-"
+                ), tags=("normal_tag",))
 
         # 2. Fetch Substitution Duties Assigned to this teacher
         assigned_subs = substitution.get_substitutions_by_teacher(self.teacher_id, date_str)
