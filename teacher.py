@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import datetime
 import config
+from config import Button, setup_ttk_styles
 import database
 import timetable
 import substitution
@@ -10,6 +11,7 @@ import leave
 class TeacherDashboard(tk.Tk):
     def __init__(self, user_info, on_logout):
         super().__init__()
+        setup_ttk_styles(self)
         self.user_info = user_info
         self.on_logout = on_logout
         self.teacher_id = user_info.get("teacher_id") or "T001"
@@ -48,7 +50,7 @@ class TeacherDashboard(tk.Tk):
         lbl_school = tk.Label(
             header,
             text="GOOD SHEPHERD CENTRAL SCHOOL",
-            font=("Segoe UI", 10, "bold"),
+            font=(config.FONT_FAMILY, 10, "bold"),
             fg=config.COLOR_SECONDARY,
             bg=config.COLOR_PRIMARY
         )
@@ -57,13 +59,13 @@ class TeacherDashboard(tk.Tk):
         lbl_welcome = tk.Label(
             header,
             text=f"Welcome, {self.teacher_data['name']} ({self.teacher_id})",
-            font=("Segoe UI", 13, "bold"),
+            font=(config.FONT_FAMILY, 13, "bold"),
             fg="white",
             bg=config.COLOR_PRIMARY
         )
         lbl_welcome.pack()
 
-        btn_logout = tk.Button(
+        btn_logout = Button(
             header,
             text="Logout",
             font=config.FONT_SMALL,
@@ -86,7 +88,7 @@ class TeacherDashboard(tk.Tk):
         self.ent_view_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_view_date.pack(side=tk.LEFT, padx=5, pady=10)
 
-        btn_refresh = tk.Button(ctrl_bar, text="🔄 Load Schedule", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_schedule)
+        btn_refresh = Button(ctrl_bar, text="🔄 Load Schedule", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_schedule)
         btn_refresh.pack(side=tk.LEFT, padx=15, pady=10)
 
         # Main Scrollable Body

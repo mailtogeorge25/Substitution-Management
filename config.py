@@ -33,6 +33,12 @@ def save_db_config(config):
         print(f"Error saving DB config: {e}")
         return False
 
+import platform
+import tkinter as tk
+from tkinter import ttk
+
+IS_MAC = platform.system() == "Darwin"
+
 # UI Color Scheme & Styling Constants
 COLOR_PRIMARY = "#1E293B"       # Dark Navy Slate
 COLOR_SECONDARY = "#3B82F6"     # Bright Blue Accent
@@ -46,13 +52,50 @@ COLOR_TEXT_MUTED = "#64748B"    # Muted grey text
 COLOR_SIDEBAR = "#0F172A"       # Dark sidebar background
 COLOR_SIDEBAR_TEXT = "#E2E8F0" # Light sidebar text
 
-# Font Configurations
-FONT_TITLE = ("Segoe UI", 18, "bold")
-FONT_HEADER = ("Segoe UI", 14, "bold")
-FONT_SUBHEADER = ("Segoe UI", 11, "bold")
-FONT_BODY = ("Segoe UI", 10)
-FONT_BODY_BOLD = ("Segoe UI", 10, "bold")
-FONT_SMALL = ("Segoe UI", 9)
+# Font Configurations (Adapts automatically between Windows and macOS)
+FONT_FAMILY = "Helvetica Neue" if IS_MAC else "Segoe UI"
+FONT_TITLE = (FONT_FAMILY, 18, "bold")
+FONT_HEADER = (FONT_FAMILY, 14, "bold")
+FONT_SUBHEADER = (FONT_FAMILY, 11, "bold")
+FONT_BODY = (FONT_FAMILY, 10)
+FONT_BODY_BOLD = (FONT_FAMILY, 10, "bold")
+FONT_SMALL = (FONT_FAMILY, 9)
+
+# Cross-platform Button (Ensures full bg/fg color rendering on macOS & Windows)
+if IS_MAC:
+    try:
+        import tkmacosx
+        class Button(tkmacosx.Button):
+            def __init__(self, master=None, cnf={}, **kw):
+                if "borderless" not in kw:
+                    kw["borderless"] = 1
+                super().__init__(master, cnf, **kw)
+    except ImportError:
+        Button = tk.Button
+else:
+    Button = tk.Button
+
+def setup_ttk_styles(root=None):
+    """Configures clean, consistent TTK styling across macOS and Windows."""
+    try:
+        style = ttk.Style(root)
+        if IS_MAC and "clam" in style.theme_names():
+            style.theme_use("clam")
+        style.configure("Treeview",
+                        font=FONT_BODY,
+                        rowheight=26,
+                        background=COLOR_CARD_BG,
+                        foreground=COLOR_TEXT_MAIN,
+                        fieldbackground=COLOR_CARD_BG)
+        style.configure("Treeview.Heading",
+                        font=FONT_BODY_BOLD,
+                        background="#E2E8F0",
+                        foreground=COLOR_TEXT_MAIN)
+        style.map("Treeview",
+                  background=[("selected", COLOR_SECONDARY)],
+                  foreground=[("selected", "#FFFFFF")])
+    except Exception as e:
+        print(f"TTK style configuration notice: {e}")
 
 # School Timetable Constants
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]

@@ -1,11 +1,13 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 import config
+from config import Button, setup_ttk_styles
 import database
 
 class LoginScreen(tk.Tk):
     def __init__(self, on_login_success_callback):
         super().__init__()
+        setup_ttk_styles(self)
         self.title("School Staff Management System - Login")
         self.geometry("520x620")
         self.resizable(False, False)
@@ -91,10 +93,10 @@ class LoginScreen(tk.Tk):
         self.ent_pass.bind("<Return>", lambda event: self.handle_login())
 
         # Login Button
-        btn_login = tk.Button(
+        btn_login = Button(
             card_frame,
             text="LOGIN",
-            font=("Segoe UI", 11, "bold"),
+            font=(config.FONT_FAMILY, 11, "bold"),
             bg=config.COLOR_SECONDARY,
             fg="white",
             activebackground="#2563EB",
@@ -106,7 +108,7 @@ class LoginScreen(tk.Tk):
         btn_login.pack(fill=tk.X, padx=35, ipady=8, pady=(0, 15))
 
         # DB Settings Button
-        btn_db_settings = tk.Button(
+        btn_db_settings = Button(
             self,
             text="⚙ Database Settings",
             font=config.FONT_SMALL,
@@ -220,5 +222,5 @@ class LoginScreen(tk.Tk):
             else:
                 messagebox.showerror("Connection Failed", f"Could not connect to MySQL:\n{msg}", parent=dlg)
 
-        btn_save = tk.Button(dlg, text="Save & Test Connection", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=save_and_test)
+        btn_save = Button(dlg, text="Save & Test Connection", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=save_and_test)
         btn_save.pack(pady=20, ipadx=10, ipady=5)

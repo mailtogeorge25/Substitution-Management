@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import datetime
 import config
+from config import Button, setup_ttk_styles
 import database
 import timetable
 import leave
@@ -11,6 +12,7 @@ import reports
 class AdminDashboard(tk.Tk):
     def __init__(self, user_info, on_logout):
         super().__init__()
+        setup_ttk_styles(self)
         self.user_info = user_info
         self.on_logout = on_logout
 
@@ -57,7 +59,7 @@ class AdminDashboard(tk.Tk):
         )
         lbl_title.pack(side=tk.LEFT, padx=20, pady=15)
 
-        btn_logout = tk.Button(
+        btn_logout = Button(
             header_frame,
             text="LOGOUT",
             font=config.FONT_BODY_BOLD,
@@ -101,7 +103,7 @@ class AdminDashboard(tk.Tk):
         lbl_nav_title.pack(anchor=tk.W, padx=20, pady=(20, 10))
 
         for text, key, cmd in nav_items:
-            btn = tk.Button(
+            btn = Button(
                 self.sidebar_frame,
                 text=f"  {text}",
                 font=config.FONT_BODY_BOLD,
@@ -182,16 +184,16 @@ class AdminDashboard(tk.Tk):
         btn_frame = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
         btn_frame.pack(fill=tk.X, pady=15)
 
-        btn_add = tk.Button(btn_frame, text="Add Teacher", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.add_teacher)
+        btn_add = Button(btn_frame, text="Add Teacher", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.add_teacher)
         btn_add.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
-        btn_update = tk.Button(btn_frame, text="Update", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.update_teacher)
+        btn_update = Button(btn_frame, text="Update", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.update_teacher)
         btn_update.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
-        btn_delete = tk.Button(btn_frame, text="Delete", font=config.FONT_BODY_BOLD, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.delete_teacher)
+        btn_delete = Button(btn_frame, text="Delete", font=config.FONT_BODY_BOLD, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.delete_teacher)
         btn_delete.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
-        btn_clear = tk.Button(form_frame, text="Clear Form", font=config.FONT_BODY, bg="#CBD5E1", bd=0, command=self.clear_teacher_form)
+        btn_clear = Button(form_frame, text="Clear Form", font=config.FONT_BODY, bg="#CBD5E1", bd=0, command=self.clear_teacher_form)
         btn_clear.pack(fill=tk.X, pady=2)
 
         table_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
@@ -414,7 +416,7 @@ class AdminDashboard(tk.Tk):
         self.ent_tt_room.insert(0, "Room 101")
         self.ent_tt_room.pack(fill=tk.X, pady=(0, 15))
 
-        btn_add_tt = tk.Button(form_frame, text="Add Timetable Slot", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.save_tt_entry)
+        btn_add_tt = Button(form_frame, text="Add Timetable Slot", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.save_tt_entry)
         btn_add_tt.pack(fill=tk.X, ipady=5)
 
         right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
@@ -464,7 +466,7 @@ class AdminDashboard(tk.Tk):
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.tt_tree.pack(fill=tk.BOTH, expand=True)
 
-        btn_del_tt = tk.Button(right_frame, text="Delete Selected Slot", font=config.FONT_BODY, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.delete_tt_entry)
+        btn_del_tt = Button(right_frame, text="Delete Selected Slot", font=config.FONT_BODY, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.delete_tt_entry)
         btn_del_tt.pack(anchor=tk.E, pady=(10, 0))
 
         self.load_timetable_tree()
@@ -574,7 +576,7 @@ class AdminDashboard(tk.Tk):
         self.ent_leave_reason.insert(0, "Personal Leave")
         self.ent_leave_reason.pack(fill=tk.X, pady=(0, 15))
 
-        btn_mark = tk.Button(form_frame, text="Mark Leave & Auto-Allocate", font=config.FONT_BODY_BOLD, bg=config.COLOR_WARNING, fg="white", bd=0, command=self.process_mark_leave)
+        btn_mark = Button(form_frame, text="Mark Leave & Auto-Allocate", font=config.FONT_BODY_BOLD, bg=config.COLOR_WARNING, fg="white", bd=0, command=self.process_mark_leave)
         btn_mark.pack(fill=tk.X, ipady=6)
 
         right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
@@ -683,11 +685,11 @@ class AdminDashboard(tk.Tk):
         self.cmb_sub_absent_teacher.set("All Absent Teachers")
         self.cmb_sub_absent_teacher.grid(row=0, column=3, padx=5, sticky="w")
 
-        btn_find_slots = tk.Button(top_card, text="View Affected Slots", font=config.FONT_BODY, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.load_affected_periods_for_sub)
+        btn_find_slots = Button(top_card, text="View Affected Slots", font=config.FONT_BODY, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.load_affected_periods_for_sub)
         btn_find_slots.grid(row=0, column=4, padx=6, ipady=3)
 
         # ⚡ 1-CLICK ALL SUBSTITUTIONS BUTTON
-        btn_auto_all = tk.Button(top_card, text="⚡ 1-CLICK ALL SUBSTITUTIONS", font=("Segoe UI", 10, "bold"), bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.automate_all_substitutions)
+        btn_auto_all = Button(top_card, text="⚡ 1-CLICK ALL SUBSTITUTIONS", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.automate_all_substitutions)
         btn_auto_all.grid(row=0, column=5, padx=8, ipady=4)
 
         paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
@@ -745,13 +747,13 @@ class AdminDashboard(tk.Tk):
         act_frame = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
         act_frame.pack(fill=tk.X, pady=(12, 0))
 
-        btn_confirm = tk.Button(act_frame, text="✔ CONFIRM SELECTED", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.confirm_selected_substitute)
+        btn_confirm = Button(act_frame, text="✔ CONFIRM SELECTED", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.confirm_selected_substitute)
         btn_confirm.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
 
-        btn_auto_slot = tk.Button(act_frame, text="⚡ AUTO-ASSIGN THIS SLOT", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.auto_assign_current_slot)
+        btn_auto_slot = Button(act_frame, text="⚡ AUTO-ASSIGN THIS SLOT", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.auto_assign_current_slot)
         btn_auto_slot.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
 
-        btn_skip = tk.Button(act_frame, text="⏭ SKIP SLOT", font=config.FONT_BODY, bg="#CBD5E1", fg=config.COLOR_TEXT_MAIN, bd=0, command=self.skip_slot)
+        btn_skip = Button(act_frame, text="⏭ SKIP SLOT", font=config.FONT_BODY, bg="#CBD5E1", fg=config.COLOR_TEXT_MAIN, bd=0, command=self.skip_slot)
         btn_skip.pack(side=tk.LEFT, padx=3, ipady=6)
 
     def load_affected_periods_for_sub(self):
@@ -962,13 +964,13 @@ class AdminDashboard(tk.Tk):
         self.ent_rpt_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_rpt_date.pack(side=tk.LEFT, padx=5)
 
-        btn_load_rpt = tk.Button(top_card, text="Generate Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_report_text)
+        btn_load_rpt = Button(top_card, text="Generate Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_report_text)
         btn_load_rpt.pack(side=tk.LEFT, padx=15)
 
-        btn_save_txt = tk.Button(top_card, text="💾 Save Text Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.save_report_txt)
+        btn_save_txt = Button(top_card, text="💾 Save Text Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.save_report_txt)
         btn_save_txt.pack(side=tk.RIGHT, padx=5)
 
-        btn_save_csv = tk.Button(top_card, text="📊 Export CSV", font=config.FONT_BODY_BOLD, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.save_report_csv)
+        btn_save_csv = Button(top_card, text="📊 Export CSV", font=config.FONT_BODY_BOLD, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.save_report_csv)
         btn_save_csv.pack(side=tk.RIGHT, padx=5)
 
         text_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
@@ -1048,7 +1050,7 @@ class AdminDashboard(tk.Tk):
         self.ent_master_search.pack(side=tk.LEFT, padx=5)
         self.ent_master_search.bind("<Return>", lambda e: self.perform_master_search())
 
-        btn_search = tk.Button(search_card, text="SEARCH", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.perform_master_search)
+        btn_search = Button(search_card, text="SEARCH", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.perform_master_search)
         btn_search.pack(side=tk.LEFT, padx=15, ipady=3)
 
         res_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)

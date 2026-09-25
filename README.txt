@@ -21,10 +21,12 @@ TECHNOLOGY STACK:
 1. Python 3:
    Ensure Python 3.8 or higher is installed on your computer.
 
-2. Install MySQL Connector:
+2. Install Dependencies:
    Open Command Prompt / Terminal and run:
    
-   pip install mysql-connector-python
+   pip install -r requirements.txt
+   
+   (Installs mysql-connector-python, and tkmacosx if on macOS for native color rendering)
 
 3. MySQL Server Setup:
    - Install MySQL Server (or XAMPP / WAMP with MySQL enabled).

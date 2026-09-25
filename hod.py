@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import datetime
 import config
+from config import Button, setup_ttk_styles
 import database
 import timetable
 import leave
@@ -11,6 +12,7 @@ import reports
 class HODDashboard(tk.Tk):
     def __init__(self, user_info, on_logout):
         super().__init__()
+        setup_ttk_styles(self)
         self.user_info = user_info
         self.on_logout = on_logout
 
@@ -48,7 +50,7 @@ class HODDashboard(tk.Tk):
         )
         lbl_title.pack(side=tk.LEFT, padx=20, pady=15)
 
-        btn_logout = tk.Button(
+        btn_logout = Button(
             header_frame,
             text="LOGOUT",
             font=config.FONT_BODY_BOLD,
@@ -88,7 +90,7 @@ class HODDashboard(tk.Tk):
         lbl_nav_title.pack(anchor=tk.W, padx=20, pady=(20, 10))
 
         for text, key, cmd in nav_items:
-            btn = tk.Button(
+            btn = Button(
                 self.sidebar_frame,
                 text=f"  {text}",
                 font=config.FONT_BODY_BOLD,
@@ -266,7 +268,7 @@ class HODDashboard(tk.Tk):
         self.ent_hod_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
         self.ent_hod_date.pack(side=tk.LEFT, padx=5)
 
-        btn_load = tk.Button(top_card, text="View Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_hod_report)
+        btn_load = Button(top_card, text="View Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_hod_report)
         btn_load.pack(side=tk.LEFT, padx=15)
 
         text_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
