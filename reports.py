@@ -19,23 +19,24 @@ def generate_daily_substitution_report_text(sub_date_str):
         header += "=" * 80 + "\n"
         return header
 
-    header += f"{'Period':<8} | {'Class':<8} | {'Subject':<18} | {'Absent Teacher':<20} | {'Substitute Teacher':<20}\n"
-    header += "-" * 80 + "\n"
+    header += f"{'Period':<7} | {'Class':<7} | {'Subject':<16} | {'Absent Teacher':<18} | {'Substitute Teacher':<18} | {'Assignment Note'}\n"
+    header += "-" * 100 + "\n"
 
     body = ""
     for s in subs:
         period_str = str(s["period"])
         class_str = f"{s['class_name']}-{s['division']}"
-        subject_str = s["subject"][:18]
-        absent_str = s["absent_teacher_name"][:20]
-        sub_str = s["substitute_teacher_name"][:20]
+        subject_str = s["subject"][:16]
+        absent_str = s["absent_teacher_name"][:18]
+        sub_str = s["substitute_teacher_name"][:18]
+        note_str = (s.get("reason_assigned") or "")[:35]
 
-        body += f"{period_str:<8} | {class_str:<8} | {subject_str:<18} | {absent_str:<20} | {sub_str:<20}\n"
+        body += f"{period_str:<7} | {class_str:<7} | {subject_str:<16} | {absent_str:<18} | {sub_str:<18} | {note_str}\n"
 
-    footer = "-" * 80 + "\n"
+    footer = "-" * 100 + "\n"
     footer += f"Total Substitutions Arranged: {len(subs)}\n"
     footer += f"Report Generated On: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-    footer += "=" * 80 + "\n"
+    footer += "=" * 100 + "\n"
 
     return header + body + footer
 

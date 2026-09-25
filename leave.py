@@ -34,7 +34,7 @@ def mark_teacher_leave(teacher_id, leave_date_str, leave_type="Casual Leave", re
     return True, f"Leave marked successfully. {len(affected_slots)} class period(s) affected.", affected_slots
 
 def get_affected_periods(teacher_id, leave_date_str):
-    """Find all scheduled class periods affected by a teacher's absence on a given date."""
+    """Find all scheduled class periods affected by a teacher's absence on a given date, enriched with teacher substitution priorities."""
     try:
         dt = datetime.datetime.strptime(leave_date_str, "%Y-%m-%d")
         day_name = dt.strftime("%A")
@@ -48,7 +48,33 @@ def get_affected_periods(teacher_id, leave_date_str):
         WHERE t.teacher_id = %s AND t.day = %s
         ORDER BY t.period ASC
     """
-    return database.fetch_all(sql, (teacher_id, day_name))
+    slots = database.fetch_all(sql, (teacher_id, day_name))
+
+    # Enrich with teacher's substitution priority and substitute instructions
+    weights = {"URGENT": 3, "HIGH": 2, "MEDIUM": 1, "NORMAL": 0}
+    for s in slots:
+        # Check date-specific priority first
+        pri = database.fetch_one(
+            "SELECT * FROM class_substitution_priorities WHERE teacher_id = %s AND day = %s AND period = %s AND sub_date = %s",
+            (teacher_id, day_name, s["period"], leave_date_str)
+        )
+        if not pri:
+            # Fall back to recurring priority for this slot
+            pri = database.fetch_one(
+                "SELECT * FROM class_substitution_priorities WHERE teacher_id = %s AND day = %s AND period = %s AND sub_date IS NULL",
+                (teacher_id, day_name, s["period"])
+            )
+
+        if pri:
+            s["priority_level"] = pri["priority_level"]
+            s["priority_weight"] = weights.get(pri["priority_level"], 0)
+            s["instructions"] = pri.get("instructions", "") or ""
+        else:
+            s["priority_level"] = "NORMAL"
+            s["priority_weight"] = 0
+            s["instructions"] = ""
+
+    return slots
 
 def is_teacher_on_leave(teacher_id, leave_date_str):
     """Check if a teacher is marked on leave on a given date."""

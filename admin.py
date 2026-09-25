@@ -681,23 +681,29 @@ class AdminDashboard(tk.Tk):
         paned.pack(fill=tk.BOTH, expand=True)
 
         left_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
-        paned.add(left_frame, width=330)
+        paned.add(left_frame, width=390)
 
         lbl_slots_head = tk.Label(left_frame, text="Affected Class Periods", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
         lbl_slots_head.pack(anchor=tk.W, pady=(0, 10))
 
-        columns_slot = ("period", "class", "subject", "status")
+        columns_slot = ("priority", "period", "class", "subject", "status")
         self.slots_tree = ttk.Treeview(left_frame, columns=columns_slot, show="headings", selectmode="browse", height=15)
+        self.slots_tree.heading("priority", text="Priority")
         self.slots_tree.heading("period", text="Period")
         self.slots_tree.heading("class", text="Class")
         self.slots_tree.heading("subject", text="Subject")
         self.slots_tree.heading("status", text="Status")
 
-        self.slots_tree.column("period", width=50)
-        self.slots_tree.column("class", width=65)
-        self.slots_tree.column("subject", width=105)
-        self.slots_tree.column("status", width=120)
+        self.slots_tree.column("priority", width=75, anchor="center")
+        self.slots_tree.column("period", width=50, anchor="center")
+        self.slots_tree.column("class", width=65, anchor="center")
+        self.slots_tree.column("subject", width=100)
+        self.slots_tree.column("status", width=100)
 
+        self.slots_tree.tag_configure("pri_urgent", foreground="#DC2626")
+        self.slots_tree.tag_configure("pri_high", foreground="#D97706")
+        self.slots_tree.tag_configure("pri_medium", foreground="#2563EB")
+        self.slots_tree.tag_configure("pri_normal", foreground=config.COLOR_TEXT_MAIN)
         self.slots_tree.tag_configure("substituted", foreground="#059669")
         self.slots_tree.tag_configure("pending", foreground="#D97706")
 
@@ -772,6 +778,9 @@ class AdminDashboard(tk.Tk):
             messagebox.showinfo("No Slots", f"No scheduled classes found requiring substitution on {sdate}.", parent=self)
             return
 
+        # Sort affected slots by Priority First: URGENT (3) -> HIGH (2) -> MEDIUM (1) -> NORMAL (0), then Period ASC
+        affected.sort(key=lambda s: (-s.get("priority_weight", 0), s["period"], s["class_name"]))
+
         for slot in affected:
             existing = substitution.is_class_slot_substituted(sdate, slot["period"], slot["class_name"], slot["division"])
             if existing:
@@ -781,12 +790,23 @@ class AdminDashboard(tk.Tk):
                 status_text = "⚠️ Unassigned"
                 tag_status = "pending"
 
+            pri_level = slot.get("priority_level", "NORMAL").upper()
+            if pri_level == "URGENT":
+                pri_badge = "⚡ URGENT"
+            elif pri_level == "HIGH":
+                pri_badge = "⭐ HIGH"
+            elif pri_level == "MEDIUM":
+                pri_badge = "MEDIUM"
+            else:
+                pri_badge = "Normal"
+
             self.slots_tree.insert("", tk.END, values=(
+                pri_badge,
                 slot["period"],
                 f"{slot['class_name']}-{slot['division']}",
                 slot["subject"],
                 status_text
-            ), tags=(slot["teacher_id"], slot["timetable_id"], tag_status))
+            ), tags=(slot["teacher_id"], slot["timetable_id"], tag_status, pri_level, slot.get("instructions", "")))
 
     def on_affected_period_select(self, event):
         sel = self.slots_tree.selection()
@@ -795,10 +815,14 @@ class AdminDashboard(tk.Tk):
 
         item = self.slots_tree.item(sel[0])
         vals = item["values"]
-        period = int(vals[0])
-        cname, div = vals[1].split("-")
-        subject = vals[2]
-        absent_tid = item["tags"][0] if item["tags"] else self.cmb_sub_absent_teacher.get().split(" - ")[0]
+        pri_badge = vals[0]
+        period = int(vals[1])
+        cname, div = str(vals[2]).split("-")
+        subject = vals[3]
+        tags = item["tags"] if item["tags"] else ()
+        absent_tid = tags[0] if len(tags) > 0 else self.cmb_sub_absent_teacher.get().split(" - ")[0]
+        pri_level = tags[3] if len(tags) > 3 else "NORMAL"
+        instructions = tags[4] if len(tags) > 4 else ""
 
         sdate = self.ent_sub_date.get().strip()
 
@@ -808,7 +832,9 @@ class AdminDashboard(tk.Tk):
             "division": div,
             "subject": subject,
             "absent_teacher_id": absent_tid,
-            "sub_date": sdate
+            "sub_date": sdate,
+            "priority_level": pri_level,
+            "instructions": instructions
         }
 
         # Check if already substituted
@@ -830,8 +856,10 @@ class AdminDashboard(tk.Tk):
             self.btn_auto_slot_sub.config(state="disabled")
             self.btn_cancel_sub.pack(side=tk.LEFT, padx=3, ipady=6)
         else:
+            pri_msg = f" | {pri_badge} PRIORITY" if pri_level != "NORMAL" else ""
+            note_msg = f" (Topic: {instructions})" if instructions else ""
             self.lbl_selected_slot_info.config(
-                text=f"Evaluating Non-Overlapping Candidates for Period {period} | Class {cname}-{div} ({subject})",
+                text=f"Evaluating Candidates for Period {period} | Class {cname}-{div} ({subject}){pri_msg}{note_msg}",
                 fg=config.COLOR_SECONDARY
             )
             self.btn_confirm_sub.config(state="normal")
@@ -929,6 +957,12 @@ class AdminDashboard(tk.Tk):
         if not cand:
             return
 
+        pri_level = slot.get("priority_level", "NORMAL")
+        instr = slot.get("instructions", "")
+        pri_tag = f"[{pri_level} PRIORITY]" if pri_level != "NORMAL" else ""
+        note_tag = f" Note: {instr} |" if instr else ""
+        reason_assigned = f"{pri_tag}{note_tag} {cand['reason']}".strip()
+
         success, msg = substitution.confirm_substitution(
             sub_date_str=slot["sub_date"],
             period=slot["period"],
@@ -937,7 +971,7 @@ class AdminDashboard(tk.Tk):
             subject=slot["subject"],
             absent_teacher_id=slot["absent_teacher_id"],
             substitute_teacher_id=cand["teacher_id"],
-            reason_assigned=cand["reason"],
+            reason_assigned=reason_assigned,
             assigned_by=self.user_info["username"]
         )
 
@@ -970,6 +1004,12 @@ class AdminDashboard(tk.Tk):
 
         best_cand = self.current_sub_candidates[0]
 
+        pri_level = slot.get("priority_level", "NORMAL")
+        instr = slot.get("instructions", "")
+        pri_tag = f"[{pri_level} PRIORITY]" if pri_level != "NORMAL" else ""
+        note_tag = f" Note: {instr} |" if instr else ""
+        reason_assigned = f"Auto-Assigned {pri_tag}{note_tag} ({best_cand['priority']} Priority): {best_cand['reason']}".strip()
+
         success, msg = substitution.confirm_substitution(
             sub_date_str=slot["sub_date"],
             period=slot["period"],
@@ -978,7 +1018,7 @@ class AdminDashboard(tk.Tk):
             subject=slot["subject"],
             absent_teacher_id=slot["absent_teacher_id"],
             substitute_teacher_id=best_cand["teacher_id"],
-            reason_assigned=f"Auto-Assigned ({best_cand['priority']} Priority): {best_cand['reason']}",
+            reason_assigned=reason_assigned,
             assigned_by=self.user_info["username"]
         )
 
