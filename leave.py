@@ -50,20 +50,14 @@ def get_affected_periods(teacher_id, leave_date_str):
     """
     slots = database.fetch_all(sql, (teacher_id, day_name))
 
-    # Fetch teacher's designated priority class (one class chosen by teacher)
-    pri_row = database.fetch_one("SELECT * FROM teacher_priority_class WHERE teacher_id = %s", (teacher_id,))
-    pri_cname = pri_row["class_name"] if pri_row else None
-    pri_div = pri_row["division"] if pri_row else None
-
     for s in slots:
-        if pri_cname and s["class_name"] == pri_cname and s["division"] == pri_div:
-            s["is_priority"] = True
-            s["priority_level"] = "PRIORITY"
-            s["priority_weight"] = 1
-        else:
-            s["is_priority"] = False
-            s["priority_level"] = "NORMAL"
-            s["priority_weight"] = 0
+        # Check if any other active teacher has designated this class as their priority class
+        req_rows = database.fetch_all(
+            "SELECT teacher_id FROM teacher_priority_class WHERE class_name = %s AND division = %s AND teacher_id != %s",
+            (s["class_name"], s["division"], teacher_id)
+        )
+        s["has_priority_request"] = bool(req_rows)
+        s["priority_requester_ids"] = [r["teacher_id"] for r in req_rows]
 
     return slots
 

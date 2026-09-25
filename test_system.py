@@ -205,40 +205,50 @@ class TestSubstitutionSystem(unittest.TestCase):
         self.assertEqual(pri["class_name"], "10")
         self.assertEqual(pri["division"], "A")
 
-    def test_affected_periods_includes_priority_class(self):
-        # Set Class 10-A as priority class for T001
-        substitution.set_teacher_priority_class("T001", "10", "A")
+    def test_candidate_scoring_prioritizes_teacher_who_chose_class(self):
+        # T002 (Mr. Rahul) designates Class 10-A as his priority class
+        substitution.set_teacher_priority_class("T002", "10", "A")
 
-        # Mark leave for T001 on test date (Monday)
-        leave.mark_teacher_leave("T001", self.test_date, "Casual Leave")
-        affected = leave.get_affected_periods("T001", self.test_date)
-        self.assertGreater(len(affected), 0)
+        # Class 10-A is free in Period 1 because T007 (Biology) is absent
+        candidates = substitution.get_substitute_candidates("T007", self.test_date, 1, "10", "A", "Biology")
+        self.assertGreater(len(candidates), 0)
 
-        # Slots for 10-A must have is_priority == True and priority_weight == 1
-        for s in affected:
-            if s["class_name"] == "10" and s["division"] == "A":
-                self.assertTrue(s["is_priority"])
-                self.assertEqual(s["priority_weight"], 1)
-            else:
-                self.assertFalse(s["is_priority"])
-                self.assertEqual(s["priority_weight"], 0)
+        # T002 must be candidate #1 with Priority Choice badge and priority request flag
+        cand_t002 = next((c for c in candidates if c["teacher_id"] == "T002"), None)
+        self.assertIsNotNone(cand_t002)
+        self.assertTrue(cand_t002["is_priority_request"])
+        self.assertEqual(cand_t002["priority"], "⭐ Priority Choice")
+        self.assertIn("Priority Class Request", cand_t002["reason"])
+        self.assertEqual(candidates[0]["teacher_id"], "T002")
 
-    def test_auto_assign_respects_priority_class_ordering(self):
-        # Set Class 10-A as priority class
-        substitution.set_teacher_priority_class("T001", "10", "A")
+    def test_auto_assign_picks_teacher_who_prioritized_free_class(self):
+        # T002 designates Class 10-A as priority class
+        substitution.set_teacher_priority_class("T002", "10", "A")
 
-        # Mark leave
-        leave.mark_teacher_leave("T001", self.test_date, "Casual Leave")
+        # T007 (who teaches Class 10-A in Period 1) takes leave
+        leave.mark_teacher_leave("T007", self.test_date, "Casual Leave")
 
         # Run 1-Click Auto Assign
         assigned, skipped, unassigned, details = substitution.auto_assign_all_substitutions_for_date(self.test_date)
         self.assertGreater(assigned, 0)
 
-        # Verify Class 10-A substitution record contains PRIORITY CLASS tag
+        # Verify Class 10-A Period 1 is assigned to T002
         subs = substitution.get_substitutions_by_date(self.test_date)
-        sub_10a = next((s for s in subs if s["class_name"] == "10" and s["division"] == "A"), None)
-        self.assertIsNotNone(sub_10a)
-        self.assertIn("PRIORITY CLASS", sub_10a["reason_assigned"])
+        sub_10a_p1 = next((s for s in subs if s["class_name"] == "10" and s["division"] == "A" and s["period"] == 1), None)
+        self.assertIsNotNone(sub_10a_p1)
+        self.assertEqual(sub_10a_p1["substitute_teacher_id"], "T002")
+        self.assertIn("PRIORITY REQUEST", sub_10a_p1["reason_assigned"])
+
+    def test_affected_periods_identifies_priority_class_requesters(self):
+        # T002 designates Class 10-A as priority class
+        substitution.set_teacher_priority_class("T002", "10", "A")
+
+        # T007 takes leave
+        affected = leave.get_affected_periods("T007", self.test_date)
+        p1_slot = next((s for s in affected if s["period"] == 1 and s["class_name"] == "10" and s["division"] == "A"), None)
+        self.assertIsNotNone(p1_slot)
+        self.assertTrue(p1_slot["has_priority_request"])
+        self.assertIn("T002", p1_slot["priority_requester_ids"])
 
     def test_clear_teacher_priority_class(self):
         # Set then clear

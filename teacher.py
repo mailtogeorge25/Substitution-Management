@@ -202,13 +202,13 @@ class TeacherDashboard(tk.Tk):
             val = f"Class {pri['class_name']}-{pri['division']}"
             self.cmb_priority_class.set(val)
             self.lbl_pri_status.config(
-                text=f"✔ Active: {val} is prioritized whenever you take leave",
+                text=f"✔ Active: You are prioritized to substitute {val} whenever they are free",
                 fg="#059669"
             )
         else:
             self.cmb_priority_class.set("-- No Priority Class --")
             self.lbl_pri_status.config(
-                text="No priority class set (all classes treated equally)",
+                text="No priority class set (standard substitution rules apply)",
                 fg=config.COLOR_TEXT_MUTED
             )
 
@@ -227,7 +227,7 @@ class TeacherDashboard(tk.Tk):
         if success:
             messagebox.showinfo(
                 "Priority Class Saved",
-                f"Class {cname}-{div} is now set as your priority class!\n\nWhenever you are absent or on leave, this class will be prioritized first for substitution.",
+                f"Class {cname}-{div} is now set as your Priority Class!\n\nWhenever Class {cname}-{div} is free (due to an absent teacher) and you are free, you will be prioritized first to substitute them.",
                 parent=self
             )
             self.load_teacher_priority_selection()
@@ -237,7 +237,7 @@ class TeacherDashboard(tk.Tk):
 
     def clear_priority_class(self):
         substitution.clear_teacher_priority_class(self.teacher_id)
-        messagebox.showinfo("Priority Cleared", "Priority class cleared. All your classes will have standard substitution priority.", parent=self)
+        messagebox.showinfo("Priority Cleared", "Priority class cleared. Standard substitution rules will apply.", parent=self)
         self.load_teacher_priority_selection()
         self.load_schedule()
 
@@ -276,7 +276,7 @@ class TeacherDashboard(tk.Tk):
 
                 is_pri = (pri_cname and s["class_name"] == pri_cname and s["division"] == pri_div)
                 if is_pri:
-                    pri_badge = "⭐ PRIORITY CLASS"
+                    pri_badge = "⭐ MY PRIORITY CLASS"
                     tag = "priority_tag"
                 else:
                     pri_badge = "-"

@@ -57,6 +57,14 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
         score = 0
         reasons = []
 
+        # Rule 0: Priority Class Request (Candidate teacher designated this class as their Priority Class)
+        pri_class = get_teacher_priority_class(tid)
+        is_priority_request = False
+        if pri_class and pri_class["class_name"] == class_name and pri_class["division"] == division:
+            is_priority_request = True
+            score += 300
+            reasons.append(f"⭐ Priority Class Request (Designated Class {class_name}-{division})")
+
         # Rule 1: Same Class Teacher (normally teaches another subject to affected class)
         class_teaching_entry = database.fetch_one(
             "SELECT DISTINCT subject FROM timetable WHERE teacher_id = %s AND class_name = %s AND division = %s",
@@ -75,7 +83,7 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             reasons.append(f"Teaches {tsubject}")
 
         # Rule 3: Other Free Teacher
-        if not is_same_class and not is_same_subject:
+        if not is_same_class and not is_same_subject and not is_priority_request:
             score += 10
             reasons.append(f"Free in Period {period}")
 
@@ -90,7 +98,9 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
         score -= (subs_today * 15)
 
         # Priority Rating Label
-        if is_same_class:
+        if is_priority_request:
+            priority = "⭐ Priority Choice"
+        elif is_same_class:
             priority = "High"
         elif is_same_subject:
             priority = "Medium"
@@ -106,7 +116,8 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             "score": score,
             "priority": priority,
             "reason": reason_str,
-            "subs_today": subs_today
+            "subs_today": subs_today,
+            "is_priority_request": is_priority_request
         })
 
     # Sort candidates by score DESC, then subs_today ASC, then name ASC
@@ -247,8 +258,8 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
             s["absent_teacher_name"] = absent_name
             all_affected_slots.append(s)
 
-    # CRITICAL: Priority-First Ordering (Urgent -> High -> Medium -> Normal, then Period ASC)
-    all_affected_slots.sort(key=lambda s: (-s.get("priority_weight", 0), s["period"], s["class_name"]))
+    # Order affected slots by Period ASC, Class ASC
+    all_affected_slots.sort(key=lambda s: (s["period"], s["class_name"], s["division"]))
 
     for slot in all_affected_slots:
         absent_tid = slot["teacher_id"]
@@ -291,16 +302,15 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
 
         if not candidates:
             unassigned_count += 1
-            pri_tag = " [⭐ Priority Class]" if slot.get("is_priority") else ""
-            summary_details.append(f"❌ Period {period} (Class {cname}-{div} {subject}){pri_tag}: No available non-overlapping free teacher.")
+            summary_details.append(f"❌ Period {period} (Class {cname}-{div} {subject}): No available non-overlapping free teacher.")
             continue
 
         # Pick top-ranked non-overlapping candidate
         best_cand = candidates[0]
 
-        is_pri = slot.get("is_priority", False)
-        pri_note = "[⭐ TEACHER PRIORITY CLASS]" if is_pri else ""
-        assignment_reason = f"1-Click Auto {pri_note} ({best_cand['priority']} Priority Match): {best_cand['reason']}".strip()
+        is_pri_req = best_cand.get("is_priority_request", False)
+        pri_note = "[⭐ TEACHER PRIORITY REQUEST] " if is_pri_req else ""
+        assignment_reason = f"1-Click Auto {pri_note}({best_cand['priority']}): {best_cand['reason']}".strip()
 
         success, msg = confirm_substitution(
             sub_date_str=sub_date_str,
@@ -314,11 +324,11 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
             assigned_by=assigned_by
         )
 
-        pri_badge = " [⭐ PRIORITY CLASS]" if is_pri else ""
+        pri_badge = " [⭐ Priority Request Filled]" if is_pri_req else ""
         if success:
             assigned_count += 1
             summary_details.append(
-                f"✔ Period {period} (Class {cname}-{div} {subject}){pri_badge}: Assigned {best_cand['name']} [{best_cand['priority']} Priority Match]"
+                f"✔ Period {period} (Class {cname}-{div} {subject}){pri_badge}: Assigned {best_cand['name']} [{best_cand['priority']}]"
             )
         else:
             unassigned_count += 1
