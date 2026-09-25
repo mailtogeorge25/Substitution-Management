@@ -701,15 +701,20 @@ class AdminDashboard(tk.Tk):
         lbl_slots_head = tk.Label(left_frame, text="Affected Class Periods", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
         lbl_slots_head.pack(anchor=tk.W, pady=(0, 10))
 
-        columns_slot = ("period", "class", "subject")
+        columns_slot = ("period", "class", "subject", "status")
         self.slots_tree = ttk.Treeview(left_frame, columns=columns_slot, show="headings", selectmode="browse", height=15)
         self.slots_tree.heading("period", text="Period")
         self.slots_tree.heading("class", text="Class")
         self.slots_tree.heading("subject", text="Subject")
+        self.slots_tree.heading("status", text="Status")
 
-        self.slots_tree.column("period", width=60)
-        self.slots_tree.column("class", width=80)
-        self.slots_tree.column("subject", width=120)
+        self.slots_tree.column("period", width=50)
+        self.slots_tree.column("class", width=65)
+        self.slots_tree.column("subject", width=105)
+        self.slots_tree.column("status", width=120)
+
+        self.slots_tree.tag_configure("substituted", foreground="#059669")
+        self.slots_tree.tag_configure("pending", foreground="#D97706")
 
         self.slots_tree.pack(fill=tk.BOTH, expand=True)
         self.slots_tree.bind("<<TreeviewSelect>>", self.on_affected_period_select)
@@ -747,14 +752,16 @@ class AdminDashboard(tk.Tk):
         act_frame = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
         act_frame.pack(fill=tk.X, pady=(12, 0))
 
-        btn_confirm = Button(act_frame, text="✔ CONFIRM SELECTED", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.confirm_selected_substitute)
-        btn_confirm.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
+        self.btn_confirm_sub = Button(act_frame, text="✔ CONFIRM SELECTED", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.confirm_selected_substitute)
+        self.btn_confirm_sub.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
 
-        btn_auto_slot = Button(act_frame, text="⚡ AUTO-ASSIGN THIS SLOT", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.auto_assign_current_slot)
-        btn_auto_slot.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
+        self.btn_auto_slot_sub = Button(act_frame, text="⚡ AUTO-ASSIGN THIS SLOT", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.auto_assign_current_slot)
+        self.btn_auto_slot_sub.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
 
-        btn_skip = Button(act_frame, text="⏭ SKIP SLOT", font=config.FONT_BODY, bg="#CBD5E1", fg=config.COLOR_TEXT_MAIN, bd=0, command=self.skip_slot)
-        btn_skip.pack(side=tk.LEFT, padx=3, ipady=6)
+        self.btn_cancel_sub = Button(act_frame, text="❌ CANCEL SUB", font=config.FONT_BODY_BOLD, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.cancel_current_slot_substitution)
+
+        self.btn_skip_sub = Button(act_frame, text="⏭ SKIP SLOT", font=config.FONT_BODY, bg="#CBD5E1", fg=config.COLOR_TEXT_MAIN, bd=0, command=self.skip_slot)
+        self.btn_skip_sub.pack(side=tk.LEFT, padx=3, ipady=6)
 
     def load_affected_periods_for_sub(self):
         t_sel = self.cmb_sub_absent_teacher.get()
@@ -781,11 +788,20 @@ class AdminDashboard(tk.Tk):
             return
 
         for slot in affected:
+            existing = substitution.is_class_slot_substituted(sdate, slot["period"], slot["class_name"], slot["division"])
+            if existing:
+                status_text = f"✔ Substituted ({existing['substitute_teacher_name']})"
+                tag_status = "substituted"
+            else:
+                status_text = "⚠️ Unassigned"
+                tag_status = "pending"
+
             self.slots_tree.insert("", tk.END, values=(
                 slot["period"],
                 f"{slot['class_name']}-{slot['division']}",
-                slot["subject"]
-            ), tags=(slot["teacher_id"], slot["timetable_id"]))
+                slot["subject"],
+                status_text
+            ), tags=(slot["teacher_id"], slot["timetable_id"], tag_status))
 
     def on_affected_period_select(self, event):
         sel = self.slots_tree.selection()
@@ -810,11 +826,59 @@ class AdminDashboard(tk.Tk):
             "sub_date": sdate
         }
 
-        self.lbl_selected_slot_info.config(
-            text=f"Evaluating Non-Overlapping Candidates for Period {period} | Class {cname}-{div} ({subject})"
-        )
+        # Check if already substituted
+        existing = substitution.is_class_slot_substituted(sdate, period, cname, div)
+        if existing:
+            self.lbl_selected_slot_info.config(
+                text=f"✔ ALREADY SUBSTITUTED: Class {cname}-{div} Period {period} is assigned to {existing['substitute_teacher_name']}!\n(Once a class is substituted, it cannot be substituted again)",
+                fg="#059669"
+            )
+            for row in self.cand_tree.get_children():
+                self.cand_tree.delete(row)
+            self.cand_tree.insert("", tk.END, values=(
+                f"✔ {existing['substitute_teacher_name']} ({existing.get('substitute_subject', '')})",
+                f"ASSIGNED BY: {existing.get('assigned_by', 'ADMIN')} | Reason: {existing.get('reason_assigned', 'Confirmed')}",
+                "-",
+                "CONFIRMED"
+            ))
+            self.btn_confirm_sub.config(state="disabled")
+            self.btn_auto_slot_sub.config(state="disabled")
+            self.btn_cancel_sub.pack(side=tk.LEFT, padx=3, ipady=6)
+        else:
+            self.lbl_selected_slot_info.config(
+                text=f"Evaluating Non-Overlapping Candidates for Period {period} | Class {cname}-{div} ({subject})",
+                fg=config.COLOR_SECONDARY
+            )
+            self.btn_confirm_sub.config(state="normal")
+            self.btn_auto_slot_sub.config(state="normal")
+            self.btn_cancel_sub.pack_forget()
+            self.evaluate_and_display_candidates()
 
-        self.evaluate_and_display_candidates()
+    def cancel_current_slot_substitution(self):
+        """Cancels a confirmed substitution for the selected slot, reopening it for allocation."""
+        if not self.active_sub_slot:
+            return
+        slot = self.active_sub_slot
+        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"])
+        if not existing:
+            messagebox.showinfo("Notice", "This class slot does not have an active confirmed substitution.", parent=self)
+            return
+
+        if messagebox.askyesno(
+            "Cancel Substitution",
+            f"Are you sure you want to cancel the substitution for Class {slot['class_name']}-{slot['division']} (Period {slot['period']}) assigned to {existing['substitute_teacher_name']}?\n\nOnce cancelled, this class slot will be reopened for new substitution.",
+            parent=self
+        ):
+            success, msg = substitution.cancel_substitution(existing["sub_id"])
+            if success:
+                messagebox.showinfo("Cancelled", "Substitution duty cancelled. The class slot is now open for new substitution.", parent=self)
+                self.load_affected_periods_for_sub()
+                self.btn_confirm_sub.config(state="normal")
+                self.btn_auto_slot_sub.config(state="normal")
+                self.btn_cancel_sub.pack_forget()
+                self.evaluate_and_display_candidates()
+            else:
+                messagebox.showerror("Error", f"Failed to cancel substitution: {msg}", parent=self)
 
     def evaluate_and_display_candidates(self):
         for row in self.cand_tree.get_children():
@@ -852,6 +916,18 @@ class AdminDashboard(tk.Tk):
             messagebox.showwarning("Selection Error", "Please select an affected period slot first.", parent=self)
             return
 
+        slot = self.active_sub_slot
+
+        # Rule Pre-Check: Is slot already substituted?
+        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"])
+        if existing:
+            messagebox.showerror(
+                "Rule Enforced",
+                f"Class {slot['class_name']}-{slot['division']} (Period {slot['period']}) is already substituted by {existing['substitute_teacher_name']}.\n\nOnce a class is substituted, it cannot be substituted again.\nTo change it, click '❌ CANCEL SUB' first.",
+                parent=self
+            )
+            return
+
         sel_cand = self.cand_tree.selection()
         if not sel_cand:
             messagebox.showwarning("Selection Error", "Please select a candidate substitute teacher from the table.", parent=self)
@@ -868,8 +944,6 @@ class AdminDashboard(tk.Tk):
         if not cand:
             return
 
-        slot = self.active_sub_slot
-
         success, msg = substitution.confirm_substitution(
             sub_date_str=slot["sub_date"],
             period=slot["period"],
@@ -883,8 +957,8 @@ class AdminDashboard(tk.Tk):
         )
 
         if success:
-            messagebox.showinfo("Substitution Confirmed", f"Successfully assigned {cand['name']} as substitute for Class {slot['class_name']}-{slot['division']} (Period {slot['period']})!\n\nThis assignment is immediately visible on teacher {cand['name']}'s dashboard with zero class overlap.", parent=self)
-            self.evaluate_and_display_candidates()
+            messagebox.showinfo("Substitution Confirmed", f"Successfully assigned {cand['name']} as substitute for Class {slot['class_name']}-{slot['division']} (Period {slot['period']})!\n\nThis class is now confirmed and protected from duplicate substitution.", parent=self)
+            self.load_affected_periods_for_sub()
         else:
             messagebox.showerror("Conflict Error", msg, parent=self)
 
@@ -893,12 +967,23 @@ class AdminDashboard(tk.Tk):
             messagebox.showwarning("Selection Error", "Please select an affected period slot first.", parent=self)
             return
 
+        slot = self.active_sub_slot
+
+        # Rule Pre-Check: Is slot already substituted?
+        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"])
+        if existing:
+            messagebox.showerror(
+                "Rule Enforced",
+                f"Class {slot['class_name']}-{slot['division']} (Period {slot['period']}) is already substituted by {existing['substitute_teacher_name']}.\n\nOnce a class is substituted, it cannot be substituted again.\nTo change it, click '❌ CANCEL SUB' first.",
+                parent=self
+            )
+            return
+
         if not self.current_sub_candidates:
             messagebox.showwarning("No Candidate", "No non-overlapping free teacher found for this period.", parent=self)
             return
 
         best_cand = self.current_sub_candidates[0]
-        slot = self.active_sub_slot
 
         success, msg = substitution.confirm_substitution(
             sub_date_str=slot["sub_date"],
@@ -913,8 +998,8 @@ class AdminDashboard(tk.Tk):
         )
 
         if success:
-            messagebox.showinfo("Auto-Assigned", f"Successfully auto-assigned top non-overlapping candidate {best_cand['name']} [{best_cand['priority']} Priority] for Class {slot['class_name']}-{slot['division']} Period {slot['period']}.", parent=self)
-            self.evaluate_and_display_candidates()
+            messagebox.showinfo("Auto-Assigned", f"Successfully auto-assigned top non-overlapping candidate {best_cand['name']} [{best_cand['priority']} Priority] for Class {slot['class_name']}-{slot['division']} Period {slot['period']}.\n\nThis class is now confirmed and protected from duplicate substitution.", parent=self)
+            self.load_affected_periods_for_sub()
         else:
             messagebox.showerror("Error", msg, parent=self)
 

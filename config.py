@@ -107,4 +107,13 @@ SUBJECTS = [
     "Computer Science", "English", "Social Science", "Hindi",
     "Physical Education", "Science", "Environmental Studies"
 ]
+# Substitution Rules & Constraints
+# Prevent re-substituting an already substituted class slot (Always enforced)
+PREVENT_RE_SUBSTITUTION_OF_SLOT = True
+
+# Max substitutions allowed for a single class (e.g. 10-A) in a single day.
+# Set to 1 if once a class is substituted in any period, it cannot be substituted again that day.
+# Set to None to allow each period of that class to be substituted once (while still blocking re-substituting any period).
+MAX_SUBS_PER_CLASS_PER_DAY = None
+
 LEAVE_TYPES = ["Casual Leave", "Sick Leave", "Earned Leave", "Duty Leave", "Other"]

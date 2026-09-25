@@ -126,11 +126,26 @@ class TestSubstitutionSystem(unittest.TestCase):
         self.assertTrue(has_conflict)
         self.assertIn("marked absent", cmsg)
 
+        # Verification 3: RULE ENFORCEMENT - Once a class is substituted it cannot be substituted again!
+        sub_again_success, sub_again_msg = substitution.confirm_substitution(
+            sub_date_str=self.test_date,
+            period=1,
+            class_name="10",
+            division="A",
+            subject="Mathematics",
+            absent_teacher_id="T001",
+            substitute_teacher_id=chosen_sub,
+            reason_assigned="Duplicate attempt"
+        )
+        self.assertFalse(sub_again_success)
+        self.assertIn("already substituted", sub_again_msg)
+        self.assertIn("Once a class is substituted, it cannot be substituted again", sub_again_msg)
+
     def test_auto_assign_engine(self):
         # Mark T001 on leave
         leave.mark_teacher_leave("T001", self.test_date, "Casual Leave")
 
-        # Run 1-Click Auto Assign
+        # Run 1-Click Auto Assign first time
         assigned, skipped, unassigned, details = substitution.auto_assign_all_substitutions_for_date(self.test_date)
         self.assertGreater(assigned, 0)
         self.assertEqual(unassigned, 0)
@@ -138,6 +153,12 @@ class TestSubstitutionSystem(unittest.TestCase):
         # Check records in DB
         subs = substitution.get_substitutions_by_date(self.test_date)
         self.assertEqual(len(subs), assigned)
+
+        # Run 1-Click Auto Assign a second time: All slots must be SKIPPED because once substituted, cannot be substituted again
+        assigned2, skipped2, unassigned2, details2 = substitution.auto_assign_all_substitutions_for_date(self.test_date)
+        self.assertEqual(assigned2, 0)
+        self.assertEqual(skipped2, assigned)
+        self.assertEqual(len(substitution.get_substitutions_by_date(self.test_date)), assigned)
 
     def test_reports_generation(self):
         # Mark leave and auto assign
