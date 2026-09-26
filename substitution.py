@@ -77,7 +77,7 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             reasons.append(f"Teaches Class {class_name}-{division} ({class_teaching_entry['subject']})")
 
         # Rule 2: Same Subject Teacher
-        is_same_subject = (tsubject.lower() == subject.lower())
+        is_same_subject = config.are_same_subject(tsubject, subject)
         if is_same_subject:
             score += 50
             reasons.append(f"Teaches {tsubject}")

@@ -1,7 +1,9 @@
 import database
+import config
 
 def add_timetable_entry(teacher_id, day, period, class_name, division, subject, room_no="Main Building"):
     """Add a new timetable slot with conflict checking."""
+    subject = config.normalize_subject(subject)
     # Check if teacher is already busy in this slot
     existing_t = database.fetch_one(
         "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
@@ -155,10 +157,23 @@ def get_teachers_for_class(class_name, division):
 
 def get_teachers_by_subject(subject):
     """Find all teachers who teach a specific subject (by primary subject or scheduled subject)."""
-    sql = """
-        SELECT DISTINCT tr.teacher_id, tr.name, tr.subject, tr.department
-        FROM teachers tr
-        LEFT JOIN timetable t ON tr.teacher_id = t.teacher_id
-        WHERE tr.status = 'ACTIVE' AND (LOWER(tr.subject) = LOWER(%s) OR LOWER(t.subject) = LOWER(%s))
-    """
-    return database.fetch_all(sql, (subject, subject))
+    norm = config.normalize_subject(subject)
+    if norm.lower() == "mathematics":
+        sql = """
+            SELECT DISTINCT tr.teacher_id, tr.name, tr.subject
+            FROM teachers tr
+            LEFT JOIN timetable t ON tr.teacher_id = t.teacher_id
+            WHERE tr.status = 'ACTIVE' AND (
+                LOWER(tr.subject) IN ('maths', 'mathematics', 'math') OR 
+                LOWER(t.subject) IN ('maths', 'mathematics', 'math')
+            )
+        """
+        return database.fetch_all(sql)
+    else:
+        sql = """
+            SELECT DISTINCT tr.teacher_id, tr.name, tr.subject
+            FROM teachers tr
+            LEFT JOIN timetable t ON tr.teacher_id = t.teacher_id
+            WHERE tr.status = 'ACTIVE' AND (LOWER(tr.subject) = LOWER(%s) OR LOWER(t.subject) = LOWER(%s))
+        """
+        return database.fetch_all(sql, (subject, subject))

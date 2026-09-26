@@ -378,6 +378,26 @@ class TestSubstitutionSystem(unittest.TestCase):
 
         # Cleanup
         database.execute_query("DELETE FROM teachers WHERE teacher_id = %s", (tid,))
+    def test_maths_and_mathematics_equivalence(self):
+        # 1. Config level equivalence
+        self.assertTrue(config.are_same_subject("Maths", "Mathematics"))
+        self.assertTrue(config.are_same_subject("Mathematics", "maths"))
+        self.assertTrue(config.are_same_subject("math", "Mathematics"))
+        self.assertTrue(config.are_same_subject("Maths", "math"))
+        self.assertEqual(config.normalize_subject("Maths"), "Mathematics")
+        self.assertEqual(config.normalize_subject("mathematics"), "Mathematics")
+
+        # 2. Timetable query equivalence
+        math_teachers = timetable.get_teachers_by_subject("Maths")
+        self.assertGreater(len(math_teachers), 0)
+        math_teachers_full = timetable.get_teachers_by_subject("Mathematics")
+        self.assertEqual(len(math_teachers), len(math_teachers_full))
+
+        # 3. Candidate scoring equivalence in substitution
+        cands = substitution.get_substitute_candidates("T001", self.test_date, 1, "9", "A", "Maths")
+        math_cand = next((c for c in cands if config.are_same_subject(c["subject"], "Mathematics")), None)
+        if math_cand:
+            self.assertIn("Teaches", math_cand["reason"])
 
 if __name__ == "__main__":
     unittest.main()
