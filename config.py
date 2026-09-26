@@ -195,20 +195,6 @@ DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 PERIODS = [1, 2, 3, 4, 5, 6, 7, 8]
 CLASSES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 DIVISIONS = ["A", "B", "C"]
-def normalize_subject(subj):
-    """Normalize subject name to handle common synonyms (e.g. Maths and Mathematics are identical)."""
-    if not subj:
-        return ""
-    s = str(subj).strip()
-    if s.lower() in ("maths", "mathematics", "math"):
-        return "Maths"
-    return s
-
-def are_same_subject(subj1, subj2):
-    """Check if two subject names represent the same subject."""
-    if not subj1 or not subj2:
-        return False
-    return normalize_subject(subj1).lower() == normalize_subject(subj2).lower()
 
 SUBJECTS = [
     "Maths", "Physics", "Chemistry", "Biology",

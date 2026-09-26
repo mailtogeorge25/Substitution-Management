@@ -315,7 +315,7 @@ def seed_sample_data(force_timetable=False):
         ("T003", "Monday", 4, "8", "A", "English", "Room 101"),
         ("T003", "Monday", 6, "8", "B", "English", "Room 104"),
 
-        # T004 Mr. Suresh (Mathematics - Same Subject!)
+        # T004 Mr. Suresh (Maths - Same Subject!)
         ("T004", "Monday", 2, "9", "B", "Maths", "Room 202"),
         ("T004", "Monday", 3, "7", "A", "Maths", "Room 105"),
         ("T004", "Monday", 6, "6", "A", "Maths", "Room 001"),

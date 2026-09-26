@@ -263,7 +263,7 @@ class AdminDashboard(tk.Tk):
             self.teacher_entries["uname"].insert(0, t["username"])
             self.teacher_entries["pass"].delete(0, tk.END)
             self.teacher_entries["pass"].insert(0, t["password"])
-            self.teacher_entries["subject"].set(config.normalize_subject(t["subject"]))
+            self.teacher_entries["subject"].set(t["subject"])
 
     def clear_teacher_form(self):
         for k, ent in self.teacher_entries.items():
@@ -277,7 +277,7 @@ class AdminDashboard(tk.Tk):
         name = self.teacher_entries["name"].get().strip()
         uname = self.teacher_entries["uname"].get().strip()
         pwd = self.teacher_entries["pass"].get().strip()
-        subj = config.normalize_subject(self.teacher_entries["subject"].get().strip())
+        subj = self.teacher_entries["subject"].get().strip()
 
         if not tid or not name or not uname or not pwd or not subj:
             messagebox.showwarning("Validation Error", "Please fill in all required fields (Teacher ID, Name, Username, Password, Subject).", parent=self)
@@ -302,7 +302,7 @@ class AdminDashboard(tk.Tk):
         name = self.teacher_entries["name"].get().strip()
         uname = self.teacher_entries["uname"].get().strip()
         pwd = self.teacher_entries["pass"].get().strip()
-        subj = config.normalize_subject(self.teacher_entries["subject"].get().strip())
+        subj = self.teacher_entries["subject"].get().strip()
 
         if not tid:
             messagebox.showwarning("Selection Error", "Please select a teacher to update.", parent=self)
@@ -489,7 +489,7 @@ class AdminDashboard(tk.Tk):
         period = int(self.cmb_tt_period.get())
         cname = self.cmb_tt_class.get()
         div = self.cmb_tt_div.get()
-        subj = config.normalize_subject(self.cmb_tt_subject.get().strip())
+        subj = self.cmb_tt_subject.get().strip()
         room = self.ent_tt_room.get().strip() or "Main Building"
 
         success, msg = timetable.add_timetable_entry(tid, day, period, cname, div, subj, room)
@@ -1353,20 +1353,10 @@ class AdminDashboard(tk.Tk):
             self.search_tree.heading("col5", text="Class Scheduled")
 
             kw_clean = kw.lower().strip()
-            if kw_clean in ("math", "maths", "mathematics"):
-                sql = """
-                    SELECT t.*, tr.name as tname 
-                    FROM timetable t 
-                    JOIN teachers tr ON t.teacher_id = tr.teacher_id 
-                    WHERE LOWER(t.subject) IN ('math', 'maths', 'mathematics') 
-                       OR LOWER(tr.subject) IN ('math', 'maths', 'mathematics')
-                """
-                rows = database.fetch_all(sql)
-            else:
-                rows = database.fetch_all(
-                    "SELECT t.*, tr.name as tname FROM timetable t JOIN teachers tr ON t.teacher_id = tr.teacher_id WHERE LOWER(t.subject) LIKE %s OR LOWER(tr.subject) LIKE %s",
-                    (f"%{kw_clean}%", f"%{kw_clean}%")
-                )
+            rows = database.fetch_all(
+                "SELECT t.*, tr.name as tname FROM timetable t JOIN teachers tr ON t.teacher_id = tr.teacher_id WHERE LOWER(t.subject) LIKE %s OR LOWER(tr.subject) LIKE %s",
+                (f"%{kw_clean}%", f"%{kw_clean}%")
+            )
             for r in rows:
                 self.search_tree.insert("", tk.END, values=(r["teacher_id"], r["tname"], r["subject"], r["day"], f"Class {r['class_name']}-{r['division']} (Period {r['period']})"))
 

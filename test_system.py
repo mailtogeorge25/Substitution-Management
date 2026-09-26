@@ -81,14 +81,14 @@ class TestSubstitutionSystem(unittest.TestCase):
         # Mark T001 on leave on test_date
         leave.mark_teacher_leave("T001", self.test_date, "Casual Leave", "Personal")
         
-        # Test candidate ranking for Monday Period 1 (Class 10-A, Mathematics)
+        # Test candidate ranking for Monday Period 1 (Class 10-A, Maths)
         candidates = substitution.get_substitute_candidates(
             absent_teacher_id="T001",
             sub_date_str=self.test_date,
             period=1,
             class_name="10",
             division="A",
-            subject="Mathematics"
+            subject="Maths"
         )
         self.assertIsInstance(candidates, list)
         self.assertGreater(len(candidates), 0)
@@ -104,7 +104,7 @@ class TestSubstitutionSystem(unittest.TestCase):
     def test_substitution_confirmation_and_conflict_prevention(self):
         # Mark T001 on leave
         leave.mark_teacher_leave("T001", self.test_date, "Casual Leave")
-        candidates = substitution.get_substitute_candidates("T001", self.test_date, 1, "10", "A", "Mathematics")
+        candidates = substitution.get_substitute_candidates("T001", self.test_date, 1, "10", "A", "Maths")
         self.assertTrue(len(candidates) > 0)
         chosen_sub = candidates[0]["teacher_id"]
 
@@ -114,7 +114,7 @@ class TestSubstitutionSystem(unittest.TestCase):
             period=1,
             class_name="10",
             division="A",
-            subject="Mathematics",
+            subject="Maths",
             absent_teacher_id="T001",
             substitute_teacher_id=chosen_sub,
             reason_assigned="Test run"
@@ -137,7 +137,7 @@ class TestSubstitutionSystem(unittest.TestCase):
             period=1,
             class_name="10",
             division="A",
-            subject="Mathematics",
+            subject="Maths",
             absent_teacher_id="T001",
             substitute_teacher_id=chosen_sub,
             reason_assigned="Duplicate attempt"
@@ -190,7 +190,7 @@ class TestSubstitutionSystem(unittest.TestCase):
         os.remove(csv_path)
 
     def test_get_classes_taught_by_teacher(self):
-        # T001 (Mrs. Anu) teaches mathematics in multiple classes
+        # T001 (Mrs. Anu) teaches Maths in multiple classes
         classes = substitution.get_classes_taught_by_teacher("T001")
         self.assertIsInstance(classes, list)
         self.assertGreater(len(classes), 0)
@@ -378,26 +378,18 @@ class TestSubstitutionSystem(unittest.TestCase):
 
         # Cleanup
         database.execute_query("DELETE FROM teachers WHERE teacher_id = %s", (tid,))
-    def test_maths_and_mathematics_equivalence(self):
-        # 1. Config level equivalence
-        self.assertTrue(config.are_same_subject("Maths", "Mathematics"))
-        self.assertTrue(config.are_same_subject("Mathematics", "maths"))
-        self.assertTrue(config.are_same_subject("math", "Mathematics"))
-        self.assertTrue(config.are_same_subject("Maths", "math"))
-        self.assertEqual(config.normalize_subject("Maths"), "Maths")
-        self.assertEqual(config.normalize_subject("mathematics"), "Maths")
+    def test_maths_subject_in_dropdown_and_timetable(self):
+        # 1. Verify Maths is present and Mathematics is removed from dropdown
         self.assertIn("Maths", config.SUBJECTS)
         self.assertNotIn("Mathematics", config.SUBJECTS)
 
-        # 2. Timetable query equivalence
+        # 2. Timetable query for Maths returns math teachers
         math_teachers = timetable.get_teachers_by_subject("Maths")
         self.assertGreater(len(math_teachers), 0)
-        math_teachers_full = timetable.get_teachers_by_subject("Mathematics")
-        self.assertEqual(len(math_teachers), len(math_teachers_full))
 
-        # 3. Candidate scoring equivalence in substitution
+        # 3. Candidate scoring in substitution for Maths (Rule 2: Same Subject)
         cands = substitution.get_substitute_candidates("T001", self.test_date, 1, "9", "A", "Maths")
-        math_cand = next((c for c in cands if config.are_same_subject(c["subject"], "Maths")), None)
+        math_cand = next((c for c in cands if c["subject"].lower() == "maths"), None)
         if math_cand:
             self.assertIn("Teaches", math_cand["reason"])
 
