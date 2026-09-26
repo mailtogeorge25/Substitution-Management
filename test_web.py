@@ -60,9 +60,9 @@ class TestTeacherWebPortal(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(tname, response.data)
         self.assertIn(tsubj, response.data)
-        self.assertIn(b"Daily Schedule (Periods 1 - 8)", response.data)
+        self.assertIn(b"Daily Schedule (Periods 1 - 9)", response.data)
         self.assertIn(b'<span class="period-num">1</span>', response.data)
-        self.assertIn(b'<span class="period-num">8</span>', response.data)
+        self.assertIn(b'<span class="period-num">9</span>', response.data)
 
     def test_api_set_and_clear_priority_class(self):
         with self.client.session_transaction() as sess:

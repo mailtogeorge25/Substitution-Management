@@ -268,7 +268,7 @@ class TeacherDashboard(tk.Tk):
         pri_cname = pri_row["class_name"] if pri_row else None
         pri_div = pri_row["division"] if pri_row else None
 
-        # Render 8 Periods
+        # Render 9 Periods
         for p in config.PERIODS:
             if p in slot_map:
                 s = slot_map[p]
