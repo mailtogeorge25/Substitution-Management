@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1E293B">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="apple-touch-icon" href="/static/icon.svg">
+  <title>Teacher Login - Good Shepherd's Central School</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      color: #F8FAFC;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+    .login-container {
+      width: 100%;
+      max-width: 400px;
+    }
+    .brand-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .brand-icon {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      display: block;
+      filter: drop-shadow(0 4px 12px rgba(59, 130, 246, 0.35));
+    }
+    .school-name {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #94A3B8;
+      margin-bottom: 4px;
+    }
+    .portal-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.5px;
+    }
+    .card {
+      background: #FFFFFF;
+      color: #0F172A;
+      border-radius: 20px;
+      padding: 30px 24px;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.45);
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #0F172A;
+    }
+    .card-subtitle {
+      font-size: 13px;
+      color: #64748B;
+      margin-bottom: 22px;
+    }
+    .alert-error {
+      background: #FEE2E2;
+      border-left: 4px solid #EF4444;
+      color: #991B1B;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .form-group {
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .input-wrapper {
+      position: relative;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      font-size: 15px;
+      color: #0F172A;
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    input[type="text"]:focus, input[type="password"]:focus {
+      background: #FFFFFF;
+      border-color: #3B82F6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    .btn-submit {
+      width: 100%;
+      height: 50px;
+      background: #3B82F6;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 6px 16px -4px rgba(59, 130, 246, 0.5);
+      transition: all 0.2s ease;
+    }
+    .btn-submit:active {
+      transform: scale(0.98);
+      background: #2563EB;
+    }
+    .toggle-pass {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #64748B;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .footer-note {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: #64748B;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="brand-header">
+      <img src="/static/icon.svg" alt="School Emblem" class="brand-icon">
+      <div class="school-name">Good Shepherd's Central School</div>
+      <div class="portal-title">Teacher Portal</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sign In</div>
+      <div class="card-subtitle">Enter your Teacher ID or Username to view your timetable and substitutions.</div>
+
+      {% if error %}
+      <div class="alert-error">
+        <span>⚠️</span>
+        <span>{{ error }}</span>
+      </div>
+      {% endif %}
+
+      <form method="POST" action="/login" autocomplete="on">
+        <div class="form-group">
+          <label for="username">Teacher ID / Username</label>
+          <div class="input-wrapper">
+            <input type="text" id="username" name="username" placeholder="e.g. T001 or anu" required autofocus autocapitalize="none">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrapper">
+            <input type="password" id="password" name="password" placeholder="Enter password" required>
+            <button type="button" class="toggle-pass" onclick="togglePasswordVisibility()">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit">Log In to Portal</button>
+      </form>
+    </div>
+
+    <div class="footer-note">
+      🔒 Secure Teacher Access • Staff Timetable System
+    </div>
+  </div>
+
+  <script>
+    function togglePasswordVisibility() {
+      const pass = document.getElementById("password");
+      const btn = event.target;
+      if (pass.type === "password") {
+        pass.type = "text";
+        btn.textContent = "Hide";
+      } else {
+        pass.type = "password";
+        btn.textContent = "Show";
+      }
+    }
+  </script>
+</body>
+</html>

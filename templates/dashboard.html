@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1E293B">
+  <link rel="manifest" href="/static/manifest.json">
+  <link rel="apple-touch-icon" href="/static/icon.svg">
+  <title>My Dashboard - Good Shepherd's Central School</title>
+  <style>
+    :root {
+      --primary: #1E293B;
+      --secondary: #3B82F6;
+      --accent: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 90px;
+    }
+    /* App Top Bar */
+    .top-bar {
+      background: var(--primary);
+      color: #FFFFFF;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    .top-bar-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+    }
+    .brand-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94A3B8;
+      font-weight: 700;
+    }
+    .teacher-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #FCA5A5;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-logout:active {
+      background: #EF4444;
+      color: #FFFFFF;
+    }
+
+    /* Container */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Teacher Profile Summary Card */
+    .profile-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .profile-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .profile-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .profile-tags {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .badge-primary { background: #E0E7FF; color: #3730A3; }
+    .badge-subject { background: #DCFCE7; color: #166534; }
+    .badge-priority { background: #FEF3C7; color: #92400E; }
+
+    /* Substitution Alert Hero Card */
+    .sub-alert-box {
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+    .sub-alert-has-subs {
+      background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+      border: 1.5px solid #F59E0B;
+      color: #78350F;
+    }
+    .sub-alert-no-subs {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      color: #166534;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .sub-alert-title {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .sub-duty-item {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 8px;
+      border-left: 5px solid #F59E0B;
+      color: var(--text);
+    }
+    .sub-duty-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+    .sub-duty-details {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Date & Day Tabs Slider */
+    .day-tabs-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .day-tabs-scroll::-webkit-scrollbar { display: none; }
+    .day-tab {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .day-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
+    }
+
+    /* Date Controller Bar */
+    .date-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .date-display {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .date-input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      background: var(--bg);
+    }
+
+    /* Timeline Section */
+    .section-heading {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .period-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .period-card {
+      background: var(--card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+      transition: transform 0.15s ease;
+    }
+    .period-card.card-regular {
+      border-left: 5px solid var(--secondary);
+    }
+    .period-card.card-sub {
+      border-left: 5px solid var(--warning);
+      background: #FFFBEB;
+    }
+    .period-card.card-free {
+      border-left: 5px solid #CBD5E1;
+      opacity: 0.85;
+    }
+    .period-card.card-leave {
+      border-left: 5px solid var(--danger);
+      background: #FEF2F2;
+    }
+    .period-pill {
+      width: 44px;
+      height: 44px;
+      background: var(--bg);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .period-num {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1;
+    }
+    .period-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .period-content {
+      flex: 1;
+    }
+    .period-main-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+    .period-class {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .period-status-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .period-meta {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
+    }
+
+    /* Fixed Bottom Action Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      z-index: 30;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+    }
+    .bottom-bar-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+    .btn-action {
+      flex: 1;
+      height: 46px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-leave {
+      background: #FEE2E2;
+      color: #991B1B;
+    }
+    .btn-priority {
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+    .btn-action:active {
+      transform: scale(0.97);
+    }
+
+    /* Modal Sheet */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-sheet {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 24px 24px 0 0;
+      padding: 24px 20px;
+      max-height: 85vh;
+      overflow-y: auto;
+      animation: slideUp 0.25s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .btn-close-modal {
+      background: var(--bg);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 12px;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      outline: none;
+      color: var(--text);
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--secondary);
+      background: #FFFFFF;
+    }
+    .btn-modal-submit {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--secondary);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      z-index: 100;
+      display: none;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; top: 10px; }
+      to { opacity: 1; top: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand-group">
+        <img src="/static/icon.svg" alt="School Icon" class="brand-icon">
+        <div>
+          <div class="brand-title">Good Shepherd's Central School</div>
+          <div class="teacher-title">{{ teacher_data.name }}</div>
+        </div>
+      </div>
+      <a href="/logout" class="btn-logout">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Teacher Profile Card -->
+    <div class="profile-card">
+      <div class="profile-info">
+        <div class="profile-name">{{ teacher_data.name }}</div>
+        <div class="profile-tags">
+          <span class="badge badge-primary">ID: {{ teacher_id }}</span>
+          <span class="badge badge-subject">{{ teacher_data.subject }}</span>
+          {% if priority_class %}
+          <span class="badge badge-priority" id="activePriorityBadge">⭐ Prefers: Class {{ priority_class.class_name }}-{{ priority_class.division }}</span>
+          {% else %}
+          <span class="badge" style="background:#F1F5F9; color:#64748B;" id="activePriorityBadge">No Priority Class</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Substitution Duties Alert Hero Card -->
+    {% if assigned_substitutions %}
+    <div class="sub-alert-box sub-alert-has-subs">
+      <div class="sub-alert-title">
+        <span>⚡</span>
+        <span>Substitution Assigned ({{ assigned_substitutions|length }})</span>
+      </div>
+      <div style="font-size: 13px; margin-bottom: 4px;">
+        You have been assigned coverage duty on <strong>{{ selected_date }}</strong>:
+      </div>
+      {% for sub in assigned_substitutions %}
+      <div class="sub-duty-item">
+        <div class="sub-duty-header">
+          <span>Period {{ sub.period }} • Class {{ sub.class_name }}-{{ sub.division }}</span>
+          <span style="color: #D97706; font-size: 12px;">{{ sub.subject }}</span>
+        </div>
+        <div class="sub-duty-details">
+          <div>👤 Covering for: <strong>{{ sub.absent_teacher_name }}</strong></div>
+          <div>📍 Room: <strong>{{ sub.room_no or 'Main Building' }}</strong></div>
+          {% if sub.reason_assigned %}
+          <div style="font-size: 11px; color: #92400E; margin-top: 2px;">Note: {{ sub.reason_assigned }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="sub-alert-box sub-alert-no-subs">
+      <span style="font-size: 18px;">✔</span>
+      <span>No substitution duties assigned for {{ selected_date }}.</span>
+    </div>
+    {% endif %}
+
+    <!-- Date Controller -->
+    <div class="date-control">
+      <div class="date-display">
+        <span id="displayDayName">{{ day_name }}</span>, <span id="displayDateStr">{{ selected_date }}</span>
+      </div>
+      <div>
+        <input type="date" id="datePickerInput" class="date-input" value="{{ selected_date }}" onchange="handleDateChange(this.value)">
+      </div>
+    </div>
+
+    <!-- Horizontal Day Tabs -->
+    <div class="day-tabs-scroll">
+      <button class="day-tab {% if selected_day == 'Monday' %}active{% endif %}" onclick="selectDay('Monday')">Mon</button>
+      <button class="day-tab {% if selected_day == 'Tuesday' %}active{% endif %}" onclick="selectDay('Tuesday')">Tue</button>
+      <button class="day-tab {% if selected_day == 'Wednesday' %}active{% endif %}" onclick="selectDay('Wednesday')">Wed</button>
+      <button class="day-tab {% if selected_day == 'Thursday' %}active{% endif %}" onclick="selectDay('Thursday')">Thu</button>
+      <button class="day-tab {% if selected_day == 'Friday' %}active{% endif %}" onclick="selectDay('Friday')">Fri</button>
+      <button class="day-tab {% if selected_day == 'Saturday' %}active{% endif %}" onclick="selectDay('Saturday')">Sat</button>
+    </div>
+
+    <!-- Timeline Periods Section -->
+    <div class="section-heading">
+      <span>Daily Schedule (Periods 1 - 8)</span>
+      {% if is_on_leave %}
+      <span class="badge" style="background:#FEE2E2; color:#B91C1C;">🔴 Marked on Leave</span>
+      {% endif %}
+    </div>
+
+    <div class="period-list" id="periodListContainer">
+      {% for item in periods_data %}
+      <div class="period-card {% if item.is_sub %}card-sub{% elif item.is_regular %}card-regular{% elif is_on_leave %}card-leave{% else %}card-free{% endif %}">
+        <div class="period-pill">
+          <span class="period-num">{{ item.period }}</span>
+          <span class="period-lbl">Period</span>
+        </div>
+        <div class="period-content">
+          <div class="period-main-row">
+            <span class="period-class">
+              {% if item.is_sub %}
+                Class {{ item.class_name }}-{{ item.division }}
+              {% elif item.is_regular %}
+                Class {{ item.class_name }}-{{ item.division }}
+              {% elif is_on_leave %}
+                On Leave
+              {% else %}
+                Free Period
+              {% endif %}
+            </span>
+            <span class="period-status-badge" style="
+              {% if item.is_sub %}background:#FEF3C7; color:#B45309;
+              {% elif item.is_regular %}background:#E0F2FE; color:#0369A1;
+              {% elif is_on_leave %}background:#FEE2E2; color:#B91C1C;
+              {% else %}background:#F1F5F9; color:#64748B;{% endif %}">
+              {{ item.badge_text }}
+            </span>
+          </div>
+          <div class="period-meta">
+            {% if item.is_sub %}
+              <span>⚡ Subbing for: <strong>{{ item.absent_teacher }}</strong></span>
+              <span>📍 {{ item.room }}</span>
+            {% elif item.is_regular %}
+              <span>📘 {{ item.subject }}</span>
+              <span>📍 {{ item.room }}</span>
+              {% if item.is_priority_class %}
+              <span style="color: #D97706; font-weight: 700;">⭐ Priority</span>
+              {% endif %}
+            {% elif is_on_leave %}
+              <span>Teacher absent on this date</span>
+            {% else %}
+              <span>☕ No classes scheduled</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </main>
+
+  <!-- Bottom Floating Action Bar -->
+  <div class="bottom-bar">
+    <div class="bottom-bar-inner">
+      <button class="btn-action btn-leave" onclick="openLeaveModal()">
+        <span>📝</span>
+        <span>Apply Leave</span>
+      </button>
+      <button class="btn-action btn-priority" onclick="openPriorityModal()">
+        <span>⭐</span>
+        <span>Priority Class</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Leave Application Modal Sheet -->
+  <div class="modal-overlay" id="leaveModal" onclick="closeOnBackdrop(event, 'leaveModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Apply for Leave</div>
+        <button class="btn-close-modal" onclick="closeLeaveModal()">✕</button>
+      </div>
+      <form id="leaveForm" onsubmit="handleLeaveSubmit(event)">
+        <div class="form-group">
+          <label class="form-label">Leave Date</label>
+          <input type="date" class="form-input" id="leaveDateInput" required value="{{ selected_date }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Leave Type</label>
+          <select class="form-select" id="leaveTypeSelect" required>
+            {% for lt in leave_types %}
+            <option value="{{ lt }}">{{ lt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reason</label>
+          <textarea class="form-textarea" id="leaveReasonInput" rows="2" placeholder="e.g. Sick Leave, Medical, Personal" required></textarea>
+        </div>
+        <button type="submit" class="btn-modal-submit" id="btnSubmitLeave">Submit Leave Request</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Priority Class Modal Sheet -->
+  <div class="modal-overlay" id="priorityModal" onclick="closeOnBackdrop(event, 'priorityModal')">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Set Priority Substitution Class</div>
+        <button class="btn-close-modal" onclick="closePriorityModal()">✕</button>
+      </div>
+      <div style="font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.4;">
+        Choose one class that you teach. Whenever this class is free due to an absent teacher and you are free, the system will **prioritize you first** (+10,000 pts) for substitution!
+      </div>
+      <form id="priorityForm" onsubmit="handlePrioritySubmit(event)">
+        <div class="form-group">
+          <label class="form-label">Preferred Class</label>
+          <select class="form-select" id="priorityClassSelect">
+            <option value="">-- No Priority Class (Standard Rules) --</option>
+            {% for c in taught_classes %}
+            <option value="{{ c.class_name }}-{{ c.division }}" 
+              {% if priority_class and priority_class.class_name == c.class_name and priority_class.division == c.division %}selected{% endif %}>
+              Class {{ c.class_name }}-{{ c.division }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn-modal-submit" style="background: var(--accent);">Save Priority Class</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toastBox">Message here</div>
+
+  <script>
+    function showToast(msg) {
+      const toast = document.getElementById("toastBox");
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(() => { toast.style.display = "none"; }, 3000);
+    }
+
+    function handleDateChange(newDate) {
+      if (!newDate) return;
+      window.location.href = `/dashboard?date=${newDate}`;
+    }
+
+    function selectDay(dayName) {
+      // Find the next date corresponding to this day of week
+      const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const targetIdx = days.indexOf(dayName);
+      if (targetIdx === -1) return;
+
+      const current = new Date();
+      const currentDay = current.getDay();
+      let diff = targetIdx - currentDay;
+      if (diff < 0) diff += 7; // Look to this week or next
+      const targetDate = new Date(current);
+      targetDate.setDate(current.getDate() + diff);
+
+      const yyyy = targetDate.getFullYear();
+      const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
+      const dd = String(targetDate.getDate()).padStart(2, '0');
+      window.location.href = `/dashboard?date=${yyyy}-${mm}-${dd}`;
+    }
+
+    function openLeaveModal() {
+      document.getElementById("leaveModal").classList.add("active");
+    }
+    function closeLeaveModal() {
+      document.getElementById("leaveModal").classList.remove("active");
+    }
+
+    function openPriorityModal() {
+      document.getElementById("priorityModal").classList.add("active");
+    }
+    function closePriorityModal() {
+      document.getElementById("priorityModal").classList.remove("active");
+    }
+
+    function closeOnBackdrop(e, id) {
+      if (e.target.id === id) {
+        document.getElementById(id).classList.remove("active");
+      }
+    }
+
+    async function handleLeaveSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById("leaveDateInput").value;
+      const type = document.getElementById("leaveTypeSelect").value;
+      const reason = document.getElementById("leaveReasonInput").value;
+      const btn = document.getElementById("btnSubmitLeave");
+
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+
+      try {
+        const res = await fetch("/api/apply-leave", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ leave_date: date, leave_type: type, reason: reason })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast("Leave marked successfully!");
+          closeLeaveModal();
+          setTimeout(() => { window.location.reload(); }, 800);
+        } else {
+          alert(data.message || "Failed to submit leave.");
+        }
+      } catch (err) {
+        alert("Network error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Leave Request";
+      }
+    }
+
+    async function handlePrioritySubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById("priorityClassSelect").value;
+      try {
+        const res = await fetch("/api/priority-class", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ class_selection: val })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message);
+          closePriorityModal();
+          setTimeout(() => { window.location.reload(); }, 600);
+        } else {
+          alert(data.message || "Error setting priority class.");
+        }
+      } catch (err) {
+        alert("Network error: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
