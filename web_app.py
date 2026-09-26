@@ -178,7 +178,6 @@ def dashboard():
         taught_classes=taught_classes,
         assigned_substitutions=assigned_subs,
         periods_data=periods_data,
-        leave_types=config.LEAVE_TYPES,
         school_name=config.SCHOOL_NAME
     )
 
@@ -199,22 +198,6 @@ def api_set_priority_class():
 
     success, msg = substitution.set_teacher_priority_class(teacher_id, cname, div)
     return jsonify({"success": success, "message": msg})
-
-@app.route("/api/apply-leave", methods=["POST"])
-@login_required
-def api_apply_leave():
-    teacher_id = session["teacher_id"]
-    data = request.get_json(silent=True) or request.form
-
-    leave_date = data.get("leave_date", "").strip()
-    leave_type = data.get("leave_type", "Casual Leave").strip()
-    reason = data.get("reason", "Absent").strip()
-
-    if not leave_date:
-        return jsonify({"success": False, "message": "Leave date is required."}), 400
-
-    success, msg, affected = leave.mark_teacher_leave(teacher_id, leave_date, leave_type, reason)
-    return jsonify({"success": success, "message": msg, "affected_count": len(affected)})
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5050))

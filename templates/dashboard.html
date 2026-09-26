@@ -646,45 +646,14 @@
   <!-- Bottom Floating Action Bar -->
   <div class="bottom-bar">
     <div class="bottom-bar-inner">
-      <button class="btn-action btn-leave" onclick="openLeaveModal()">
-        <span>📝</span>
-        <span>Apply Leave</span>
-      </button>
       <button class="btn-action btn-priority" onclick="openPriorityModal()">
         <span>⭐</span>
-        <span>Priority Class</span>
+        <span>Set Preferred Class for Substitution</span>
       </button>
     </div>
   </div>
 
-  <!-- Leave Application Modal Sheet -->
-  <div class="modal-overlay" id="leaveModal" onclick="closeOnBackdrop(event, 'leaveModal')">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <div class="modal-title">Apply for Leave</div>
-        <button class="btn-close-modal" onclick="closeLeaveModal()">✕</button>
-      </div>
-      <form id="leaveForm" onsubmit="handleLeaveSubmit(event)">
-        <div class="form-group">
-          <label class="form-label">Leave Date</label>
-          <input type="date" class="form-input" id="leaveDateInput" required value="{{ selected_date }}">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Leave Type</label>
-          <select class="form-select" id="leaveTypeSelect" required>
-            {% for lt in leave_types %}
-            <option value="{{ lt }}">{{ lt }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Reason</label>
-          <textarea class="form-textarea" id="leaveReasonInput" rows="2" placeholder="e.g. Sick Leave, Medical, Personal" required></textarea>
-        </div>
-        <button type="submit" class="btn-modal-submit" id="btnSubmitLeave">Submit Leave Request</button>
-      </form>
-    </div>
-  </div>
+
 
   <!-- Priority Class Modal Sheet -->
   <div class="modal-overlay" id="priorityModal" onclick="closeOnBackdrop(event, 'priorityModal')">
@@ -749,13 +718,6 @@
       window.location.href = `/dashboard?date=${yyyy}-${mm}-${dd}`;
     }
 
-    function openLeaveModal() {
-      document.getElementById("leaveModal").classList.add("active");
-    }
-    function closeLeaveModal() {
-      document.getElementById("leaveModal").classList.remove("active");
-    }
-
     function openPriorityModal() {
       document.getElementById("priorityModal").classList.add("active");
     }
@@ -766,38 +728,6 @@
     function closeOnBackdrop(e, id) {
       if (e.target.id === id) {
         document.getElementById(id).classList.remove("active");
-      }
-    }
-
-    async function handleLeaveSubmit(e) {
-      e.preventDefault();
-      const date = document.getElementById("leaveDateInput").value;
-      const type = document.getElementById("leaveTypeSelect").value;
-      const reason = document.getElementById("leaveReasonInput").value;
-      const btn = document.getElementById("btnSubmitLeave");
-
-      btn.disabled = true;
-      btn.textContent = "Submitting...";
-
-      try {
-        const res = await fetch("/api/apply-leave", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ leave_date: date, leave_type: type, reason: reason })
-        });
-        const data = await res.json();
-        if (data.success) {
-          showToast("Leave marked successfully!");
-          closeLeaveModal();
-          setTimeout(() => { window.location.reload(); }, 800);
-        } else {
-          alert(data.message || "Failed to submit leave.");
-        }
-      } catch (err) {
-        alert("Network error: " + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Submit Leave Request";
       }
     }
 

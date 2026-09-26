@@ -80,24 +80,19 @@ class TestTeacherWebPortal(unittest.TestCase):
         data_clear = json.loads(res_clear.data)
         self.assertTrue(data_clear["success"])
 
-    def test_api_apply_leave(self):
-        test_leave_date = (datetime.date.today() + datetime.timedelta(days=99)).strftime("%Y-%m-%d")
-        database.execute_query("DELETE FROM leave_records WHERE teacher_id = %s AND leave_date = %s", (self.test_teacher_id, test_leave_date))
-
+    def test_apply_leave_is_removed_from_website(self):
         with self.client.session_transaction() as sess:
             sess["teacher_id"] = self.test_teacher_id
 
-        res = self.client.post("/api/apply-leave", json={
-            "leave_date": test_leave_date,
-            "leave_type": "Sick Leave",
-            "reason": "Test Sick Leave via Mobile Portal"
-        })
+        # Verify Apply Leave button and modal are absent from dashboard
+        res = self.client.get("/dashboard")
         self.assertEqual(res.status_code, 200)
-        data = json.loads(res.data)
-        self.assertTrue(data["success"])
+        self.assertNotIn(b"Apply Leave", res.data)
+        self.assertNotIn(b"leaveModal", res.data)
 
-        # Cleanup
-        database.execute_query("DELETE FROM leave_records WHERE teacher_id = %s AND leave_date = %s", (self.test_teacher_id, test_leave_date))
+        # Verify /api/apply-leave endpoint is disabled (returns 404)
+        post_res = self.client.post("/api/apply-leave", json={"leave_date": "2026-10-01"})
+        self.assertEqual(post_res.status_code, 404)
 
     def test_pwa_manifest(self):
         res = self.client.get("/static/manifest.json")
