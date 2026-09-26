@@ -225,7 +225,7 @@ def seed_sample_data(force_timetable=False):
         sample_teachers = [
             ("T001", "Ms. Aagi", "Aagi", "Aagi@123", "Social Science"),
             ("T002", "Ms. Aiswarya", "Aiswarya", "Aiswarya@123", "Social Science"),
-            ("T003", "Ms. Aleena Paul", "Aleena Paul", "Aleena@123", "Mathematics"),
+            ("T003", "Ms. Aleena Paul", "Aleena Paul", "Aleena@123", "Maths"),
             ("T004", "Ms. Aneena Rose", "Aneena Rose", "Aneena@123", "English"),
             ("T005", "Ms. Anjana", "Anjana", "Anjana@123", "Malayalam"),
             ("T006", "Sr. Anu", "Anu", "Anu@123", "English"),
@@ -246,11 +246,11 @@ def seed_sample_data(force_timetable=False):
             ("T021", "Ms. Jisha", "Jisha", "Jisha@123", "Social Science"),
             ("T022", "Ms. Jishy", "Jishy", "Jishy@123", "Chemistry"),
             ("T023", "Ms. Jolly", "Jolly", "Jolly@123", "Hindi"),
-            ("T024", "Ms. Jomol", "Jomol", "Jomol@123", "Mathematics"),
+            ("T024", "Ms. Jomol", "Jomol", "Jomol@123", "Maths"),
             ("T025", "Ms. Lisha", "Lisha", "Lisha@123", "Malayalam"),
             ("T026", "Ms. Meriline", "Meriline", "Meriline@123", "IT"),
             ("T027", "Ms. Nima P", "Nima P", "Nima@123", "English"),
-            ("T028", "Ms. Nisha", "Nisha", "Nisha@123", "Mathematics"),
+            ("T028", "Ms. Nisha", "Nisha", "Nisha@123", "Maths"),
             ("T029", "Ms. Nishitha", "Nishitha", "Nishitha@123", "English"),
             ("T030", "Mr. Poius", "Poius", "Poius@123", "Physical Education"),
             ("T031", "Mr. Polner", "Polner", "Polner@123", "Physics"),
@@ -258,9 +258,9 @@ def seed_sample_data(force_timetable=False):
             ("T033", "Ms. Reena", "Reena", "Reena@123", "Social Science"),
             ("T034", "Ms. Remya", "Remya", "Remya@123", "Malayalam"),
             ("T035", "Ms. Rinky", "Rinky", "Rinky@123", "English"),
-            ("T036", "Mr. Sajish", "Sajish", "Sajish@123", "Mathematics"),
+            ("T036", "Mr. Sajish", "Sajish", "Sajish@123", "Maths"),
             ("T037", "Ms. Sandhya", "Sandhya", "Sandhya@123", "Hindi"),
-            ("T038", "Ms. Seena", "Seena", "Seena@123", "Mathematics"),
+            ("T038", "Ms. Seena", "Seena", "Seena@123", "Maths"),
             ("T039", "Ms. Shalu", "Shalu", "Shalu@123", "IT"),
             ("T040", "Ms. Sheeja", "Sheeja", "Sheeja@123", "Hindi"),
             ("T041", "Ms. Sheetal", "Sheetal", "Sheetal@123", "Physical Education"),
@@ -297,11 +297,11 @@ def seed_sample_data(force_timetable=False):
     sample_timetable = [
         # --- MONDAY ---
         # T001 Mrs. Anu (Math)
-        ("T001", "Monday", 1, "8", "A", "Mathematics", "Room 101"),
-        ("T001", "Monday", 2, "7", "B", "Mathematics", "Room 102"),
-        ("T001", "Monday", 4, "9", "A", "Mathematics", "Room 201"),
-        ("T001", "Monday", 5, "8", "C", "Mathematics", "Room 103"),
-        ("T001", "Monday", 7, "10", "A", "Mathematics", "Room 301"),
+        ("T001", "Monday", 1, "8", "A", "Maths", "Room 101"),
+        ("T001", "Monday", 2, "7", "B", "Maths", "Room 102"),
+        ("T001", "Monday", 4, "9", "A", "Maths", "Room 201"),
+        ("T001", "Monday", 5, "8", "C", "Maths", "Room 103"),
+        ("T001", "Monday", 7, "10", "A", "Maths", "Room 301"),
 
         # T002 Mr. Rahul (Physics - also teaches 8A!)
         ("T002", "Monday", 2, "8", "A", "Physics", "Room 101"),
@@ -316,9 +316,9 @@ def seed_sample_data(force_timetable=False):
         ("T003", "Monday", 6, "8", "B", "English", "Room 104"),
 
         # T004 Mr. Suresh (Mathematics - Same Subject!)
-        ("T004", "Monday", 2, "9", "B", "Mathematics", "Room 202"),
-        ("T004", "Monday", 3, "7", "A", "Mathematics", "Room 105"),
-        ("T004", "Monday", 6, "6", "A", "Mathematics", "Room 001"),
+        ("T004", "Monday", 2, "9", "B", "Maths", "Room 202"),
+        ("T004", "Monday", 3, "7", "A", "Maths", "Room 105"),
+        ("T004", "Monday", 6, "6", "A", "Maths", "Room 001"),
 
         # T005 Ms. Maria (Chemistry)
         ("T005", "Monday", 1, "9", "A", "Chemistry", "Lab 2"),
@@ -348,18 +348,18 @@ def seed_sample_data(force_timetable=False):
 
         # --- TUESDAY TO SATURDAY ENTRIES ---
         # T001 Mrs. Anu
-        ("T001", "Tuesday", 1, "8", "A", "Mathematics", "Room 101"),
-        ("T001", "Tuesday", 3, "7", "B", "Mathematics", "Room 102"),
-        ("T001", "Tuesday", 5, "9", "A", "Mathematics", "Room 201"),
-        ("T001", "Wednesday", 2, "8", "A", "Mathematics", "Room 101"),
-        ("T001", "Wednesday", 4, "7", "B", "Mathematics", "Room 102"),
-        ("T001", "Thursday", 1, "8", "A", "Mathematics", "Room 101"),
-        ("T001", "Thursday", 6, "9", "A", "Mathematics", "Room 201"),
-        ("T001", "Friday", 1, "8", "A", "Mathematics", "Room 101"),
-        ("T001", "Friday", 2, "7", "B", "Mathematics", "Room 102"),
-        ("T001", "Friday", 4, "9", "A", "Mathematics", "Room 201"),
-        ("T001", "Friday", 5, "8", "C", "Mathematics", "Room 103"),
-        ("T001", "Saturday", 2, "8", "A", "Mathematics", "Room 101"),
+        ("T001", "Tuesday", 1, "8", "A", "Maths", "Room 101"),
+        ("T001", "Tuesday", 3, "7", "B", "Maths", "Room 102"),
+        ("T001", "Tuesday", 5, "9", "A", "Maths", "Room 201"),
+        ("T001", "Wednesday", 2, "8", "A", "Maths", "Room 101"),
+        ("T001", "Wednesday", 4, "7", "B", "Maths", "Room 102"),
+        ("T001", "Thursday", 1, "8", "A", "Maths", "Room 101"),
+        ("T001", "Thursday", 6, "9", "A", "Maths", "Room 201"),
+        ("T001", "Friday", 1, "8", "A", "Maths", "Room 101"),
+        ("T001", "Friday", 2, "7", "B", "Maths", "Room 102"),
+        ("T001", "Friday", 4, "9", "A", "Maths", "Room 201"),
+        ("T001", "Friday", 5, "8", "C", "Maths", "Room 103"),
+        ("T001", "Saturday", 2, "8", "A", "Maths", "Room 101"),
 
         # T002 Mr. Rahul
         ("T002", "Tuesday", 2, "8", "A", "Physics", "Room 101"),
@@ -372,8 +372,8 @@ def seed_sample_data(force_timetable=False):
         ("T003", "Friday", 4, "8", "A", "English", "Room 101"),
 
         # T004 Mr. Suresh
-        ("T004", "Friday", 3, "9", "B", "Mathematics", "Room 202"),
-        ("T004", "Friday", 6, "7", "A", "Mathematics", "Room 105"),
+        ("T004", "Friday", 3, "9", "B", "Maths", "Room 202"),
+        ("T004", "Friday", 6, "7", "A", "Maths", "Room 105"),
 
         # T006 Mr. John
         ("T006", "Friday", 2, "10", "B", "Computer Science", "CS Lab"),

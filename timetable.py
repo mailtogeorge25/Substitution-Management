@@ -158,7 +158,7 @@ def get_teachers_for_class(class_name, division):
 def get_teachers_by_subject(subject):
     """Find all teachers who teach a specific subject (by primary subject or scheduled subject)."""
     norm = config.normalize_subject(subject)
-    if norm.lower() == "mathematics":
+    if norm.lower() in ("maths", "mathematics"):
         sql = """
             SELECT DISTINCT tr.teacher_id, tr.name, tr.subject
             FROM teachers tr

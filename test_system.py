@@ -384,8 +384,10 @@ class TestSubstitutionSystem(unittest.TestCase):
         self.assertTrue(config.are_same_subject("Mathematics", "maths"))
         self.assertTrue(config.are_same_subject("math", "Mathematics"))
         self.assertTrue(config.are_same_subject("Maths", "math"))
-        self.assertEqual(config.normalize_subject("Maths"), "Mathematics")
-        self.assertEqual(config.normalize_subject("mathematics"), "Mathematics")
+        self.assertEqual(config.normalize_subject("Maths"), "Maths")
+        self.assertEqual(config.normalize_subject("mathematics"), "Maths")
+        self.assertIn("Maths", config.SUBJECTS)
+        self.assertNotIn("Mathematics", config.SUBJECTS)
 
         # 2. Timetable query equivalence
         math_teachers = timetable.get_teachers_by_subject("Maths")
@@ -395,7 +397,7 @@ class TestSubstitutionSystem(unittest.TestCase):
 
         # 3. Candidate scoring equivalence in substitution
         cands = substitution.get_substitute_candidates("T001", self.test_date, 1, "9", "A", "Maths")
-        math_cand = next((c for c in cands if config.are_same_subject(c["subject"], "Mathematics")), None)
+        math_cand = next((c for c in cands if config.are_same_subject(c["subject"], "Maths")), None)
         if math_cand:
             self.assertIn("Teaches", math_cand["reason"])
 

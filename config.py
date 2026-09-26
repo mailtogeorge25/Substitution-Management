@@ -201,7 +201,7 @@ def normalize_subject(subj):
         return ""
     s = str(subj).strip()
     if s.lower() in ("maths", "mathematics", "math"):
-        return "Mathematics"
+        return "Maths"
     return s
 
 def are_same_subject(subj1, subj2):
@@ -211,7 +211,7 @@ def are_same_subject(subj1, subj2):
     return normalize_subject(subj1).lower() == normalize_subject(subj2).lower()
 
 SUBJECTS = [
-    "Mathematics", "Physics", "Chemistry", "Biology",
+    "Maths", "Physics", "Chemistry", "Biology",
     "Computer Science", "Computer", "IT", "English", "Hindi",
     "Malayalam", "Social Science", "Science", "Environmental Studies",
     "Accountancy", "Music", "Art", "Physical Education", "Library",

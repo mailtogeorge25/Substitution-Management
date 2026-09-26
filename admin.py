@@ -393,7 +393,7 @@ class AdminDashboard(tk.Tk):
         lbl_sub = tk.Label(form_frame, text="Subject Taught:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_sub.pack(anchor=tk.W, pady=(4, 0))
         self.cmb_tt_subject = ttk.Combobox(form_frame, values=config.SUBJECTS, font=config.FONT_BODY)
-        self.cmb_tt_subject.set("Mathematics")
+        self.cmb_tt_subject.set("Maths")
         self.cmb_tt_subject.pack(fill=tk.X, pady=(0, 10))
 
         lbl_room = tk.Label(form_frame, text="Room Number:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)

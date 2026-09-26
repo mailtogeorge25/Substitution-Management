@@ -118,7 +118,7 @@ INSERT INTO `users` (`username`, `password`, `role`, `teacher_id`) VALUES
 INSERT INTO `teachers` (`teacher_id`, `name`, `username`, `password`, `subject`, `status`) VALUES
 ('T001', 'Ms. Aagi', 'Aagi', 'Aagi@123', 'Social Science', 'ACTIVE'),
 ('T002', 'Ms. Aiswarya', 'Aiswarya', 'Aiswarya@123', 'Social Science', 'ACTIVE'),
-('T003', 'Ms. Aleena Paul', 'Aleena Paul', 'Aleena@123', 'Mathematics', 'ACTIVE'),
+('T003', 'Ms. Aleena Paul', 'Aleena Paul', 'Aleena@123', 'Maths', 'ACTIVE'),
 ('T004', 'Ms. Aneena Rose', 'Aneena Rose', 'Aneena@123', 'English', 'ACTIVE'),
 ('T005', 'Ms. Anjana', 'Anjana', 'Anjana@123', 'Malayalam', 'ACTIVE'),
 ('T006', 'Sr. Anu', 'Anu', 'Anu@123', 'English', 'ACTIVE'),
@@ -139,11 +139,11 @@ INSERT INTO `teachers` (`teacher_id`, `name`, `username`, `password`, `subject`,
 ('T021', 'Ms. Jisha', 'Jisha', 'Jisha@123', 'Social Science', 'ACTIVE'),
 ('T022', 'Ms. Jishy', 'Jishy', 'Jishy@123', 'Chemistry', 'ACTIVE'),
 ('T023', 'Ms. Jolly', 'Jolly', 'Jolly@123', 'Hindi', 'ACTIVE'),
-('T024', 'Ms. Jomol', 'Jomol', 'Jomol@123', 'Mathematics', 'ACTIVE'),
+('T024', 'Ms. Jomol', 'Jomol', 'Jomol@123', 'Maths', 'ACTIVE'),
 ('T025', 'Ms. Lisha', 'Lisha', 'Lisha@123', 'Malayalam', 'ACTIVE'),
 ('T026', 'Ms. Meriline', 'Meriline', 'Meriline@123', 'IT', 'ACTIVE'),
 ('T027', 'Ms. Nima P', 'Nima P', 'Nima@123', 'English', 'ACTIVE'),
-('T028', 'Ms. Nisha', 'Nisha', 'Nisha@123', 'Mathematics', 'ACTIVE'),
+('T028', 'Ms. Nisha', 'Nisha', 'Nisha@123', 'Maths', 'ACTIVE'),
 ('T029', 'Ms. Nishitha', 'Nishitha', 'Nishitha@123', 'English', 'ACTIVE'),
 ('T030', 'Mr. Poius', 'Poius', 'Poius@123', 'Physical Education', 'ACTIVE'),
 ('T031', 'Mr. Polner', 'Polner', 'Polner@123', 'Physics', 'ACTIVE'),
@@ -151,9 +151,9 @@ INSERT INTO `teachers` (`teacher_id`, `name`, `username`, `password`, `subject`,
 ('T033', 'Ms. Reena', 'Reena', 'Reena@123', 'Social Science', 'ACTIVE'),
 ('T034', 'Ms. Remya', 'Remya', 'Remya@123', 'Malayalam', 'ACTIVE'),
 ('T035', 'Ms. Rinky', 'Rinky', 'Rinky@123', 'English', 'ACTIVE'),
-('T036', 'Mr. Sajish', 'Sajish', 'Sajish@123', 'Mathematics', 'ACTIVE'),
+('T036', 'Mr. Sajish', 'Sajish', 'Sajish@123', 'Maths', 'ACTIVE'),
 ('T037', 'Ms. Sandhya', 'Sandhya', 'Sandhya@123', 'Hindi', 'ACTIVE'),
-('T038', 'Ms. Seena', 'Seena', 'Seena@123', 'Mathematics', 'ACTIVE'),
+('T038', 'Ms. Seena', 'Seena', 'Seena@123', 'Maths', 'ACTIVE'),
 ('T039', 'Ms. Shalu', 'Shalu', 'Shalu@123', 'IT', 'ACTIVE'),
 ('T040', 'Ms. Sheeja', 'Sheeja', 'Sheeja@123', 'Hindi', 'ACTIVE'),
 ('T041', 'Ms. Sheetal', 'Sheetal', 'Sheetal@123', 'Physical Education', 'ACTIVE'),
@@ -215,11 +215,11 @@ INSERT INTO `users` (`username`, `password`, `role`, `teacher_id`) VALUES
 -- Insert Sample Timetable Records
 INSERT INTO `timetable` (`teacher_id`, `day`, `period`, `class_name`, `division`, `subject`, `room_no`) VALUES
 -- Mrs. Anu (T001 - Math)
-('T001', 'Monday', 1, '8', 'A', 'Mathematics', 'Room 101'),
-('T001', 'Monday', 2, '7', 'B', 'Mathematics', 'Room 102'),
-('T001', 'Monday', 4, '9', 'A', 'Mathematics', 'Room 201'),
-('T001', 'Monday', 5, '8', 'C', 'Mathematics', 'Room 103'),
-('T001', 'Monday', 7, '10', 'A', 'Mathematics', 'Room 301'),
+('T001', 'Monday', 1, '8', 'A', 'Maths', 'Room 101'),
+('T001', 'Monday', 2, '7', 'B', 'Maths', 'Room 102'),
+('T001', 'Monday', 4, '9', 'A', 'Maths', 'Room 201'),
+('T001', 'Monday', 5, '8', 'C', 'Maths', 'Room 103'),
+('T001', 'Monday', 7, '10', 'A', 'Maths', 'Room 301'),
 
 -- Mr. Rahul (T002 - Physics, also teaches Class 8A!)
 ('T002', 'Monday', 2, '8', 'A', 'Physics', 'Room 101'),
@@ -234,9 +234,9 @@ INSERT INTO `timetable` (`teacher_id`, `day`, `period`, `class_name`, `division`
 ('T003', 'Monday', 6, '8', 'B', 'English', 'Room 104'),
 
 -- Mr. Suresh (T004 - Math)
-('T004', 'Monday', 2, '9', 'B', 'Mathematics', 'Room 202'),
-('T004', 'Monday', 3, '7', 'A', 'Mathematics', 'Room 105'),
-('T004', 'Monday', 6, '6', 'A', 'Mathematics', 'Room 001'),
+('T004', 'Monday', 2, '9', 'B', 'Maths', 'Room 202'),
+('T004', 'Monday', 3, '7', 'A', 'Maths', 'Room 105'),
+('T004', 'Monday', 6, '6', 'A', 'Maths', 'Room 001'),
 
 -- Ms. Maria (T005 - Chemistry)
 ('T005', 'Monday', 1, '9', 'A', 'Chemistry', 'Lab 2'),
