@@ -194,55 +194,58 @@ def init_database():
         print(f"Database Initialization Error: {e}")
         return False, str(e)
 
-def seed_sample_data():
+def seed_sample_data(force_timetable=False):
     """Populate default users, 15 teachers, and complete sample timetables."""
     # Check if teachers already populated
     existing_teachers = fetch_all("SELECT COUNT(*) as cnt FROM teachers;")
-    if existing_teachers and existing_teachers[0]["cnt"] > 0:
-        return  # Data already exists
-
-    # Seed Admin User
-    execute_query(
-        "INSERT IGNORE INTO users (username, password, role, teacher_id) VALUES (%s, %s, %s, %s)",
-        ("admin", "admin123", "ADMIN", None)
-    )
-
-    # Seed HOD / Principal User
-    execute_query(
-        "INSERT IGNORE INTO users (username, password, role, teacher_id) VALUES (%s, %s, %s, %s)",
-        ("hod", "hod123", "HOD", None)
-    )
-
-    # 15 Teachers
-    sample_teachers = [
-        ("T001", "Mrs. Anu", "anu", "pass123", "Mathematics", "Science & Math", "9876543210"),
-        ("T002", "Mr. Rahul", "rahul", "pass123", "Physics", "Science & Math", "9876543211"),
-        ("T003", "Ms. Priya", "priya", "pass123", "English", "Languages", "9876543212"),
-        ("T004", "Mr. Suresh", "suresh", "pass123", "Mathematics", "Science & Math", "9876543213"),
-        ("T005", "Ms. Maria", "maria", "pass123", "Chemistry", "Science & Math", "9876543214"),
-        ("T006", "Mr. John", "john", "pass123", "Computer Science", "Computer Dept", "9876543215"),
-        ("T007", "Mrs. Deepa", "deepa", "pass123", "Biology", "Science & Math", "9876543216"),
-        ("T008", "Mr. Rajesh", "rajesh", "pass123", "Social Science", "Social Studies", "9876543217"),
-        ("T009", "Ms. Sunita", "sunita", "pass123", "Hindi", "Languages", "9876543218"),
-        ("T010", "Mr. Vikram", "vikram", "pass123", "Physical Education", "Sports", "9876543219"),
-        ("T011", "Mrs. Kavita", "kavita", "pass123", "Mathematics", "Science & Math", "9876543220"),
-        ("T012", "Mr. Amit", "amit", "pass123", "Physics", "Science & Math", "9876543221"),
-        ("T013", "Ms. Neha", "neha", "pass123", "English", "Languages", "9876543222"),
-        ("T014", "Mr. Ramesh", "ramesh", "pass123", "Science", "Science & Math", "9876543223"),
-        ("T015", "Mrs. Geeta", "geeta", "pass123", "Environmental Studies", "Social Studies", "9876543224"),
-    ]
-
-    for tid, name, uname, pwd, subj, dept, phone in sample_teachers:
-        # Add to teachers table
+    if not existing_teachers or existing_teachers[0]["cnt"] == 0:
+        # Seed Admin User
         execute_query(
-            "INSERT INTO teachers (teacher_id, name, username, password, subject, department, phone, status) VALUES (%s, %s, %s, %s, %s, %s, %s, 'ACTIVE')",
-            (tid, name, uname, pwd, subj, dept, phone)
+            "INSERT IGNORE INTO users (username, password, role, teacher_id) VALUES (%s, %s, %s, %s)",
+            ("admin", "admin123", "ADMIN", None)
         )
-        # Add corresponding teacher user
+
+        # Seed HOD / Principal User
         execute_query(
-            "INSERT INTO users (username, password, role, teacher_id) VALUES (%s, %s, 'TEACHER', %s)",
-            (uname, pwd, tid)
+            "INSERT IGNORE INTO users (username, password, role, teacher_id) VALUES (%s, %s, %s, %s)",
+            ("hod", "hod123", "HOD", None)
         )
+
+        # 15 Teachers
+        sample_teachers = [
+            ("T001", "Mrs. Anu", "anu", "pass123", "Mathematics", "Science & Math", "9876543210"),
+            ("T002", "Mr. Rahul", "rahul", "pass123", "Physics", "Science & Math", "9876543211"),
+            ("T003", "Ms. Priya", "priya", "pass123", "English", "Languages", "9876543212"),
+            ("T004", "Mr. Suresh", "suresh", "pass123", "Mathematics", "Science & Math", "9876543213"),
+            ("T005", "Ms. Maria", "maria", "pass123", "Chemistry", "Science & Math", "9876543214"),
+            ("T006", "Mr. John", "john", "pass123", "Computer Science", "Computer Dept", "9876543215"),
+            ("T007", "Mrs. Deepa", "deepa", "pass123", "Biology", "Science & Math", "9876543216"),
+            ("T008", "Mr. Rajesh", "rajesh", "pass123", "Social Science", "Social Studies", "9876543217"),
+            ("T009", "Ms. Sunita", "sunita", "pass123", "Hindi", "Languages", "9876543218"),
+            ("T010", "Mr. Vikram", "vikram", "pass123", "Physical Education", "Sports", "9876543219"),
+            ("T011", "Mrs. Kavita", "kavita", "pass123", "Mathematics", "Science & Math", "9876543220"),
+            ("T012", "Mr. Amit", "amit", "pass123", "Physics", "Science & Math", "9876543221"),
+            ("T013", "Ms. Neha", "neha", "pass123", "English", "Languages", "9876543222"),
+            ("T014", "Mr. Ramesh", "ramesh", "pass123", "Science", "Science & Math", "9876543223"),
+            ("T015", "Mrs. Geeta", "geeta", "pass123", "Environmental Studies", "Social Studies", "9876543224"),
+        ]
+
+        for tid, name, uname, pwd, subj, dept, phone in sample_teachers:
+            # Add to teachers table
+            execute_query(
+                "INSERT INTO teachers (teacher_id, name, username, password, subject, department, phone, status) VALUES (%s, %s, %s, %s, %s, %s, %s, 'ACTIVE')",
+                (tid, name, uname, pwd, subj, dept, phone)
+            )
+            # Add corresponding teacher user
+            execute_query(
+                "INSERT INTO users (username, password, role, teacher_id) VALUES (%s, %s, 'TEACHER', %s)",
+                (uname, pwd, tid)
+            )
+
+    # Check if timetable already populated
+    existing_tt = fetch_all("SELECT COUNT(*) as cnt FROM timetable;")
+    if not force_timetable and existing_tt and existing_tt[0]["cnt"] > 0:
+        return  # Timetable data already exists
 
     # Seed Comprehensive Timetable entries across Monday to Saturday
     # Structuring clear regular teaching slots for Mrs. Anu (T001), Mr. Rahul (T002), Ms. Priya (T003), etc.

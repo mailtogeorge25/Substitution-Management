@@ -15,6 +15,7 @@ class TestSubstitutionSystem(unittest.TestCase):
         # Ensure database is initialized
         success, msg = database.init_database()
         assert success, f"DB init failed: {msg}"
+        database.seed_sample_data(force_timetable=True)
 
     def setUp(self):
         # We will use a dedicated test date far in future
@@ -298,7 +299,8 @@ class TestSubstitutionSystem(unittest.TestCase):
         info = leave.get_leave_by_id(leave_rec["leave_id"])
         self.assertIsNotNone(info)
         self.assertEqual(info["teacher_id"], "T003")
-        self.assertEqual(info["teacher_name"], "Ms. Priya")
+        t_row = database.fetch_one("SELECT name FROM teachers WHERE teacher_id = 'T003'")
+        self.assertEqual(info["teacher_name"], t_row["name"])
         self.assertEqual(info["leave_type"], "Casual Leave")
 
         # Cleanup
@@ -343,6 +345,11 @@ class TestSubstitutionSystem(unittest.TestCase):
 
         # Cleanup teacher
         database.execute_query("DELETE FROM teachers WHERE teacher_id = 'TEST_T99'")
+
+    def test_subjects_list_includes_required_subjects(self):
+        required = ["GK", "VE", "Art", "Malayalam", "Hindi"]
+        for subj in required:
+            self.assertIn(subj, config.SUBJECTS)
 
 if __name__ == "__main__":
     unittest.main()

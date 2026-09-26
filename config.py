@@ -197,8 +197,9 @@ CLASSES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 DIVISIONS = ["A", "B", "C"]
 SUBJECTS = [
     "Mathematics", "Physics", "Chemistry", "Biology",
-    "Computer Science", "English", "Social Science", "Hindi",
-    "Physical Education", "Science", "Environmental Studies"
+    "Computer Science", "English", "Hindi", "Malayalam",
+    "Social Science", "Science", "Environmental Studies",
+    "GK", "VE", "Art", "Physical Education"
 ]
 # Substitution Rules & Constraints
 # Prevent re-substituting an already substituted class slot (Always enforced)
