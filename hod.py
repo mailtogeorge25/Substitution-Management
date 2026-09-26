@@ -187,22 +187,18 @@ class HODDashboard(tk.Tk):
         table_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
         table_frame.pack(fill=tk.BOTH, expand=True)
 
-        columns = ("id", "name", "subject", "dept", "phone", "status")
+        columns = ("id", "name", "subject", "status")
         tree = ttk.Treeview(table_frame, columns=columns, show="headings")
 
         tree.heading("id", text="Teacher ID")
         tree.heading("name", text="Teacher Name")
         tree.heading("subject", text="Subject")
-        tree.heading("dept", text="Department")
-        tree.heading("phone", text="Phone")
         tree.heading("status", text="Status")
 
-        tree.column("id", width=100)
-        tree.column("name", width=200)
-        tree.column("subject", width=150)
-        tree.column("dept", width=150)
-        tree.column("phone", width=120)
-        tree.column("status", width=100)
+        tree.column("id", width=120)
+        tree.column("name", width=250)
+        tree.column("subject", width=200)
+        tree.column("status", width=120)
 
         scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=tree.yview)
         tree.configure(yscroll=scrollbar.set)
@@ -211,7 +207,7 @@ class HODDashboard(tk.Tk):
 
         rows = database.fetch_all("SELECT * FROM teachers ORDER BY teacher_id ASC")
         for r in rows:
-            tree.insert("", tk.END, values=(r["teacher_id"], r["name"], r["subject"], r["department"], r["phone"], r["status"]))
+            tree.insert("", tk.END, values=(r["teacher_id"], r["name"], r["subject"], r["status"]))
 
     def show_timetable_tab(self):
         self.highlight_nav("TIMETABLE")

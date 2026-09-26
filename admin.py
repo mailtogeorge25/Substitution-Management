@@ -165,9 +165,7 @@ class AdminDashboard(tk.Tk):
             ("Full Name:", "name", "e.g. Mr. Sharma"),
             ("Username:", "uname", "e.g. sharma"),
             ("Password:", "pass", "e.g. pass123"),
-            ("Primary Subject:", "subject", None),
-            ("Department:", "dept", "e.g. Science"),
-            ("Phone Number:", "phone", "e.g. 9876543210")
+            ("Primary Subject:", "subject", None)
         ]
 
         self.teacher_entries = {}
@@ -209,24 +207,20 @@ class AdminDashboard(tk.Tk):
         self.ent_teacher_search.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
         self.ent_teacher_search.bind("<KeyRelease>", lambda e: self.load_teachers_tree())
 
-        columns = ("id", "name", "subject", "dept", "phone", "username", "status")
+        columns = ("id", "name", "subject", "username", "status")
         self.teachers_tree = ttk.Treeview(table_frame, columns=columns, show="headings", selectmode="browse")
         
         self.teachers_tree.heading("id", text="Teacher ID")
         self.teachers_tree.heading("name", text="Teacher Name")
         self.teachers_tree.heading("subject", text="Subject")
-        self.teachers_tree.heading("dept", text="Department")
-        self.teachers_tree.heading("phone", text="Phone")
         self.teachers_tree.heading("username", text="Username")
         self.teachers_tree.heading("status", text="Status")
 
-        self.teachers_tree.column("id", width=80)
-        self.teachers_tree.column("name", width=150)
-        self.teachers_tree.column("subject", width=120)
-        self.teachers_tree.column("dept", width=120)
-        self.teachers_tree.column("phone", width=100)
-        self.teachers_tree.column("username", width=100)
-        self.teachers_tree.column("status", width=70)
+        self.teachers_tree.column("id", width=90)
+        self.teachers_tree.column("name", width=180)
+        self.teachers_tree.column("subject", width=140)
+        self.teachers_tree.column("username", width=120)
+        self.teachers_tree.column("status", width=80)
 
         scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.teachers_tree.yview)
         self.teachers_tree.configure(yscroll=scrollbar.set)
@@ -243,15 +237,15 @@ class AdminDashboard(tk.Tk):
 
         search_query = self.ent_teacher_search.get().strip() if hasattr(self, "ent_teacher_search") else ""
         if search_query:
-            sql = "SELECT * FROM teachers WHERE name LIKE %s OR teacher_id LIKE %s OR subject LIKE %s OR department LIKE %s ORDER BY teacher_id ASC"
-            p = (f"%{search_query}%", f"%{search_query}%", f"%{search_query}%", f"%{search_query}%")
+            sql = "SELECT * FROM teachers WHERE name LIKE %s OR teacher_id LIKE %s OR subject LIKE %s ORDER BY teacher_id ASC"
+            p = (f"%{search_query}%", f"%{search_query}%", f"%{search_query}%")
             rows = database.fetch_all(sql, p)
         else:
             rows = database.fetch_all("SELECT * FROM teachers ORDER BY teacher_id ASC")
 
         for r in rows:
             self.teachers_tree.insert("", tk.END, values=(
-                r["teacher_id"], r["name"], r["subject"], r["department"], r["phone"], r["username"], r["status"]
+                r["teacher_id"], r["name"], r["subject"], r["username"], r["status"]
             ))
 
     def on_teacher_select(self, event):
@@ -270,10 +264,6 @@ class AdminDashboard(tk.Tk):
             self.teacher_entries["pass"].delete(0, tk.END)
             self.teacher_entries["pass"].insert(0, t["password"])
             self.teacher_entries["subject"].set(t["subject"])
-            self.teacher_entries["dept"].delete(0, tk.END)
-            self.teacher_entries["dept"].insert(0, t["department"])
-            self.teacher_entries["phone"].delete(0, tk.END)
-            self.teacher_entries["phone"].insert(0, t["phone"] or "")
 
     def clear_teacher_form(self):
         for k, ent in self.teacher_entries.items():
@@ -288,8 +278,6 @@ class AdminDashboard(tk.Tk):
         uname = self.teacher_entries["uname"].get().strip()
         pwd = self.teacher_entries["pass"].get().strip()
         subj = self.teacher_entries["subject"].get().strip()
-        dept = self.teacher_entries["dept"].get().strip()
-        phone = self.teacher_entries["phone"].get().strip()
 
         if not tid or not name or not uname or not pwd or not subj:
             messagebox.showwarning("Validation Error", "Please fill in all required fields (Teacher ID, Name, Username, Password, Subject).", parent=self)
@@ -299,8 +287,8 @@ class AdminDashboard(tk.Tk):
             messagebox.showerror("Duplicate Error", f"Teacher ID '{tid}' already exists.", parent=self)
             return
 
-        sql_t = "INSERT INTO teachers (teacher_id, name, username, password, subject, department, phone, status) VALUES (%s, %s, %s, %s, %s, %s, %s, 'ACTIVE')"
-        success, err = database.execute_query(sql_t, (tid, name, uname, pwd, subj, dept, phone))
+        sql_t = "INSERT INTO teachers (teacher_id, name, username, password, subject, status) VALUES (%s, %s, %s, %s, %s, 'ACTIVE')"
+        success, err = database.execute_query(sql_t, (tid, name, uname, pwd, subj))
         if success:
             database.execute_query("INSERT INTO users (username, password, role, teacher_id) VALUES (%s, %s, 'TEACHER', %s)", (uname, pwd, tid))
             messagebox.showinfo("Success", f"Teacher '{name}' added successfully!", parent=self)
@@ -315,15 +303,13 @@ class AdminDashboard(tk.Tk):
         uname = self.teacher_entries["uname"].get().strip()
         pwd = self.teacher_entries["pass"].get().strip()
         subj = self.teacher_entries["subject"].get().strip()
-        dept = self.teacher_entries["dept"].get().strip()
-        phone = self.teacher_entries["phone"].get().strip()
 
         if not tid:
             messagebox.showwarning("Selection Error", "Please select a teacher to update.", parent=self)
             return
 
-        sql_t = "UPDATE teachers SET name=%s, username=%s, password=%s, subject=%s, department=%s, phone=%s WHERE teacher_id=%s"
-        success, err = database.execute_query(sql_t, (name, uname, pwd, subj, dept, phone, tid))
+        sql_t = "UPDATE teachers SET name=%s, username=%s, password=%s, subject=%s WHERE teacher_id=%s"
+        success, err = database.execute_query(sql_t, (name, uname, pwd, subj, tid))
         if success:
             database.execute_query("UPDATE users SET username=%s, password=%s WHERE teacher_id=%s", (uname, pwd, tid))
             messagebox.showinfo("Success", f"Teacher '{tid}' updated successfully!", parent=self)
@@ -1350,14 +1336,14 @@ class AdminDashboard(tk.Tk):
 
         if cat == "Teacher Name / ID":
             self.search_tree.heading("col1", text="Teacher ID")
-            self.search_tree.heading("col2", text="Name")
+            self.search_tree.heading("col2", text="Teacher Name")
             self.search_tree.heading("col3", text="Subject")
-            self.search_tree.heading("col4", text="Department")
-            self.search_tree.heading("col5", text="Phone")
+            self.search_tree.heading("col4", text="Username")
+            self.search_tree.heading("col5", text="Status")
 
-            rows = database.fetch_all("SELECT * FROM teachers WHERE teacher_id LIKE %s OR name LIKE %s", (f"%{kw}%", f"%{kw}%"))
+            rows = database.fetch_all("SELECT * FROM teachers WHERE teacher_id LIKE %s OR name LIKE %s ORDER BY teacher_id ASC", (f"%{kw}%", f"%{kw}%"))
             for r in rows:
-                self.search_tree.insert("", tk.END, values=(r["teacher_id"], r["name"], r["subject"], r["department"], r["phone"]))
+                self.search_tree.insert("", tk.END, values=(r["teacher_id"], r["name"], r["subject"], r["username"], r["status"]))
 
         elif cat == "Subject":
             self.search_tree.heading("col1", text="Teacher ID")

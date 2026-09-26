@@ -24,7 +24,7 @@ CREATE TABLE `teachers` (
   `username` VARCHAR(50) NOT NULL,
   `password` VARCHAR(100) NOT NULL,
   `subject` VARCHAR(50) NOT NULL,
-  `department` VARCHAR(50) NOT NULL,
+  `department` VARCHAR(50) DEFAULT NULL,
   `phone` VARCHAR(15) DEFAULT NULL,
   `status` VARCHAR(20) DEFAULT 'ACTIVE',
   PRIMARY KEY (`teacher_id`),

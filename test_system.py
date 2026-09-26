@@ -324,8 +324,8 @@ class TestSubstitutionSystem(unittest.TestCase):
     def test_delete_all_timetable_entries(self):
         # Insert test slots for a temporary teacher
         database.execute_query(
-            "INSERT INTO teachers (teacher_id, name, username, password, subject, department) VALUES (%s, %s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE name=name",
-            ("TEST_T99", "Test Teacher 99", "test99", "pass", "Testing", "Science")
+            "INSERT INTO teachers (teacher_id, name, username, password, subject) VALUES (%s, %s, %s, %s, %s) ON DUPLICATE KEY UPDATE name=name",
+            ("TEST_T99", "Test Teacher 99", "test99", "pass", "Testing")
         )
         timetable.add_timetable_entry("TEST_T99", "Saturday", 1, "9", "C", "Testing", "Room 99")
         timetable.add_timetable_entry("TEST_T99", "Saturday", 2, "9", "C", "Testing", "Room 99")
@@ -350,6 +350,34 @@ class TestSubstitutionSystem(unittest.TestCase):
         required = ["GK", "VE", "Art", "Malayalam", "Hindi"]
         for subj in required:
             self.assertIn(subj, config.SUBJECTS)
+
+    def test_teacher_add_update_without_department_or_phone(self):
+        # Verify adding teacher without department or phone succeeds
+        tid = "TEST_NO_DEPT"
+        database.execute_query("DELETE FROM users WHERE teacher_id = %s", (tid,))
+        database.execute_query("DELETE FROM teachers WHERE teacher_id = %s", (tid,))
+
+        sql_add = "INSERT INTO teachers (teacher_id, name, username, password, subject, status) VALUES (%s, %s, %s, %s, %s, 'ACTIVE')"
+        success, err = database.execute_query(sql_add, (tid, "No Dept Teacher", "nodept_user", "pass123", "Malayalam"))
+        self.assertTrue(success, f"Failed to insert teacher without department/phone: {err}")
+
+        # Check fetched teacher record
+        teacher = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (tid,))
+        self.assertIsNotNone(teacher)
+        self.assertEqual(teacher["name"], "No Dept Teacher")
+        self.assertEqual(teacher["subject"], "Malayalam")
+
+        # Test updating teacher without department or phone
+        sql_up = "UPDATE teachers SET name=%s, username=%s, password=%s, subject=%s WHERE teacher_id=%s"
+        success, err = database.execute_query(sql_up, ("Updated Teacher Name", "nodept_user", "newpass", "Hindi", tid))
+        self.assertTrue(success, f"Failed to update teacher: {err}")
+
+        updated = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (tid,))
+        self.assertEqual(updated["name"], "Updated Teacher Name")
+        self.assertEqual(updated["subject"], "Hindi")
+
+        # Cleanup
+        database.execute_query("DELETE FROM teachers WHERE teacher_id = %s", (tid,))
 
 if __name__ == "__main__":
     unittest.main()

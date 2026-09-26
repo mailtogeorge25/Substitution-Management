@@ -76,5 +76,5 @@ def export_substitution_report_csv(sub_date_str, filepath):
 
 def generate_staff_directory_report():
     """Fetches full teacher directory for reporting."""
-    sql = "SELECT teacher_id, name, subject, department, phone, status FROM teachers ORDER BY teacher_id ASC"
+    sql = "SELECT teacher_id, name, subject, status FROM teachers ORDER BY teacher_id ASC"
     return database.fetch_all(sql)

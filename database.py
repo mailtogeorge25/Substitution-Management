@@ -101,8 +101,8 @@ def init_database():
                 username VARCHAR(50) UNIQUE NOT NULL,
                 password VARCHAR(100) NOT NULL,
                 subject VARCHAR(50) NOT NULL,
-                department VARCHAR(50) NOT NULL,
-                phone VARCHAR(15),
+                department VARCHAR(50) DEFAULT NULL,
+                phone VARCHAR(15) DEFAULT NULL,
                 status VARCHAR(20) DEFAULT 'ACTIVE'
             ) ENGINE=InnoDB;
         """)
@@ -182,6 +182,16 @@ def init_database():
             ) ENGINE=InnoDB;
         """)
 
+        # Ensure teachers department and phone columns allow NULL
+        try:
+            cursor.execute("ALTER TABLE teachers MODIFY COLUMN department VARCHAR(50) DEFAULT NULL;")
+        except Exception:
+            pass
+        try:
+            cursor.execute("ALTER TABLE teachers MODIFY COLUMN phone VARCHAR(15) DEFAULT NULL;")
+        except Exception:
+            pass
+
         conn.commit()
         cursor.close()
         conn.close()
@@ -213,28 +223,28 @@ def seed_sample_data(force_timetable=False):
 
         # 15 Teachers
         sample_teachers = [
-            ("T001", "Mrs. Anu", "anu", "pass123", "Mathematics", "Science & Math", "9876543210"),
-            ("T002", "Mr. Rahul", "rahul", "pass123", "Physics", "Science & Math", "9876543211"),
-            ("T003", "Ms. Priya", "priya", "pass123", "English", "Languages", "9876543212"),
-            ("T004", "Mr. Suresh", "suresh", "pass123", "Mathematics", "Science & Math", "9876543213"),
-            ("T005", "Ms. Maria", "maria", "pass123", "Chemistry", "Science & Math", "9876543214"),
-            ("T006", "Mr. John", "john", "pass123", "Computer Science", "Computer Dept", "9876543215"),
-            ("T007", "Mrs. Deepa", "deepa", "pass123", "Biology", "Science & Math", "9876543216"),
-            ("T008", "Mr. Rajesh", "rajesh", "pass123", "Social Science", "Social Studies", "9876543217"),
-            ("T009", "Ms. Sunita", "sunita", "pass123", "Hindi", "Languages", "9876543218"),
-            ("T010", "Mr. Vikram", "vikram", "pass123", "Physical Education", "Sports", "9876543219"),
-            ("T011", "Mrs. Kavita", "kavita", "pass123", "Mathematics", "Science & Math", "9876543220"),
-            ("T012", "Mr. Amit", "amit", "pass123", "Physics", "Science & Math", "9876543221"),
-            ("T013", "Ms. Neha", "neha", "pass123", "English", "Languages", "9876543222"),
-            ("T014", "Mr. Ramesh", "ramesh", "pass123", "Science", "Science & Math", "9876543223"),
-            ("T015", "Mrs. Geeta", "geeta", "pass123", "Environmental Studies", "Social Studies", "9876543224"),
+            ("T001", "Mrs. Anu", "anu", "pass123", "Mathematics"),
+            ("T002", "Mr. Rahul", "rahul", "pass123", "Physics"),
+            ("T003", "Ms. Priya", "priya", "pass123", "English"),
+            ("T004", "Mr. Suresh", "suresh", "pass123", "Mathematics"),
+            ("T005", "Ms. Maria", "maria", "pass123", "Chemistry"),
+            ("T006", "Mr. John", "john", "pass123", "Computer Science"),
+            ("T007", "Mrs. Deepa", "deepa", "pass123", "Biology"),
+            ("T008", "Mr. Rajesh", "rajesh", "pass123", "Social Science"),
+            ("T009", "Ms. Sunita", "sunita", "pass123", "Hindi"),
+            ("T010", "Mr. Vikram", "vikram", "pass123", "Physical Education"),
+            ("T011", "Mrs. Kavita", "kavita", "pass123", "Mathematics"),
+            ("T012", "Mr. Amit", "amit", "pass123", "Physics"),
+            ("T013", "Ms. Neha", "neha", "pass123", "English"),
+            ("T014", "Mr. Ramesh", "ramesh", "pass123", "Science"),
+            ("T015", "Mrs. Geeta", "geeta", "pass123", "Environmental Studies"),
         ]
 
-        for tid, name, uname, pwd, subj, dept, phone in sample_teachers:
+        for tid, name, uname, pwd, subj in sample_teachers:
             # Add to teachers table
             execute_query(
-                "INSERT INTO teachers (teacher_id, name, username, password, subject, department, phone, status) VALUES (%s, %s, %s, %s, %s, %s, %s, 'ACTIVE')",
-                (tid, name, uname, pwd, subj, dept, phone)
+                "INSERT INTO teachers (teacher_id, name, username, password, subject, status) VALUES (%s, %s, %s, %s, %s, 'ACTIVE')",
+                (tid, name, uname, pwd, subj)
             )
             # Add corresponding teacher user
             execute_query(
