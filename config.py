@@ -196,10 +196,11 @@ PERIODS = [1, 2, 3, 4, 5, 6, 7, 8]
 CLASSES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 DIVISIONS = ["A", "B", "C"]
 SUBJECTS = [
-    "Mathematics", "Physics", "Chemistry", "Biology",
-    "Computer Science", "English", "Hindi", "Malayalam",
-    "Social Science", "Science", "Environmental Studies",
-    "GK", "VE", "Art", "Physical Education"
+    "Maths", "Mathematics", "Physics", "Chemistry", "Biology",
+    "Computer Science", "Computer", "IT", "English", "Hindi",
+    "Malayalam", "Social Science", "Science", "Environmental Studies",
+    "Accountancy", "Music", "Art", "Physical Education", "Library",
+    "GK", "VE"
 ]
 # Substitution Rules & Constraints
 # Prevent re-substituting an already substituted class slot (Always enforced)
