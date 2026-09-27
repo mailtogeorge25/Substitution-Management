@@ -135,7 +135,7 @@ def init_database():
                 room_no VARCHAR(20) DEFAULT 'Main Building',
                 FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id) ON DELETE CASCADE ON UPDATE CASCADE,
                 UNIQUE KEY unique_teacher_slot (teacher_id, day, period),
-                UNIQUE KEY unique_class_slot (class_name, division, day, period)
+                UNIQUE KEY unique_class_subject_slot (class_name, division, day, period, subject)
             ) ENGINE=InnoDB;
         """)
 
@@ -170,7 +170,7 @@ def init_database():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (absent_teacher_id) REFERENCES teachers(teacher_id) ON DELETE CASCADE,
                 FOREIGN KEY (substitute_teacher_id) REFERENCES teachers(teacher_id) ON DELETE CASCADE,
-                UNIQUE KEY unique_sub_slot (class_name, division, sub_date, period)
+                UNIQUE KEY unique_sub_subject_slot (class_name, division, sub_date, period, absent_teacher_id)
             ) ENGINE=InnoDB;
         """)
 
@@ -184,6 +184,45 @@ def init_database():
                 FOREIGN KEY (teacher_id) REFERENCES teachers(teacher_id) ON DELETE CASCADE
             ) ENGINE=InnoDB;
         """)
+
+        # Migration: Update unique constraints to support parallel elective slots
+        try:
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.statistics 
+                WHERE table_schema = %s AND table_name = 'timetable' AND index_name = 'unique_class_slot'
+            """, (db_name,))
+            row = cursor.fetchone()
+            if row and row[0] > 0:
+                cursor.execute("ALTER TABLE timetable DROP INDEX unique_class_slot;")
+
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.statistics 
+                WHERE table_schema = %s AND table_name = 'timetable' AND index_name = 'unique_class_subject_slot'
+            """, (db_name,))
+            row = cursor.fetchone()
+            if not row or row[0] == 0:
+                cursor.execute("ALTER TABLE timetable ADD UNIQUE KEY unique_class_subject_slot (class_name, division, day, period, subject);")
+        except Exception as e:
+            print(f"Notice during timetable index migration: {e}")
+
+        try:
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.statistics 
+                WHERE table_schema = %s AND table_name = 'substitutions' AND index_name = 'unique_sub_slot'
+            """, (db_name,))
+            row = cursor.fetchone()
+            if row and row[0] > 0:
+                cursor.execute("ALTER TABLE substitutions DROP INDEX unique_sub_slot;")
+
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.statistics 
+                WHERE table_schema = %s AND table_name = 'substitutions' AND index_name = 'unique_sub_subject_slot'
+            """, (db_name,))
+            row = cursor.fetchone()
+            if not row or row[0] == 0:
+                cursor.execute("ALTER TABLE substitutions ADD UNIQUE KEY unique_sub_subject_slot (class_name, division, sub_date, period, absent_teacher_id);")
+        except Exception as e:
+            print(f"Notice during substitutions index migration: {e}")
 
         # Ensure teachers department and phone columns allow NULL
         try:

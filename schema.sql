@@ -62,7 +62,7 @@ CREATE TABLE `timetable` (
   `room_no` VARCHAR(20) DEFAULT 'Main Building',
   PRIMARY KEY (`timetable_id`),
   UNIQUE KEY `unique_teacher_slot` (`teacher_id`, `day`, `period`),
-  UNIQUE KEY `unique_class_slot` (`class_name`, `division`, `day`, `period`),
+  UNIQUE KEY `unique_class_subject_slot` (`class_name`, `division`, `day`, `period`, `subject`),
   CONSTRAINT `fk_timetable_teachers` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`teacher_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -100,7 +100,7 @@ CREATE TABLE `substitutions` (
   `reason_assigned` VARCHAR(255) DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`sub_id`),
-  UNIQUE KEY `unique_sub_slot` (`class_name`, `division`, `sub_date`, `period`),
+  UNIQUE KEY `unique_sub_subject_slot` (`class_name`, `division`, `sub_date`, `period`, `absent_teacher_id`),
   CONSTRAINT `fk_sub_absent_teacher` FOREIGN KEY (`absent_teacher_id`) REFERENCES `teachers` (`teacher_id`) ON DELETE CASCADE,
   CONSTRAINT `fk_sub_substitute_teacher` FOREIGN KEY (`substitute_teacher_id`) REFERENCES `teachers` (`teacher_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -939,7 +939,7 @@ class AdminDashboard(tk.Tk):
         affected.sort(key=lambda s: (-s.get("priority_weight", 0), s["period"], s["class_name"]))
 
         for slot in affected:
-            existing = substitution.is_class_slot_substituted(sdate, slot["period"], slot["class_name"], slot["division"])
+            existing = substitution.is_class_slot_substituted(sdate, slot["period"], slot["class_name"], slot["division"], absent_teacher_id=slot["teacher_id"], subject=slot["subject"])
             if existing:
                 status_text = f"✔ Substituted ({existing['substitute_teacher_name']})"
                 tag_status = "substituted"
@@ -986,10 +986,10 @@ class AdminDashboard(tk.Tk):
         }
 
         # Check if already substituted
-        existing = substitution.is_class_slot_substituted(sdate, period, cname, div)
+        existing = substitution.is_class_slot_substituted(sdate, period, cname, div, absent_teacher_id=absent_tid, subject=subject)
         if existing:
             self.lbl_selected_slot_info.config(
-                text=f"✔ ALREADY SUBSTITUTED: Class {cname}-{div} Period {period} is assigned to {existing['substitute_teacher_name']}!\n(Once a class is substituted, it cannot be substituted again)",
+                text=f"✔ ALREADY SUBSTITUTED: Class {cname}-{div} {subject} (Period {period}) is assigned to {existing['substitute_teacher_name']}!\n(Once a class slot is substituted, it cannot be substituted again)",
                 fg="#059669"
             )
             for row in self.cand_tree.get_children():
@@ -1019,14 +1019,14 @@ class AdminDashboard(tk.Tk):
         if not self.active_sub_slot:
             return
         slot = self.active_sub_slot
-        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"])
+        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"], absent_teacher_id=slot["absent_teacher_id"], subject=slot["subject"])
         if not existing:
             messagebox.showinfo("Notice", "This class slot does not have an active confirmed substitution.", parent=self)
             return
 
         if messagebox.askyesno(
             "Cancel Substitution",
-            f"Are you sure you want to cancel the substitution for Class {slot['class_name']}-{slot['division']} (Period {slot['period']}) assigned to {existing['substitute_teacher_name']}?\n\nOnce cancelled, this class slot will be reopened for new substitution.",
+            f"Are you sure you want to cancel the substitution for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']}) assigned to {existing['substitute_teacher_name']}?\n\nOnce cancelled, this class slot will be reopened for new substitution.",
             parent=self
         ):
             success, msg = substitution.cancel_substitution(existing["sub_id"])
@@ -1079,11 +1079,11 @@ class AdminDashboard(tk.Tk):
         slot = self.active_sub_slot
 
         # Rule Pre-Check: Is slot already substituted?
-        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"])
+        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"], absent_teacher_id=slot["absent_teacher_id"], subject=slot["subject"])
         if existing:
             messagebox.showerror(
                 "Rule Enforced",
-                f"Class {slot['class_name']}-{slot['division']} (Period {slot['period']}) is already substituted by {existing['substitute_teacher_name']}.\n\nOnce a class is substituted, it cannot be substituted again.\nTo change it, click '❌ CANCEL SUB' first.",
+                f"Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']}) is already substituted by {existing['substitute_teacher_name']}.\n\nOnce a class slot is substituted, it cannot be substituted again.\nTo change it, click '❌ CANCEL SUB' first.",
                 parent=self
             )
             return
@@ -1121,7 +1121,7 @@ class AdminDashboard(tk.Tk):
         )
 
         if success:
-            messagebox.showinfo("Substitution Confirmed", f"Successfully assigned {cand['name']} as substitute for Class {slot['class_name']}-{slot['division']} (Period {slot['period']})!\n\nThis class is now confirmed and protected from duplicate substitution.", parent=self)
+            messagebox.showinfo("Substitution Confirmed", f"Successfully assigned {cand['name']} as substitute for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']})!\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
             self.load_affected_periods_for_sub()
         else:
             messagebox.showerror("Conflict Error", msg, parent=self)
@@ -1134,11 +1134,11 @@ class AdminDashboard(tk.Tk):
         slot = self.active_sub_slot
 
         # Rule Pre-Check: Is slot already substituted?
-        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"])
+        existing = substitution.is_class_slot_substituted(slot["sub_date"], slot["period"], slot["class_name"], slot["division"], absent_teacher_id=slot["absent_teacher_id"], subject=slot["subject"])
         if existing:
             messagebox.showerror(
                 "Rule Enforced",
-                f"Class {slot['class_name']}-{slot['division']} (Period {slot['period']}) is already substituted by {existing['substitute_teacher_name']}.\n\nOnce a class is substituted, it cannot be substituted again.\nTo change it, click '❌ CANCEL SUB' first.",
+                f"Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']}) is already substituted by {existing['substitute_teacher_name']}.\n\nOnce a class slot is substituted, it cannot be substituted again.\nTo change it, click '❌ CANCEL SUB' first.",
                 parent=self
             )
             return
@@ -1166,7 +1166,7 @@ class AdminDashboard(tk.Tk):
         )
 
         if success:
-            messagebox.showinfo("Auto-Assigned", f"Successfully auto-assigned top non-overlapping candidate {best_cand['name']} [{best_cand['priority']} Priority] for Class {slot['class_name']}-{slot['division']} Period {slot['period']}.\n\nThis class is now confirmed and protected from duplicate substitution.", parent=self)
+            messagebox.showinfo("Auto-Assigned", f"Successfully auto-assigned top non-overlapping candidate {best_cand['name']} [{best_cand['priority']} Priority] for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']}).\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
             self.load_affected_periods_for_sub()
         else:
             messagebox.showerror("Error", msg, parent=self)

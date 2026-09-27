@@ -2,9 +2,11 @@ import database
 import config
 
 def add_timetable_entry(teacher_id, day, period, class_name, division, subject, room_no="Main Building"):
-    """Add a new timetable slot with conflict checking."""
+    """Add a new timetable slot with conflict checking and parallel elective support."""
     subject = subject.strip() if subject else ""
-    # Check if teacher is already busy in this slot
+    room_no = room_no.strip() if room_no else "Main Building"
+
+    # Check if teacher is already busy in this slot (teacher can never be double-booked)
     existing_t = database.fetch_one(
         "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
         (teacher_id, day, period)
@@ -12,13 +14,22 @@ def add_timetable_entry(teacher_id, day, period, class_name, division, subject, 
     if existing_t:
         return False, f"Teacher {teacher_id} already has a class in Period {period} on {day}."
 
-    # Check if class is already occupied in this slot
-    existing_c = database.fetch_one(
-        "SELECT * FROM timetable WHERE class_name = %s AND division = %s AND day = %s AND period = %s",
-        (class_name, division, day, period)
+    # Check if class already has the exact same subject in this period
+    existing_sub = database.fetch_one(
+        "SELECT * FROM timetable WHERE class_name = %s AND division = %s AND day = %s AND period = %s AND LOWER(subject) = %s",
+        (class_name, division, day, period, subject.lower())
     )
-    if existing_c:
-        return False, f"Class {class_name}-{division} already has a scheduled class in Period {period} on {day}."
+    if existing_sub:
+        return False, f"Class {class_name}-{division} already has {subject} scheduled in Period {period} on {day}."
+
+    # Room collision check (if not generic Main Building)
+    if room_no.lower() != "main building":
+        existing_room = database.fetch_one(
+            "SELECT * FROM timetable WHERE day = %s AND period = %s AND LOWER(room_no) = %s",
+            (day, period, room_no.lower())
+        )
+        if existing_room:
+            return False, f"Room conflict: Room '{room_no}' is already occupied by {existing_room['subject']} (Class {existing_room['class_name']}-{existing_room['division']}) in Period {period} on {day}."
 
     sql = """
         INSERT INTO timetable (teacher_id, day, period, class_name, division, subject, room_no)
@@ -29,8 +40,36 @@ def add_timetable_entry(teacher_id, day, period, class_name, division, subject, 
         return True, "Timetable entry added successfully."
     return False, f"Database error: {result}"
 
-def update_timetable_entry(timetable_id, teacher_id, day, period, class_name, division, subject, room_no):
-    """Update an existing timetable entry."""
+def update_timetable_entry(timetable_id, teacher_id, day, period, class_name, division, subject, room_no="Main Building"):
+    """Update an existing timetable entry with conflict checking."""
+    subject = subject.strip() if subject else ""
+    room_no = room_no.strip() if room_no else "Main Building"
+
+    # Teacher conflict check
+    existing_t = database.fetch_one(
+        "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s AND timetable_id != %s",
+        (teacher_id, day, period, timetable_id)
+    )
+    if existing_t:
+        return False, f"Teacher {teacher_id} already has a class in Period {period} on {day}."
+
+    # Duplicate subject check in same class-period
+    existing_sub = database.fetch_one(
+        "SELECT * FROM timetable WHERE class_name = %s AND division = %s AND day = %s AND period = %s AND LOWER(subject) = %s AND timetable_id != %s",
+        (class_name, division, day, period, subject.lower(), timetable_id)
+    )
+    if existing_sub:
+        return False, f"Class {class_name}-{division} already has {subject} scheduled in Period {period} on {day}."
+
+    # Room conflict check
+    if room_no.lower() != "main building":
+        existing_room = database.fetch_one(
+            "SELECT * FROM timetable WHERE day = %s AND period = %s AND LOWER(room_no) = %s AND timetable_id != %s",
+            (day, period, room_no.lower(), timetable_id)
+        )
+        if existing_room:
+            return False, f"Room conflict: Room '{room_no}' is already occupied by {existing_room['subject']} (Class {existing_room['class_name']}-{existing_room['division']}) in Period {period} on {day}."
+
     sql = """
         UPDATE timetable
         SET teacher_id = %s, day = %s, period = %s, class_name = %s, division = %s, subject = %s, room_no = %s

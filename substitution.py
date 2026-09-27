@@ -155,18 +155,35 @@ def check_substitution_conflict(substitute_teacher_id, sub_date_str, period):
 
     return False, "No conflict detected."
 
-def is_class_slot_substituted(sub_date_str, period, class_name, division):
+def is_class_slot_substituted(sub_date_str, period, class_name, division, absent_teacher_id=None, subject=None):
     """
     Checks if a specific class period is already substituted on a date.
+    Optionally filters by absent_teacher_id or subject to support parallel elective slots.
     Returns the existing substitution dictionary with substitute details, or None.
     """
-    sql = """
+    conditions = [
+        "s.sub_date = %s",
+        "s.period = %s",
+        "s.class_name = %s",
+        "s.division = %s",
+        "s.status = 'CONFIRMED'"
+    ]
+    params = [sub_date_str, period, class_name, division]
+
+    if absent_teacher_id:
+        conditions.append("s.absent_teacher_id = %s")
+        params.append(absent_teacher_id)
+    elif subject:
+        conditions.append("LOWER(s.subject) = %s")
+        params.append(subject.strip().lower())
+
+    sql = f"""
         SELECT s.*, tr.name as substitute_teacher_name, tr.subject as substitute_subject
         FROM substitutions s
         JOIN teachers tr ON s.substitute_teacher_id = tr.teacher_id
-        WHERE s.sub_date = %s AND s.period = %s AND s.class_name = %s AND s.division = %s AND s.status = 'CONFIRMED'
+        WHERE {" AND ".join(conditions)}
     """
-    return database.fetch_one(sql, (sub_date_str, period, class_name, division))
+    return database.fetch_one(sql, tuple(params))
 
 def get_class_substitutions_today(sub_date_str, class_name, division):
     """
@@ -186,12 +203,12 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
     Validates non-overlap constraints and records a confirmed substitution in MySQL.
 
     STRICT GUARANTEE:
-    Once a class is substituted, it CANNOT be substituted again unless explicitly cancelled/reassigned.
+    Once a class slot for an absent teacher/subject is substituted, it CANNOT be substituted again unless explicitly cancelled/reassigned.
     """
-    # 1. Rule Check: Class period already substituted?
-    existing_sub = is_class_slot_substituted(sub_date_str, period, class_name, division)
+    # 1. Rule Check: Slot already substituted?
+    existing_sub = is_class_slot_substituted(sub_date_str, period, class_name, division, absent_teacher_id=absent_teacher_id, subject=subject)
     if existing_sub and not allow_reassign:
-        return False, f"Rule Enforced: Class {class_name}-{division} (Period {period}) is already substituted on {sub_date_str} by {existing_sub['substitute_teacher_name']}. Once a class is substituted, it cannot be substituted again."
+        return False, f"Rule Enforced: Class {class_name}-{division} {subject} (Period {period}) is already substituted on {sub_date_str} by {existing_sub['substitute_teacher_name']}. Once a class is substituted, it cannot be substituted again."
 
     # 2. Daily limit per class section check (if configured in config.MAX_SUBS_PER_CLASS_PER_DAY)
     max_daily = getattr(config, "MAX_SUBS_PER_CLASS_PER_DAY", None)
@@ -210,8 +227,8 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
     # 4. If reassigning explicitly, delete old record first
     if allow_reassign and existing_sub:
         database.execute_query(
-            "DELETE FROM substitutions WHERE sub_date = %s AND period = %s AND class_name = %s AND division = %s",
-            (sub_date_str, period, class_name, division)
+            "DELETE FROM substitutions WHERE sub_date = %s AND period = %s AND class_name = %s AND division = %s AND absent_teacher_id = %s",
+            (sub_date_str, period, class_name, division, absent_teacher_id)
         )
 
     sql = """
@@ -270,12 +287,12 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
         priority_level = slot.get("priority_level", "NORMAL")
         instructions = slot.get("instructions", "")
 
-        # Rule Check 1: Once a class period is substituted, it must NOT be substituted again
-        existing_sub = is_class_slot_substituted(sub_date_str, period, cname, div)
+        # Rule Check 1: Once a class slot is substituted, it must NOT be substituted again
+        existing_sub = is_class_slot_substituted(sub_date_str, period, cname, div, absent_teacher_id=absent_tid, subject=subject)
         if existing_sub:
             skipped_count += 1
             summary_details.append(
-                f"⏭ Period {period} (Class {cname}-{div}): Already substituted by {existing_sub['substitute_teacher_name']} (Skipped - cannot be substituted again)."
+                f"⏭ Period {period} (Class {cname}-{div} {subject}): Already substituted by {existing_sub['substitute_teacher_name']} (Skipped - cannot be substituted again)."
             )
             continue
 
