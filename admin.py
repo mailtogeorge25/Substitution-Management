@@ -384,9 +384,9 @@ class AdminDashboard(tk.Tk):
         self.cmb_tt_class.set("8")
         self.cmb_tt_class.grid(row=1, column=0, sticky="w", padx=(0, 10), pady=(0, 10))
 
-        lbl_div = tk.Label(frm_cd, text="Division:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_div = tk.Label(frm_cd, text="Division / Section:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_div.grid(row=0, column=1, sticky="w")
-        self.cmb_tt_div = ttk.Combobox(frm_cd, values=config.DIVISIONS, font=config.FONT_BODY, width=10, state="readonly")
+        self.cmb_tt_div = ttk.Combobox(frm_cd, values=config.DIVISIONS, font=config.FONT_BODY, width=12, state="readonly")
         self.cmb_tt_div.set("A")
         self.cmb_tt_div.grid(row=1, column=1, sticky="w", pady=(0, 10))
 
@@ -1292,7 +1292,7 @@ class AdminDashboard(tk.Tk):
         lbl_by = tk.Label(search_card, text="Search Category:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_by.pack(side=tk.LEFT, padx=5)
 
-        self.cmb_search_cat = ttk.Combobox(search_card, values=["Teacher Name / ID", "Subject", "Class & Division"], font=config.FONT_BODY, state="readonly", width=20)
+        self.cmb_search_cat = ttk.Combobox(search_card, values=["Teacher Name / ID", "Subject", "Class & Division / Section"], font=config.FONT_BODY, state="readonly", width=24)
         self.cmb_search_cat.set("Teacher Name / ID")
         self.cmb_search_cat.pack(side=tk.LEFT, padx=5)
 
@@ -1360,7 +1360,7 @@ class AdminDashboard(tk.Tk):
             for r in rows:
                 self.search_tree.insert("", tk.END, values=(r["teacher_id"], r["tname"], r["subject"], r["day"], f"Class {r['class_name']}-{r['division']} (Period {r['period']})"))
 
-        elif cat == "Class & Division":
+        elif "Class" in cat:
             self.search_tree.heading("col1", text="Class-Div")
             self.search_tree.heading("col2", text="Day")
             self.search_tree.heading("col3", text="Period")

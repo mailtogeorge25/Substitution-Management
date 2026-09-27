@@ -393,5 +393,31 @@ class TestSubstitutionSystem(unittest.TestCase):
         if math_cand:
             self.assertIn("Teaches", math_cand["reason"])
 
+    def test_divisions_include_sci_and_com(self):
+        # 1. Verify SCI and COM are present in config.DIVISIONS
+        self.assertIn("SCI", config.DIVISIONS)
+        self.assertIn("COM", config.DIVISIONS)
+        self.assertIn("A", config.DIVISIONS)
+
+        # 2. Verify adding and querying timetable slot with SCI division
+        database.execute_query(
+            "DELETE FROM timetable WHERE teacher_id = %s AND day = 'Saturday' AND period = 9",
+            ("T001",)
+        )
+        success, msg = timetable.add_timetable_entry("T001", "Saturday", 9, "11", "SCI", "Maths", "Room 301")
+        self.assertTrue(success, f"Failed to add 11-SCI slot: {msg}")
+
+        # Query class timetable for 11-SCI
+        slots = timetable.get_class_timetable("11", "SCI", "Saturday")
+        self.assertEqual(len(slots), 1)
+        self.assertEqual(slots[0]["division"], "SCI")
+        self.assertEqual(slots[0]["class_name"], "11")
+
+        # Cleanup
+        database.execute_query(
+            "DELETE FROM timetable WHERE teacher_id = %s AND day = 'Saturday' AND period = 9",
+            ("T001",)
+        )
+
 if __name__ == "__main__":
     unittest.main()

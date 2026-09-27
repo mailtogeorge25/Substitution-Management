@@ -194,7 +194,7 @@ def setup_ttk_styles(root=None):
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 CLASSES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
-DIVISIONS = ["A", "B", "C"]
+DIVISIONS = ["A", "B", "C", "SCI", "COM"]
 
 SUBJECTS = [
     "Maths", "Physics", "Chemistry", "Biology",

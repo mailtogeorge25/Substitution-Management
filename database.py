@@ -82,12 +82,15 @@ def init_database():
     db_name = cfg["database"]
 
     try:
-        # Step 1: Connect without database specified to create database if missing
-        conn = get_connection(include_db=False)
-        cursor = conn.cursor()
-        cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` DEFAULT CHARACTER SET utf8mb4;")
-        cursor.close()
-        conn.close()
+        # Step 1: Connect without database specified to create database if missing (local dev)
+        try:
+            conn = get_connection(include_db=False)
+            cursor = conn.cursor()
+            cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` DEFAULT CHARACTER SET utf8mb4;")
+            cursor.close()
+            conn.close()
+        except Exception:
+            pass  # On managed cloud hosts (like PythonAnywhere), database is pre-created in web console
 
         # Step 2: Connect to database and create tables
         conn = get_connection(include_db=True)
