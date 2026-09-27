@@ -200,7 +200,8 @@ SUBJECTS = [
     "Maths", "Physics", "Chemistry", "Biology",
     "Computer Science", "Computer", "IT", "English", "Hindi",
     "Malayalam", "Social Science", "Science", "Environmental Studies",
-    "Accountancy", "Music", "Art", "Physical Education", "Library",
+    "Accountancy", "Business", "Business Studies", "Economics",
+    "Music", "Art", "Physical Education", "Library",
     "GK", "VE"
 ]
 # Substitution Rules & Constraints

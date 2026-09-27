@@ -15,7 +15,7 @@ class TestSubstitutionSystem(unittest.TestCase):
         # Ensure database is initialized
         success, msg = database.init_database()
         assert success, f"DB init failed: {msg}"
-        database.seed_sample_data(force_timetable=True)
+        database.seed_sample_data(force_timetable=False)
 
     def setUp(self):
         # We will use a dedicated test date far in future
@@ -347,7 +347,7 @@ class TestSubstitutionSystem(unittest.TestCase):
         database.execute_query("DELETE FROM teachers WHERE teacher_id = 'TEST_T99'")
 
     def test_subjects_list_includes_required_subjects(self):
-        required = ["GK", "VE", "Art", "Malayalam", "Hindi"]
+        required = ["GK", "VE", "Art", "Malayalam", "Hindi", "Business", "Business Studies"]
         for subj in required:
             self.assertIn(subj, config.SUBJECTS)
 
