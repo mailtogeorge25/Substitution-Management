@@ -1,3 +1,11 @@
+# Good Shepherd's Central School - Staff Management & Substitution System
+# Python Dependencies
+
+# MySQL Database Driver
 mysql-connector-python>=8.0.0
-tkmacosx>=1.0.5; sys_platform == 'darwin'
+
+# Lightweight Web Portal Framework (Mobile & Desktop Web Interface)
 flask>=3.0.0
+
+# macOS-only button styling library (automatically skipped on Windows and Linux)
+tkmacosx>=1.0.5; sys_platform == 'darwin'
