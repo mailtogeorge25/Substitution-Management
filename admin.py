@@ -343,8 +343,25 @@ class AdminDashboard(tk.Tk):
         self.highlight_nav("TIMETABLE")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="Paper Timetable Digitization & Management", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 15))
+        top_bar = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        top_bar.pack(fill=tk.X, pady=(0, 10))
+
+        lbl_title = tk.Label(top_bar, text="Paper Timetable Digitization & Management", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
+        lbl_title.pack(side=tk.LEFT)
+
+        btn_asc_grid = Button(
+            top_bar,
+            text="⚡ aSc Paper Grid Entry (Full Week)",
+            font=config.FONT_BODY_BOLD,
+            bg=config.COLOR_ACCENT,
+            fg="white",
+            bd=0,
+            cursor="hand2",
+            padx=14,
+            pady=4,
+            command=self.open_asc_grid_dialog
+        )
+        btn_asc_grid.pack(side=tk.RIGHT, padx=5)
 
         paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
         paned.pack(fill=tk.BOTH, expand=True)
@@ -405,8 +422,20 @@ class AdminDashboard(tk.Tk):
         self.ent_tt_room.insert(0, "Room 101")
         self.ent_tt_room.pack(fill=tk.X, pady=(0, 15))
 
-        btn_add_tt = Button(form_frame, text="Add Timetable Slot", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.save_tt_entry)
+        btn_add_tt = Button(form_frame, text="Add Single Timetable Slot", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.save_tt_entry)
         btn_add_tt.pack(fill=tk.X, ipady=5)
+
+        btn_switch_grid = Button(
+            form_frame,
+            text="⚡ aSc Weekly Paper Grid Mode",
+            font=config.FONT_BODY_BOLD,
+            bg="#059669",
+            fg="white",
+            bd=0,
+            cursor="hand2",
+            command=self.open_asc_grid_dialog
+        )
+        btn_switch_grid.pack(fill=tk.X, ipady=5, pady=(8, 0))
 
         right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
         paned.add(right_frame)
@@ -608,6 +637,333 @@ class AdminDashboard(tk.Tk):
             self.load_timetable_tree()
         else:
             messagebox.showerror("Error", res_msg, parent=self)
+
+    def open_asc_grid_dialog(self):
+        """
+        Interactive Full Weekly Grid Digitization Dialog matching aSc Timetables printout format.
+        Allows entering an entire teacher's weekly timetable at once in a visual 5x9 grid.
+        """
+        dlg = tk.Toplevel(self)
+        dlg.title("aSc Timetables Paper Grid Entry - Full Week Digitization")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=1080, base_height=650, min_width=850, min_height=480, allow_resize=True)
+
+        # Header Frame
+        hdr_frame = tk.Frame(dlg, bg=config.COLOR_PRIMARY, padx=15, pady=10)
+        hdr_frame.pack(fill=tk.X)
+
+        lbl_hdr = tk.Label(
+            hdr_frame,
+            text="⚡ aSc Paper Timetable Quick Grid Entry",
+            font=config.FONT_HEADER,
+            fg="white",
+            bg=config.COLOR_PRIMARY
+        )
+        lbl_hdr.pack(side=tk.LEFT)
+
+        lbl_hint = tk.Label(
+            hdr_frame,
+            text="💡 Enter classes as Roman (IIC, IVA) or Arabic (2C, 4A). Blank cells = Free Periods.",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_SIDEBAR_TEXT,
+            bg=config.COLOR_PRIMARY
+        )
+        lbl_hint.pack(side=tk.RIGHT)
+
+        # Teacher & Subject Controls Card
+        ctrl_card = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=10)
+        ctrl_card.pack(fill=tk.X, padx=15, pady=10)
+
+        lbl_t = tk.Label(ctrl_card, text="Teacher:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_t.grid(row=0, column=0, padx=(0, 5), sticky="w")
+
+        teachers = database.fetch_all("SELECT teacher_id, name, subject FROM teachers ORDER BY teacher_id ASC")
+        t_values = [f"{t['teacher_id']} - {t['name']} ({t['subject']})" for t in teachers]
+        cmb_teacher = ttk.Combobox(ctrl_card, values=t_values, font=config.FONT_BODY, state="readonly", width=30)
+        cmb_teacher.grid(row=0, column=1, padx=(0, 15), sticky="w")
+
+        lbl_subj = tk.Label(ctrl_card, text="Subject:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_subj.grid(row=0, column=2, padx=(0, 5), sticky="w")
+        cmb_subj = ttk.Combobox(ctrl_card, values=config.SUBJECTS, font=config.FONT_BODY, width=15)
+        cmb_subj.grid(row=0, column=3, padx=(0, 15), sticky="w")
+
+        lbl_rm = tk.Label(ctrl_card, text="Room:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_rm.grid(row=0, column=4, padx=(0, 5), sticky="w")
+        ent_rm = PlaceholderEntry(ctrl_card, placeholder="e.g. Lab 1", font=config.FONT_BODY, width=12)
+        ent_rm.insert(0, "Lab 1")
+        ent_rm.grid(row=0, column=5, padx=(0, 15), sticky="w")
+
+        # Scrollable Grid Container
+        grid_container = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        grid_container.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
+
+        # Grid definitions matching paper sheet
+        headers = [
+            ("Day", 6), ("P1\n8:10-8:50", 8), ("P2\n8:50-10:30", 8),
+            ("☕\nBreak", 4),
+            ("P3\n10:45-11:25", 8), ("P4\n11:25-12:05", 8), ("P5\n12:05-12:45", 8),
+            ("🍱\nLunch", 5),
+            ("P6\n1:15-1:55", 8), ("P7\n1:55-2:35", 8),
+            ("☕\nBreak", 4),
+            ("P8\n2:45-3:25", 8), ("P9\n3:25-4:00", 8)
+        ]
+
+        for col_idx, (h_text, width) in enumerate(headers):
+            is_break = "Break" in h_text or "Lunch" in h_text
+            bg_col = "#E2E8F0" if not is_break else "#CBD5E1"
+            fg_col = config.COLOR_TEXT_MAIN if not is_break else "#475569"
+            lbl = tk.Label(
+                grid_container,
+                text=h_text,
+                font=config.FONT_SMALL,
+                bg=bg_col,
+                fg=fg_col,
+                relief=tk.RIDGE,
+                bd=1,
+                padx=2,
+                pady=4
+            )
+            lbl.grid(row=0, column=col_idx, sticky="nsew", padx=1, pady=1)
+
+        days_list = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+        day_short = {"Monday": "Mo", "Tuesday": "Tu", "Wednesday": "We", "Thursday": "Th", "Friday": "Fr"}
+        period_col_map = {1: 1, 2: 2, 3: 4, 4: 5, 5: 6, 6: 8, 7: 9, 8: 11, 9: 12}
+        break_cols = {3: "Break", 7: "Lunch Break", 10: "Break"}
+
+        grid_entries = {}
+
+        for row_idx, day_name in enumerate(days_list, start=1):
+            # Day label
+            lbl_day = tk.Label(
+                grid_container,
+                text=f"{day_short[day_name]}\n({day_name[:3]})",
+                font=config.FONT_BODY_BOLD,
+                bg="#F1F5F9",
+                fg=config.COLOR_PRIMARY,
+                relief=tk.RIDGE,
+                bd=1,
+                width=7
+            )
+            lbl_day.grid(row=row_idx, column=0, sticky="nsew", padx=1, pady=2)
+
+            # Breaks
+            for b_col in break_cols:
+                lbl_b = tk.Label(grid_container, text="", bg="#F8FAFC", relief=tk.SUNKEN, bd=1, width=3)
+                lbl_b.grid(row=row_idx, column=b_col, sticky="nsew", padx=1, pady=2)
+
+            # Periods 1 to 9
+            for p in config.PERIODS:
+                col_idx = period_col_map[p]
+                ent = tk.Entry(
+                    grid_container,
+                    font=(config.FONT_FAMILY, 11, "bold"),
+                    justify="center",
+                    bg="white",
+                    fg=config.COLOR_TEXT_MAIN,
+                    relief="solid",
+                    bd=1,
+                    width=7
+                )
+                ent.grid(row=row_idx, column=col_idx, sticky="nsew", padx=2, pady=2, ipady=4)
+                grid_entries[(day_name, p)] = ent
+
+        for c in range(len(headers)):
+            grid_container.columnconfigure(c, weight=1 if c not in break_cols and c != 0 else 0)
+        for r in range(len(days_list) + 1):
+            grid_container.rowconfigure(r, weight=1)
+
+        def load_teacher_into_grid(tid):
+            for ent in grid_entries.values():
+                ent.delete(0, tk.END)
+            slots_map = timetable.get_teacher_weekly_grid(tid)
+            for (d, p), info in slots_map.items():
+                if (d, p) in grid_entries:
+                    grid_entries[(d, p)].insert(0, info["display"])
+
+        def on_teacher_selected(event=None):
+            t_sel = cmb_teacher.get()
+            if not t_sel:
+                return
+            tid = t_sel.split(" - ")[0]
+            teacher_rec = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (tid,))
+            if teacher_rec:
+                cmb_subj.set(teacher_rec.get("subject") or "General")
+                load_teacher_into_grid(tid)
+
+        cmb_teacher.bind("<<ComboboxSelected>>", on_teacher_selected)
+
+        btn_load = Button(
+            ctrl_card,
+            text="🔄 Load Existing",
+            font=config.FONT_SMALL,
+            bg=config.COLOR_SECONDARY,
+            fg="white",
+            bd=0,
+            command=lambda: load_teacher_into_grid(cmb_teacher.get().split(" - ")[0]) if cmb_teacher.get() else None
+        )
+        btn_load.grid(row=0, column=6, padx=5, sticky="w")
+
+        # Bottom Action Bar
+        act_bar = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT)
+        act_bar.pack(fill=tk.X, padx=15, pady=(0, 15))
+
+        def save_grid():
+            t_sel = cmb_teacher.get()
+            if not t_sel:
+                messagebox.showwarning("Validation Error", "Please select a teacher first.", parent=dlg)
+                return
+            tid = t_sel.split(" - ")[0]
+            subj = cmb_subj.get().strip() or "General"
+            rm = ent_rm.get().strip() or "Lab 1"
+
+            data = {}
+            for (d, p), ent in grid_entries.items():
+                val = ent.get().strip()
+                if val:
+                    data[(d, p)] = val
+
+            if not data:
+                messagebox.showwarning("Empty Grid", "No classes entered in the grid. Please enter at least one slot.", parent=dlg)
+                return
+
+            existing_count = len(timetable.get_teacher_weekly_grid(tid))
+            clear_first = False
+            if existing_count > 0:
+                if messagebox.askyesno(
+                    "Overwrite Existing?",
+                    f"Teacher {tid} already has {existing_count} timetable slot(s).\n\n"
+                    f"Do you want to clear their old schedule and replace it with this new grid?\n\n"
+                    f"• Click 'Yes' to overwrite completely with this new grid.\n"
+                    f"• Click 'No' to merge/update only the slots entered.",
+                    parent=dlg
+                ):
+                    clear_first = True
+
+            success, msg, added, errors = timetable.save_teacher_weekly_grid(
+                teacher_id=tid,
+                grid_data=data,
+                default_subject=subj,
+                default_room=rm,
+                clear_existing=clear_first
+            )
+
+            if success:
+                err_text = ""
+                if errors:
+                    err_text = "\n\n⚠️ Conflicts / warnings on some slots:\n" + "\n".join(errors[:5])
+                messagebox.showinfo("Weekly Timetable Saved", f"✔ Successfully saved {added} timetable slot(s) for {t_sel}!\n{err_text}", parent=dlg)
+                self.load_timetable_tree()
+                dlg.destroy()
+            else:
+                messagebox.showerror("Error Saving Timetable", msg, parent=dlg)
+
+        btn_save = Button(
+            act_bar,
+            text="💾 SAVE FULL WEEKLY TIMETABLE",
+            font=config.FONT_BODY_BOLD,
+            bg=config.COLOR_ACCENT,
+            fg="white",
+            bd=0,
+            cursor="hand2",
+            padx=15,
+            command=save_grid
+        )
+        btn_save.pack(side=tk.LEFT, padx=(0, 10), ipady=7)
+
+        def open_quick_paste_popup():
+            p_dlg = tk.Toplevel(dlg)
+            p_dlg.title("Quick Paste Timetable (Text or Excel / CSV)")
+            p_dlg.geometry("560x420")
+            p_dlg.configure(bg=config.COLOR_BG_LIGHT)
+            p_dlg.transient(dlg)
+            p_dlg.grab_set()
+
+            lbl_p_info = tk.Label(
+                p_dlg,
+                text="Paste weekly schedule from Excel, aSc Timetables, or line syntax below:",
+                font=config.FONT_BODY_BOLD,
+                bg=config.COLOR_BG_LIGHT,
+                fg=config.COLOR_PRIMARY
+            )
+            lbl_p_info.pack(anchor=tk.W, padx=15, pady=(15, 5))
+
+            example_txt = (
+                "Supported format examples:\n"
+                "Mo: 2=IIC, 3=IIC, 4=IA, 5=IA, 6=IB, 7=IB, 8=IVB, 9=IVB\n"
+                "Tu: 2=IVA, 3=IVA, 4=IC, 5=IC, 6=IIA, 7=IIA\n"
+                "(Or directly copy-paste table cells from Excel or CSV)"
+            )
+            lbl_p_eg = tk.Label(p_dlg, text=example_txt, font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT, justify=tk.LEFT)
+            lbl_p_eg.pack(anchor=tk.W, padx=15, pady=(0, 8))
+
+            txt_box = tk.Text(p_dlg, font=("Courier New", 10), height=10, relief="solid", bd=1)
+            txt_box.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
+
+            def apply_pasted():
+                from import_asc_timetable import parse_text_timetable
+                p_text = txt_box.get("1.0", tk.END).strip()
+                if not p_text:
+                    p_dlg.destroy()
+                    return
+                parsed = parse_text_timetable(p_text)
+                if not parsed:
+                    messagebox.showwarning("Parse Notice", "Could not detect any day/period assignments in the pasted text.", parent=p_dlg)
+                    return
+                applied = 0
+                for (d, p), val in parsed.items():
+                    if (d, p) in grid_entries:
+                        grid_entries[(d, p)].delete(0, tk.END)
+                        grid_entries[(d, p)].insert(0, val)
+                        applied += 1
+                messagebox.showinfo("Applied", f"Loaded {applied} slot(s) into the weekly grid!", parent=p_dlg)
+                p_dlg.destroy()
+
+            btn_apply = Button(p_dlg, text="✔ Populate Grid", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=apply_pasted)
+            btn_apply.pack(pady=(0, 15), ipady=5, ipadx=10)
+
+        btn_paste = Button(
+            act_bar,
+            text="📋 Quick Paste Text / Excel",
+            font=config.FONT_BODY_BOLD,
+            bg=config.COLOR_PRIMARY,
+            fg="white",
+            bd=0,
+            cursor="hand2",
+            padx=12,
+            command=open_quick_paste_popup
+        )
+        btn_paste.pack(side=tk.LEFT, padx=5, ipady=7)
+
+        def clear_grid():
+            for ent in grid_entries.values():
+                ent.delete(0, tk.END)
+
+        btn_clear = Button(
+            act_bar,
+            text="🧹 Clear Grid",
+            font=config.FONT_BODY,
+            bg="#CBD5E1",
+            fg=config.COLOR_TEXT_MAIN,
+            bd=0,
+            padx=10,
+            command=clear_grid
+        )
+        btn_clear.pack(side=tk.LEFT, padx=5, ipady=7)
+
+        btn_close = Button(
+            act_bar,
+            text="Close",
+            font=config.FONT_BODY,
+            bg="#E2E8F0",
+            fg=config.COLOR_TEXT_MAIN,
+            bd=0,
+            padx=10,
+            command=dlg.destroy
+        )
+        btn_close.pack(side=tk.RIGHT, ipady=7)
 
     # =========================================================================
     # 3. LEAVE MANAGEMENT MODULE

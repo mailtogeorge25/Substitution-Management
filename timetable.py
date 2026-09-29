@@ -203,3 +203,121 @@ def get_teachers_by_subject(subject):
         WHERE tr.status = 'ACTIVE' AND (LOWER(tr.subject) = LOWER(%s) OR LOWER(t.subject) = LOWER(%s))
     """
     return database.fetch_all(sql, (subject, subject))
+
+import re
+
+ROMAN_TO_NUM = {
+    "XII": "12", "XI": "11", "X": "10", "IX": "9",
+    "VIII": "8", "VII": "7", "VI": "6", "V": "5",
+    "IV": "4", "III": "3", "II": "2", "I": "1"
+}
+
+def parse_class_division(text):
+    """
+    Parses class and division strings commonly found in school paper timetables (like aSc Timetables).
+    Examples:
+      'IIC'     -> ('2', 'C')
+      'IVA'     -> ('4', 'A')
+      'IA'      -> ('1', 'A')
+      '2C'      -> ('2', 'C')
+      '10-A'    -> ('10', 'A')
+      'XII-SCI' -> ('12', 'SCI')
+      '8 B'     -> ('8', 'B')
+    Returns (class_name, division) or (None, None).
+    """
+    if not text:
+        return None, None
+    text = str(text).strip().upper().replace("CLASS", "").strip()
+    if not text or text in ("-", "FREE", "NIL", "NONE", "BREAK", "LUNCH"):
+        return None, None
+
+    # Check Roman numerals (ordered longest first to prevent 'I' matching 'II')
+    for roman, num in sorted(ROMAN_TO_NUM.items(), key=lambda x: -len(x[0])):
+        if text.startswith(roman):
+            div = text[len(roman):].strip(" -_./")
+            return num, div or "A"
+
+    # Check standard Arabic numerals (e.g. 1A, 2C, 10-B)
+    match = re.match(r"^(\d+)\s*[-_ /]*\s*([A-Za-z]+)?$", text)
+    if match:
+        cname = match.group(1)
+        div = (match.group(2) or "A").upper()
+        return cname, div
+
+    return None, None
+
+def get_teacher_weekly_grid(teacher_id):
+    """
+    Returns a dictionary mapping (day, period) -> slot info dict for a given teacher.
+    e.g. {('Monday', 2): {'display': '2C', 'subject': 'IT', ...}}
+    """
+    slots = get_teacher_timetable(teacher_id)
+    grid = {}
+    for s in slots:
+        grid[(s["day"], s["period"])] = {
+            "timetable_id": s["timetable_id"],
+            "class_name": s["class_name"],
+            "division": s["division"],
+            "display": f"{s['class_name']}{s['division']}",
+            "subject": s["subject"],
+            "room_no": s["room_no"]
+        }
+    return grid
+
+def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, default_room="Room 101", clear_existing=False):
+    """
+    Saves or updates a full weekly grid for a teacher.
+    grid_data: dict of (day, period) -> raw_string or dict
+      e.g. {('Monday', 2): 'IIC', ('Monday', 3): 'IIC', ...}
+    clear_existing: if True, removes all existing timetable entries for this teacher before saving.
+    Returns (success, message, added_count, errors_list)
+    """
+    if clear_existing:
+        delete_all_timetable_entries(teacher_id, None)
+
+    teacher = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (teacher_id,))
+    if not teacher:
+        return False, f"Teacher '{teacher_id}' not found.", 0, []
+
+    subject = default_subject or teacher["subject"] or "General"
+    added = 0
+    errors = []
+
+    for (day, period), val in grid_data.items():
+        if not val:
+            continue
+        if isinstance(val, dict):
+            raw_text = val.get("class", "")
+            slot_subj = val.get("subject", subject)
+            slot_room = val.get("room", default_room)
+        else:
+            raw_text = str(val).strip()
+            slot_subj = subject
+            slot_room = default_room
+
+        cname, div = parse_class_division(raw_text)
+        if not cname:
+            continue
+
+        ok, msg = add_timetable_entry(teacher_id, day, period, cname, div, slot_subj, slot_room)
+        if ok:
+            added += 1
+        else:
+            # If slot already exists for this teacher on this day/period, update it
+            existing = database.fetch_one(
+                "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
+                (teacher_id, day, period)
+            )
+            if existing:
+                upd_ok, upd_msg = update_timetable_entry(existing["timetable_id"], teacher_id, day, period, cname, div, slot_subj, slot_room)
+                if upd_ok:
+                    added += 1
+                else:
+                    errors.append(f"{day} P{period} ({cname}-{div}): {upd_msg}")
+            else:
+                errors.append(f"{day} P{period} ({cname}-{div}): {msg}")
+
+    summary_msg = f"Saved {added} slot(s) for {teacher['name']}."
+    if errors:
+        summary_msg += f" ({len(errors)} conflict(s) encountered)."
+    return True, summary_msg, added, errors
