@@ -1,0 +1,777 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
+/Contents 4 0 R
+/Resources <<
+  /Font <<
+    /F1 9 0 R
+    /F2 10 0 R
+    /F3 11 0 R
+    /F4 12 0 R
+  >>
+>> >>
+endobj
+4 0 obj
+<< /Length 3917 >>
+stream
+q
+0.6 0.65 0.75 RG 0.5 w
+50 757 m 562 757 l S
+BT
+/F2 8 Tf 0.35 0.4 0.5 rg
+50 762 Td (Good Shepherd's Central School - CBSE Class 12 CS Project Guide) Tj
+472 0 Td (Page 1) Tj
+ET
+Q
+BT
+/F3 18 Tf 0.12 0.23 0.54 rg
+50.0 742.0 Td (GOOD SHEPHERD'S CENTRAL SCHOOL) Tj
+ET
+q
+0.23 0.51 0.96 rg
+50.0 724.0 512.0 2.5 re f
+Q
+BT
+/F3 12 Tf 0.20 0.35 0.65 rg
+50.0 706.0 Td (CBSE Class 12 Computer Science Project \(2026-27\)) Tj
+ET
+BT
+/F1 10.5 Tf 0.30 0.40 0.50 rg
+50.0 690.0 Td (School Staff Management, Timetable & Substitution System) Tj
+ET
+q
+0.85 0.90 0.95 RG 0.5 w
+0.94 0.98 1.00 rg
+50.0 628.0 512.0 56.0 re B
+Q
+q
+0.15 0.45 0.95 rg
+50.0 628.0 4.0 56.0 re f
+Q
+BT
+/F3 10 Tf 0.15 0.45 0.95 rg
+62.0 668.0 Td (HOW TO RUN THIS PROJECT ON A SCHOOL PC TOMORROW) Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 654.0 Td (This guide provides exact step-by-step commands to set up and run both the Desktop Admin Application and) Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 641.0 Td (the Teacher Mobile Web Portal on any Windows PC in your school computer lab.) Tj
+ET
+q
+0.23 0.51 0.96 rg
+50.0 598.0 4.0 15.0 re f
+Q
+BT
+/F3 13 Tf 0.06 0.09 0.16 rg
+60.0 600.0 Td (PART 1: Preparing Tonight Before Going to School) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 580.0 Td (School lab computers frequently lack internet access or block GitHub. Follow these preparation steps) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 567.0 Td (tonight:) Tj
+ET
+BT
+/F3 10.5 Tf 0.23 0.51 0.96 rg
+54.0 550.0 Td (•) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+66.0 550.0 Td (Copy the entire Substitution-Management folder onto a USB Flash Drive \(Pen Drive\).) Tj
+ET
+BT
+/F3 10.5 Tf 0.23 0.51 0.96 rg
+54.0 535.0 Td (•) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+66.0 535.0 Td (Note: You do not need to copy the venv folder \(it will be created fresh on the school PC in 5) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+66.0 522.0 Td (seconds\).) Tj
+ET
+BT
+/F3 10.5 Tf 0.23 0.51 0.96 rg
+54.0 507.0 Td (•) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+66.0 507.0 Td (Verify that schema.sql, setup_db.py, main.py, web_app.py, and requirements.txt are on your USB) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+66.0 494.0 Td (drive.) Tj
+ET
+BT
+/F3 10.5 Tf 0.23 0.51 0.96 rg
+54.0 479.0 Td (•) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+66.0 479.0 Td (GitHub Backup: Your full code and all 265 timetable entries are also saved at:) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+66.0 466.0 Td (https://github.com/mailtogeorge25/Substitution-Management) Tj
+ET
+q
+0.23 0.51 0.96 rg
+50.0 439.0 4.0 15.0 re f
+Q
+BT
+/F3 13 Tf 0.06 0.09 0.16 rg
+60.0 441.0 Td (PART 2: Step-by-Step Setup on the School Windows PC) Tj
+ET
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 421.0 Td (Step 1: Copy Project to Desktop) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 405.0 Td (Plug your USB drive into the school computer and copy the project folder to the Desktop \(or D: drive\).) Tj
+ET
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 388.0 Td (Step 2: Open Command Prompt) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 372.0 Td (Press Windows Key + R, type cmd, and press Enter. Navigate to the project directory:) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 335.0 512.0 28.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 347.0 Td (cd Desktop\\Substitution-Management) Tj
+ET
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 315.0 Td (Step 3: Create & Activate Virtual Environment) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 265.0 512.0 42.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 291.0 Td (python -m venv venv) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 277.0 Td (venv\\Scripts\\activate) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 245.0 Td (If python is not recognized, use: py -m venv venv and venv\\Scripts\\activate) Tj
+ET
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 228.0 Td (Step 4: Install Required Packages) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 192.0 512.0 28.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 204.0 Td (pip install -r requirements.txt) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
+/Contents 6 0 R
+/Resources <<
+  /Font <<
+    /F1 9 0 R
+    /F2 10 0 R
+    /F3 11 0 R
+    /F4 12 0 R
+  >>
+>> >>
+endobj
+6 0 obj
+<< /Length 4915 >>
+stream
+q
+0.6 0.65 0.75 RG 0.5 w
+50 757 m 562 757 l S
+BT
+/F2 8 Tf 0.35 0.4 0.5 rg
+50 762 Td (Good Shepherd's Central School - CBSE Class 12 CS Project Guide) Tj
+472 0 Td (Page 2) Tj
+ET
+Q
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 742.0 Td (Step 5: Configure MySQL Password in db_config.json) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 726.0 Td (Open the database configuration file in Notepad:) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 689.0 512.0 28.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 701.0 Td (notepad db_config.json) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 669.0 Td (Check what password is used on the school lab PC \(usually root, admin, mysql, or empty\). Update the) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 656.0 Td (password and press Ctrl + S to save:) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 535.0 512.0 112.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 631.0 Td ({) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 617.0 Td (    "host": "localhost",) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 603.0 Td (    "user": "root",) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 589.0 Td (    "password": "SCHOOL_PC_MYSQL_PASSWORD",) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 575.0 Td (    "database": "school_management_db",) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 561.0 Td (    "port": 3306) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 547.0 Td (}) Tj
+ET
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 515.0 Td (Step 6: One-Click Database Setup \(Imports All 265 Entries\)) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 499.0 Td (Run this single command to automatically create the database and load all 46 teachers, 48 users, and) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 486.0 Td (265 timetable slots:) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 449.0 512.0 28.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 461.0 Td (python setup_db.py) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 429.0 Td (You will see: 'Database Status: 46 Teachers | 48 Users | 265 Timetable Slots - Database is 100% ready!') Tj
+ET
+q
+0.23 0.51 0.96 rg
+50.0 400.0 4.0 15.0 re f
+Q
+BT
+/F3 13 Tf 0.06 0.09 0.16 rg
+60.0 402.0 Td (PART 3: Demonstrating the Application to the Examiner) Tj
+ET
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 382.0 Td (A. Running the Desktop Admin Application \(Tkinter GUI\)) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 346.0 512.0 28.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 358.0 Td (python main.py) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 326.0 Td (Login credentials for Desktop App:) Tj
+ET
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+50.0 297.0 100.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+56.0 301.0 Td (Role) Tj
+ET
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+150.0 297.0 90.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+156.0 301.0 Td (Username) Tj
+ET
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+240.0 297.0 90.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+246.0 301.0 Td (Password) Tj
+ET
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+330.0 297.0 230.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+336.0 301.0 Td (Features to Highlight) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+50.0 279.0 100.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+56.0 283.0 Td (Admin) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+150.0 279.0 90.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+156.0 283.0 Td (admin) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+240.0 279.0 90.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+246.0 283.0 Td (admin123) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+330.0 279.0 230.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+336.0 283.0 Td (Timetable Management, 1-Click Substitution, PDF/CSV Reports) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+50.0 261.0 100.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+56.0 265.0 Td (HOD / Principal) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+150.0 261.0 90.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+156.0 265.0 Td (hod) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+240.0 261.0 90.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+246.0 265.0 Td (hod123) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+330.0 261.0 230.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+336.0 265.0 Td (Read-only Timetable monitoring, Staff status overview) Tj
+ET
+BT
+/F3 11 Tf 0.12 0.25 0.69 rg
+50.0 241.0 Td (B. Running the Teacher Mobile Web Portal \(Flask PWA\)) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 225.0 Td (Open a second Command Prompt tab in the same folder and run:) Tj
+ET
+q
+0.20 0.25 0.35 RG 0.5 w
+0.06 0.09 0.16 rg
+50.0 174.0 512.0 42.0 re B
+Q
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 200.0 Td (venv\\Scripts\\activate) Tj
+ET
+BT
+/F4 9 Tf 0.95 0.98 1.00 rg
+60.0 186.0 Td (python web_app.py) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 154.0 Td (Open your browser \(Chrome or Edge\) and visit: http://localhost:5050) Tj
+ET
+BT
+/F1 9.5 Tf 0.20 0.25 0.35 rg
+50.0 137.0 Td (Teacher demo accounts for testing on the web portal:) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]
+/Contents 8 0 R
+/Resources <<
+  /Font <<
+    /F1 9 0 R
+    /F2 10 0 R
+    /F3 11 0 R
+    /F4 12 0 R
+  >>
+>> >>
+endobj
+8 0 obj
+<< /Length 4595 >>
+stream
+q
+0.6 0.65 0.75 RG 0.5 w
+50 757 m 562 757 l S
+BT
+/F2 8 Tf 0.35 0.4 0.5 rg
+50 762 Td (Good Shepherd's Central School - CBSE Class 12 CS Project Guide) Tj
+472 0 Td (Page 3) Tj
+ET
+Q
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+50.0 730.0 120.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+56.0 734.0 Td (Teacher Name) Tj
+ET
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+170.0 730.0 110.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+176.0 734.0 Td (Username) Tj
+ET
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+280.0 730.0 110.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+286.0 734.0 Td (Password) Tj
+ET
+q
+0.75 0.80 0.88 RG 0.5 w
+0.90 0.94 0.98 rg
+390.0 730.0 170.0 18.0 re B
+Q
+BT
+/F3 9 Tf 0.15 0.20 0.35 rg
+396.0 734.0 Td (Subject / Stream) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+50.0 712.0 120.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+56.0 716.0 Td (Ms. Aagi) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+170.0 712.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+176.0 716.0 Td (Aagi) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+280.0 712.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+286.0 716.0 Td (Aagi@123) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+390.0 712.0 170.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+396.0 716.0 Td (Social Science) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+50.0 694.0 120.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+56.0 698.0 Td (Ms. Aleena Paul) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+170.0 694.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+176.0 698.0 Td (Aleena Paul) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+280.0 694.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+286.0 698.0 Td (Aleena@123) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+390.0 694.0 170.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+396.0 698.0 Td (Maths \(Class 11-SCI Elective\)) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+50.0 676.0 120.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+56.0 680.0 Td (Ms. Sona) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+170.0 676.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+176.0 680.0 Td (Sona) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+280.0 676.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+286.0 680.0 Td (Sona@123) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+1.00 1.00 1.00 rg
+390.0 676.0 170.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+396.0 680.0 Td (Accountancy & Business \(11-COM\)) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+50.0 658.0 120.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+56.0 662.0 Td (Ms. Tintu) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+170.0 658.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+176.0 662.0 Td (Tintu) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+280.0 658.0 110.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+286.0 662.0 Td (Tintu@123) Tj
+ET
+q
+0.82 0.86 0.90 RG 0.5 w
+0.98 0.99 1.00 rg
+390.0 658.0 170.0 18.0 re B
+Q
+BT
+/F1 8.5 Tf 0.15 0.20 0.30 rg
+396.0 662.0 Td (Malayalam \(Class 11-SCI Elective\)) Tj
+ET
+q
+0.23 0.51 0.96 rg
+50.0 626.0 4.0 15.0 re f
+Q
+BT
+/F3 13 Tf 0.06 0.09 0.16 rg
+60.0 628.0 Td (PART 4: Fast Troubleshooting for School PC Lab) Tj
+ET
+q
+0.85 0.90 0.95 RG 0.5 w
+1.00 0.98 0.94 rg
+50.0 560.0 512.0 56.0 re B
+Q
+q
+0.90 0.50 0.10 rg
+50.0 560.0 4.0 56.0 re f
+Q
+BT
+/F3 10 Tf 0.90 0.50 0.10 rg
+62.0 600.0 Td (Q1: 'python' is not recognized as an internal or external command) Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 586.0 Td (Solution: Use 'py' instead of 'python' \(e.g. py setup_db.py and py main.py\). Or open Environment) Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 573.0 Td (Variables and check Python PATH.) Tj
+ET
+q
+0.85 0.90 0.95 RG 0.5 w
+1.00 0.98 0.94 rg
+50.0 494.0 512.0 56.0 re B
+Q
+q
+0.90 0.50 0.10 rg
+50.0 494.0 4.0 56.0 re f
+Q
+BT
+/F3 10 Tf 0.90 0.50 0.10 rg
+62.0 534.0 Td (Q2: 'Can't connect to MySQL server on localhost:3306') Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 520.0 Td (Solution: The MySQL service is not running. Open Command Prompt as Administrator and run: net start) Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 507.0 Td (MySQL. Or in XAMPP, click 'Start' next to MySQL.) Tj
+ET
+q
+0.85 0.90 0.95 RG 0.5 w
+1.00 0.98 0.94 rg
+50.0 428.0 512.0 56.0 re B
+Q
+q
+0.90 0.50 0.10 rg
+50.0 428.0 4.0 56.0 re f
+Q
+BT
+/F3 10 Tf 0.90 0.50 0.10 rg
+62.0 468.0 Td (Q3: 'Access denied for user root@localhost') Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 454.0 Td (Solution: The MySQL root password on the school PC is different. Ask your teacher or lab assistant for) Tj
+ET
+BT
+/F1 9 Tf 0.15 0.20 0.30 rg
+62.0 441.0 Td (the MySQL password, and update it in db_config.json.) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+10 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>
+endobj
+11 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+12 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000306 00000 n 
+0000004275 00000 n 
+0000004454 00000 n 
+0000009421 00000 n 
+0000009600 00000 n 
+0000014247 00000 n 
+0000014317 00000 n 
+0000014396 00000 n 
+0000014472 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+14541
+%%EOF

@@ -38,6 +38,19 @@ import tkinter as tk
 from tkinter import ttk
 
 IS_MAC = platform.system() == "Darwin"
+IS_WINDOWS = platform.system() == "Windows"
+
+# Windows High-DPI Awareness (Crucial for school PC monitors and high-DPI displays)
+if IS_WINDOWS:
+    try:
+        import ctypes
+        # SetProcessDpiAwareness: 1 = System DPI aware, 2 = Per-monitor DPI aware
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except Exception:
+            ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
 
 # UI Color Scheme & Styling Constants
 COLOR_PRIMARY = "#1E293B"       # Dark Navy Slate
@@ -52,17 +65,116 @@ COLOR_TEXT_MUTED = "#64748B"    # Muted grey text
 COLOR_SIDEBAR = "#0F172A"       # Dark sidebar background
 COLOR_SIDEBAR_TEXT = "#E2E8F0" # Light sidebar text
 
-# Font Configurations (Adapts automatically between Windows and macOS)
+# Responsive Font Configurations (Adapts automatically between Windows and macOS)
 FONT_FAMILY = "Helvetica Neue" if IS_MAC else "Segoe UI"
-FONT_TITLE = (FONT_FAMILY, 18, "bold")
-FONT_HEADER = (FONT_FAMILY, 14, "bold")
-FONT_SUBHEADER = (FONT_FAMILY, 11, "bold")
+FONT_TITLE = (FONT_FAMILY, 16, "bold")
+FONT_HEADER = (FONT_FAMILY, 13, "bold")
+FONT_SUBHEADER = (FONT_FAMILY, 10, "bold")
 FONT_BODY = (FONT_FAMILY, 10)
 FONT_BODY_BOLD = (FONT_FAMILY, 10, "bold")
 FONT_SMALL = (FONT_FAMILY, 9)
 
 # School Branding
 SCHOOL_NAME = "GOOD SHEPHERD'S CENTRAL SCHOOL"
+
+def setup_adaptive_window(window, base_width, base_height, min_width=None, min_height=None, allow_resize=True, auto_maximize_compact=False):
+    """
+    Dynamically configures window geometry, aspect ratio, min-size, and centering
+    to fit any display resolution (e.g. 1366x768, 1280x720, 1920x1080) and scaling.
+    Prevents windows or UI buttons from overflowing the screen or hiding behind taskbars.
+    """
+    window.update_idletasks()
+    
+    screen_w = window.winfo_screenwidth()
+    screen_h = window.winfo_screenheight()
+
+    # Reserve safe margin for OS taskbar (bottom/top) and window title bar:
+    # On Windows/Linux, taskbar is typically 40-60px.
+    # On macOS, menu bar + dock is typically 60-80px.
+    usable_h = max(380, screen_h - 75)
+    usable_w = max(480, screen_w - 30)
+
+    # Determine optimal responsive dimensions
+    target_w = min(base_width, usable_w)
+    target_h = min(base_height, usable_h)
+
+    # Calculate default min dimensions if not specified
+    if min_width is None:
+        min_w = min(target_w, 750)
+    else:
+        min_w = min(min_width, target_w)
+
+    if min_height is None:
+        min_h = min(target_h, 450)
+    else:
+        min_h = min(min_height, target_h)
+
+    # Set minsize so window cannot be shrunk to unusable state
+    window.minsize(min_w, min_h)
+    window.resizable(allow_resize, allow_resize)
+
+    # Center window on screen
+    x = max(0, (screen_w - target_w) // 2)
+    y = max(0, (screen_h - target_h) // 2)
+    window.geometry(f"{target_w}x{target_h}+{x}+{y}")
+
+    # For compact screens (e.g. 1366x768 or 1280x720 in school computer labs),
+    # auto-maximize dashboard windows so they utilize the full monitor cleanly
+    if auto_maximize_compact and (screen_w <= 1366 or screen_h <= 768):
+        try:
+            if platform.system() == "Windows":
+                window.state("zoomed")
+            elif platform.system() == "Linux":
+                window.attributes("-zoomed", True)
+        except Exception:
+            pass
+
+class ScrollableFrame(tk.Frame):
+    """
+    A pure-Tkinter scrollable frame that automatically adds a vertical scrollbar
+    and binds mousewheel scrolling. Compatible with all platforms.
+    """
+    def __init__(self, container, bg=None, *args, **kwargs):
+        super().__init__(container, bg=bg, *args, **kwargs)
+        self.canvas = tk.Canvas(self, bg=bg, bd=0, highlightthickness=0)
+        self.scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.scrollable_content = tk.Frame(self.canvas, bg=bg)
+
+        self.scrollable_content.bind(
+            "<Configure>",
+            lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+        )
+
+        self._canvas_window = self.canvas.create_window((0, 0), window=self.scrollable_content, anchor="nw")
+
+        def _on_canvas_configure(event):
+            self.canvas.itemconfig(self._canvas_window, width=event.width)
+
+        self.canvas.bind("<Configure>", _on_canvas_configure)
+        self.canvas.configure(yscrollcommand=self.scrollbar.set)
+
+        self.canvas.pack(side="left", fill="both", expand=True)
+        self.scrollbar.pack(side="right", fill="y")
+
+        self._bind_mousewheel(self)
+        self._bind_mousewheel(self.canvas)
+        self._bind_mousewheel(self.scrollable_content)
+
+    def _bind_mousewheel(self, widget):
+        widget.bind("<MouseWheel>", self._on_mousewheel, add="+")
+        widget.bind("<Button-4>", self._on_mousewheel_linux, add="+")
+        widget.bind("<Button-5>", self._on_mousewheel_linux, add="+")
+
+    def _on_mousewheel(self, event):
+        if event.delta:
+            delta = int(-1 * (event.delta / 120)) if abs(event.delta) >= 120 else int(-1 * event.delta)
+            self.canvas.yview_scroll(delta, "units")
+
+    def _on_mousewheel_linux(self, event):
+        if event.num == 4:
+            self.canvas.yview_scroll(-1, "units")
+        elif event.num == 5:
+            self.canvas.yview_scroll(1, "units")
 
 # Cross-platform Button (Ensures full bg/fg color rendering on macOS & Windows)
 if IS_MAC:

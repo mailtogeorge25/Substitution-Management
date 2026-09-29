@@ -9,53 +9,53 @@ class LoginScreen(tk.Tk):
         super().__init__()
         setup_ttk_styles(self)
         self.title(f"{SCHOOL_NAME} - Login")
-        self.geometry("520x620")
-        self.resizable(False, False)
         self.configure(bg=config.COLOR_BG_LIGHT)
-
         self.on_login_success = on_login_success_callback
 
-        # Center Window
-        self.center_window()
+        # Responsive adaptive sizing: fits 1366x768, 1280x720, 1920x1080, and scaled displays
+        config.setup_adaptive_window(
+            self,
+            base_width=460,
+            base_height=520,
+            min_width=380,
+            min_height=420,
+            allow_resize=True,
+            auto_maximize_compact=False
+        )
 
         # Build UI Components
         self.create_widgets()
 
     def center_window(self):
-        self.update_idletasks()
-        width = self.winfo_width()
-        height = self.winfo_height()
-        x = (self.winfo_screenwidth() // 2) - (width // 2)
-        y = (self.winfo_screenheight() // 2) - (height // 2)
-        self.geometry(f"{width}x{height}+{x}+{y}")
+        config.setup_adaptive_window(self, 460, 520, min_width=380, min_height=420, allow_resize=True)
 
     def create_widgets(self):
         # Header Banner Frame
-        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=140)
+        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=95)
         header_frame.pack(fill=tk.X)
         header_frame.pack_propagate(False)
 
         lbl_school = tk.Label(
             header_frame, 
             text=SCHOOL_NAME,
-            font=(FONT_FAMILY, 12, "bold"),
+            font=(FONT_FAMILY, 11, "bold"),
             fg=config.COLOR_SIDEBAR_TEXT,
             bg=config.COLOR_PRIMARY
         )
-        lbl_school.pack(pady=(25, 5))
+        lbl_school.pack(pady=(14, 2))
 
         lbl_title = tk.Label(
             header_frame,
             text="Staff Management & Substitution System",
-            font=(FONT_FAMILY, 15, "bold"),
+            font=(FONT_FAMILY, 13, "bold"),
             fg=config.COLOR_SECONDARY,
             bg=config.COLOR_PRIMARY
         )
-        lbl_title.pack()
+        lbl_title.pack(pady=(0, 10))
 
         # Main Card Frame
         card_frame = tk.Frame(self, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
-        card_frame.pack(padx=40, pady=30, fill=tk.BOTH, expand=True)
+        card_frame.pack(padx=25, pady=12, fill=tk.BOTH, expand=True)
 
         lbl_login_head = tk.Label(
             card_frame,
@@ -64,30 +64,30 @@ class LoginScreen(tk.Tk):
             fg=config.COLOR_TEXT_MAIN,
             bg=config.COLOR_CARD_BG
         )
-        lbl_login_head.pack(pady=(25, 20))
+        lbl_login_head.pack(pady=(12, 10))
 
         # Username Field with visible placeholder
         lbl_user = tk.Label(card_frame, text="Username / Teacher ID:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_user.pack(anchor=tk.W, padx=35, pady=(5, 2))
+        lbl_user.pack(anchor=tk.W, padx=25, pady=(4, 1))
 
         self.ent_user = PlaceholderEntry(card_frame, placeholder="e.g. admin or T001", font=config.FONT_BODY)
-        self.ent_user.pack(fill=tk.X, padx=35, ipady=6, pady=(0, 15))
+        self.ent_user.pack(fill=tk.X, padx=25, ipady=4, pady=(0, 8))
         self.ent_user.focus()
 
         # Password Field with visible placeholder
         lbl_pass = tk.Label(card_frame, text="Password:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_pass.pack(anchor=tk.W, padx=35, pady=(5, 2))
+        lbl_pass.pack(anchor=tk.W, padx=25, pady=(4, 1))
 
         self.ent_pass = PlaceholderEntry(card_frame, placeholder="Enter password", is_password=True, font=config.FONT_BODY)
-        self.ent_pass.pack(fill=tk.X, padx=35, ipady=6, pady=(0, 20))
+        self.ent_pass.pack(fill=tk.X, padx=25, ipady=4, pady=(0, 10))
 
         # Role Selection
         lbl_role = tk.Label(card_frame, text="Select Role:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_role.pack(anchor=tk.W, padx=35, pady=(5, 2))
+        lbl_role.pack(anchor=tk.W, padx=25, pady=(4, 1))
 
         self.cmb_role = ttk.Combobox(card_frame, values=["ADMIN", "TEACHER", "HOD / PRINCIPAL"], state="readonly", font=config.FONT_BODY)
         self.cmb_role.set("ADMIN")
-        self.cmb_role.pack(fill=tk.X, padx=35, ipady=4, pady=(0, 25))
+        self.cmb_role.pack(fill=tk.X, padx=25, ipady=3, pady=(0, 14))
 
         # Bind Enter Key
         self.ent_pass.bind("<Return>", lambda event: self.handle_login())
@@ -105,7 +105,7 @@ class LoginScreen(tk.Tk):
             cursor="hand2",
             command=self.handle_login
         )
-        btn_login.pack(fill=tk.X, padx=35, ipady=8, pady=(0, 15))
+        btn_login.pack(fill=tk.X, padx=25, ipady=6, pady=(0, 10))
 
         # DB Settings Button
         btn_db_settings = Button(
@@ -118,7 +118,7 @@ class LoginScreen(tk.Tk):
             cursor="hand2",
             command=self.open_db_settings_dialog
         )
-        btn_db_settings.pack(pady=(0, 15))
+        btn_db_settings.pack(pady=(0, 8))
 
     def handle_login(self):
         username = self.ent_user.get().strip()
@@ -174,10 +174,11 @@ class LoginScreen(tk.Tk):
         """Open DB configuration popup."""
         dlg = tk.Toplevel(self)
         dlg.title("MySQL Connection Settings")
-        dlg.geometry("400x420")
-        dlg.resizable(False, False)
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
         dlg.transient(self)
         dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=420, base_height=420, min_width=360, min_height=360, allow_resize=True)
 
         cfg = config.get_db_config()
 

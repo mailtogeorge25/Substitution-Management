@@ -17,11 +17,18 @@ class HODDashboard(tk.Tk):
         self.on_logout = on_logout
 
         self.title("Head of Department / Principal Dashboard - Read Only View")
-        self.geometry("1100x700")
-        self.minsize(980, 620)
         self.configure(bg=config.COLOR_BG_LIGHT)
 
-        self.center_window()
+        # Responsive adaptive sizing: fits 1366x768, 1280x720, 1920x1080 and DPI scaled school systems
+        config.setup_adaptive_window(
+            self,
+            base_width=1100,
+            base_height=680,
+            min_width=820,
+            min_height=500,
+            allow_resize=True,
+            auto_maximize_compact=True
+        )
 
         self.create_header()
         self.create_main_container()
@@ -29,15 +36,10 @@ class HODDashboard(tk.Tk):
         self.show_overview_tab()
 
     def center_window(self):
-        self.update_idletasks()
-        width = self.winfo_width()
-        height = self.winfo_height()
-        x = (self.winfo_screenwidth() // 2) - (width // 2)
-        y = (self.winfo_screenheight() // 2) - (height // 2)
-        self.geometry(f"{width}x{height}+{x}+{y}")
+        config.setup_adaptive_window(self, 1100, 680, min_width=820, min_height=500, allow_resize=True)
 
     def create_header(self):
-        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=65)
+        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=54)
         header_frame.pack(fill=tk.X, side=tk.TOP)
         header_frame.pack_propagate(False)
 
@@ -48,7 +50,7 @@ class HODDashboard(tk.Tk):
             fg="white",
             bg=config.COLOR_PRIMARY
         )
-        lbl_title.pack(side=tk.LEFT, padx=20, pady=15)
+        lbl_title.pack(side=tk.LEFT, padx=15, pady=10)
 
         btn_logout = Button(
             header_frame,
@@ -59,10 +61,10 @@ class HODDashboard(tk.Tk):
             bd=0,
             cursor="hand2",
             padx=12,
-            pady=4,
+            pady=3,
             command=self.logout
         )
-        btn_logout.pack(side=tk.RIGHT, padx=20, pady=15)
+        btn_logout.pack(side=tk.RIGHT, padx=15, pady=10)
 
         lbl_user = tk.Label(
             header_frame,
@@ -71,10 +73,10 @@ class HODDashboard(tk.Tk):
             fg=config.COLOR_SIDEBAR_TEXT,
             bg=config.COLOR_PRIMARY
         )
-        lbl_user.pack(side=tk.RIGHT, padx=15, pady=20)
+        lbl_user.pack(side=tk.RIGHT, padx=12, pady=14)
 
     def create_main_container(self):
-        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=220)
+        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=205)
         self.sidebar_frame.pack(fill=tk.Y, side=tk.LEFT)
         self.sidebar_frame.pack_propagate(False)
 
@@ -87,7 +89,7 @@ class HODDashboard(tk.Tk):
 
         self.nav_buttons = {}
         lbl_nav_title = tk.Label(self.sidebar_frame, text="HOD NAVIGATION", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_SIDEBAR)
-        lbl_nav_title.pack(anchor=tk.W, padx=20, pady=(20, 10))
+        lbl_nav_title.pack(anchor=tk.W, padx=15, pady=(15, 8))
 
         for text, key, cmd in nav_items:
             btn = Button(
@@ -101,14 +103,14 @@ class HODDashboard(tk.Tk):
                 bd=0,
                 anchor="w",
                 cursor="hand2",
-                pady=10,
+                pady=8,
                 command=cmd
             )
-            btn.pack(fill=tk.X, padx=10, pady=3)
+            btn.pack(fill=tk.X, padx=8, pady=2)
             self.nav_buttons[key] = btn
 
         self.content_frame = tk.Frame(self, bg=config.COLOR_BG_LIGHT)
-        self.content_frame.pack(fill=tk.BOTH, expand=True, side=tk.RIGHT, padx=20, pady=20)
+        self.content_frame.pack(fill=tk.BOTH, expand=True, side=tk.RIGHT, padx=12, pady=12)
 
     def clear_content(self):
         for widget in self.content_frame.winfo_children():
@@ -200,9 +202,11 @@ class HODDashboard(tk.Tk):
         tree.column("subject", width=200)
         tree.column("status", width=120)
 
-        scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=tree.yview)
-        tree.configure(yscroll=scrollbar.set)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_y = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=tree.yview)
+        scrollbar_x = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=tree.xview)
+        tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         tree.pack(fill=tk.BOTH, expand=True)
 
         rows = database.fetch_all("SELECT * FROM teachers ORDER BY teacher_id ASC")
@@ -238,9 +242,11 @@ class HODDashboard(tk.Tk):
         tree.column("subject", width=150)
         tree.column("room", width=100)
 
-        scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=tree.yview)
-        tree.configure(yscroll=scrollbar.set)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_y = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=tree.yview)
+        scrollbar_x = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=tree.xview)
+        tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         tree.pack(fill=tk.BOTH, expand=True)
 
         rows = timetable.get_all_timetables()
@@ -272,9 +278,11 @@ class HODDashboard(tk.Tk):
 
         self.txt_hod_report = tk.Text(text_frame, font=("Courier New", 10), bg="#0F172A", fg="#F8FAFC", wrap=tk.NONE)
         scrollbar_y = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=self.txt_hod_report.yview)
-        self.txt_hod_report.configure(yscrollcommand=scrollbar_y.set)
+        scrollbar_x = ttk.Scrollbar(text_frame, orient=tk.HORIZONTAL, command=self.txt_hod_report.xview)
+        self.txt_hod_report.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
 
         scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.txt_hod_report.pack(fill=tk.BOTH, expand=True)
 
         self.load_hod_report()

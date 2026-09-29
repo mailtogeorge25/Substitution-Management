@@ -22,28 +22,31 @@ class TeacherDashboard(tk.Tk):
             self.teacher_data = {"teacher_id": self.teacher_id, "name": "Teacher", "subject": "General", "department": "General"}
 
         self.title(f"Teacher Dashboard - {self.teacher_data['name']}")
-        self.geometry("960x720")
-        self.resizable(False, False)
-        self.configure(bg="#0F172A") # Dark theme mimicking smartphone app UI frame
+        self.configure(bg="#0F172A") # Dark theme frame
 
-        self.center_window()
+        # Responsive adaptive sizing: fits 1366x768, 1280x720, 1920x1080 and DPI scaled school systems
+        config.setup_adaptive_window(
+            self,
+            base_width=980,
+            base_height=700,
+            min_width=780,
+            min_height=500,
+            allow_resize=True,
+            auto_maximize_compact=True
+        )
+
         self.create_mobile_shell()
 
     def center_window(self):
-        self.update_idletasks()
-        width = self.winfo_width()
-        height = self.winfo_height()
-        x = (self.winfo_screenwidth() // 2) - (width // 2)
-        y = (self.winfo_screenheight() // 2) - (height // 2)
-        self.geometry(f"{width}x{height}+{x}+{y}")
+        config.setup_adaptive_window(self, 980, 700, min_width=780, min_height=500, allow_resize=True)
 
     def create_mobile_shell(self):
         # Emulated Mobile/Tablet Outer Shell Card
         shell = tk.Frame(self, bg=config.COLOR_BG_LIGHT, bd=2, relief=tk.RAISED)
-        shell.pack(padx=20, pady=20, fill=tk.BOTH, expand=True)
+        shell.pack(padx=12, pady=12, fill=tk.BOTH, expand=True)
 
         # Header Bar
-        header = tk.Frame(shell, bg=config.COLOR_PRIMARY, height=90)
+        header = tk.Frame(shell, bg=config.COLOR_PRIMARY, height=72)
         header.pack(fill=tk.X)
         header.pack_propagate(False)
 
@@ -54,16 +57,16 @@ class TeacherDashboard(tk.Tk):
             fg=config.COLOR_SECONDARY,
             bg=config.COLOR_PRIMARY
         )
-        lbl_school.pack(pady=(12, 2))
+        lbl_school.pack(pady=(8, 1))
 
         lbl_welcome = tk.Label(
             header,
             text=f"Welcome, {self.teacher_data['name']} ({self.teacher_id})",
-            font=(config.FONT_FAMILY, 13, "bold"),
+            font=(config.FONT_FAMILY, 12, "bold"),
             fg="white",
             bg=config.COLOR_PRIMARY
         )
-        lbl_welcome.pack()
+        lbl_welcome.pack(pady=(0, 4))
 
         btn_logout = Button(
             header,
@@ -73,27 +76,29 @@ class TeacherDashboard(tk.Tk):
             fg="white",
             bd=0,
             cursor="hand2",
+            padx=10,
+            pady=3,
             command=self.logout
         )
-        btn_logout.place(relx=0.92, rely=0.3, anchor="center")
+        btn_logout.place(relx=0.92, rely=0.5, anchor="center")
 
         # Date Control Bar
-        ctrl_bar = tk.Frame(shell, bg=config.COLOR_CARD_BG, height=50, bd=1, relief=tk.RIDGE)
-        ctrl_bar.pack(fill=tk.X, padx=15, pady=(10, 5))
+        ctrl_bar = tk.Frame(shell, bg=config.COLOR_CARD_BG, height=44, bd=1, relief=tk.RIDGE)
+        ctrl_bar.pack(fill=tk.X, padx=12, pady=(6, 4))
 
         lbl_date_tag = tk.Label(ctrl_bar, text="Selected Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_date_tag.pack(side=tk.LEFT, padx=(15, 5), pady=10)
+        lbl_date_tag.pack(side=tk.LEFT, padx=(12, 5), pady=8)
 
         self.ent_view_date = DatePickerEntry(ctrl_bar, font=config.FONT_BODY, width=12, on_date_change=lambda d: self.load_schedule())
         self.ent_view_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
-        self.ent_view_date.pack(side=tk.LEFT, padx=5, pady=10)
+        self.ent_view_date.pack(side=tk.LEFT, padx=5, pady=8)
 
         btn_refresh = Button(ctrl_bar, text="🔄 Load Schedule", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_schedule)
-        btn_refresh.pack(side=tk.LEFT, padx=10, pady=10)
+        btn_refresh.pack(side=tk.LEFT, padx=10, pady=8)
 
         # Priority Class Selection Card (Teacher chooses ONE class they teach as priority)
         pri_card = tk.Frame(shell, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
-        pri_card.pack(fill=tk.X, padx=15, pady=(5, 10))
+        pri_card.pack(fill=tk.X, padx=12, pady=(2, 6))
 
         lbl_pri_title = tk.Label(
             pri_card,
@@ -102,14 +107,14 @@ class TeacherDashboard(tk.Tk):
             fg=config.COLOR_PRIMARY,
             bg=config.COLOR_CARD_BG
         )
-        lbl_pri_title.pack(side=tk.LEFT, padx=(15, 8), pady=10)
+        lbl_pri_title.pack(side=tk.LEFT, padx=(12, 6), pady=8)
 
         # Populate classes taught by this teacher
         self.taught_classes = substitution.get_classes_taught_by_teacher(self.teacher_id)
         pri_values = ["-- No Priority Class --"] + [f"Class {c['class_name']}-{c['division']}" for c in self.taught_classes]
 
         self.cmb_priority_class = ttk.Combobox(pri_card, values=pri_values, font=config.FONT_BODY, state="readonly", width=22)
-        self.cmb_priority_class.pack(side=tk.LEFT, padx=5, pady=10)
+        self.cmb_priority_class.pack(side=tk.LEFT, padx=5, pady=8)
 
         btn_save_pri = Button(
             pri_card,
@@ -120,7 +125,7 @@ class TeacherDashboard(tk.Tk):
             bd=0,
             command=self.save_priority_class
         )
-        btn_save_pri.pack(side=tk.LEFT, padx=8, pady=10)
+        btn_save_pri.pack(side=tk.LEFT, padx=6, pady=8)
 
         btn_clear_pri = Button(
             pri_card,
@@ -131,7 +136,7 @@ class TeacherDashboard(tk.Tk):
             bd=0,
             command=self.clear_priority_class
         )
-        btn_clear_pri.pack(side=tk.LEFT, padx=3, pady=10)
+        btn_clear_pri.pack(side=tk.LEFT, padx=3, pady=8)
 
         self.lbl_pri_status = tk.Label(
             pri_card,
@@ -140,18 +145,24 @@ class TeacherDashboard(tk.Tk):
             fg=config.COLOR_TEXT_MUTED,
             bg=config.COLOR_CARD_BG
         )
-        self.lbl_pri_status.pack(side=tk.LEFT, padx=10, pady=10)
+        self.lbl_pri_status.pack(side=tk.LEFT, padx=8, pady=8)
 
-        # Main Scrollable Body
+        # Main Body with proportional expansion for both tables
         body_frame = tk.Frame(shell, bg=config.COLOR_BG_LIGHT)
-        body_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 15))
+        body_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 10))
 
         # Section 1: Today's Regular Timetable
-        lbl_sec1 = tk.Label(body_frame, text="📅 MY SCHEDULE & PRIORITY CLASS STATUS", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_BG_LIGHT)
-        lbl_sec1.pack(anchor=tk.W, pady=(5, 5))
+        sec1_frame = tk.Frame(body_frame, bg=config.COLOR_BG_LIGHT)
+        sec1_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 6))
+
+        lbl_sec1 = tk.Label(sec1_frame, text="📅 MY SCHEDULE & PRIORITY CLASS STATUS", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_BG_LIGHT)
+        lbl_sec1.pack(anchor=tk.W, pady=(2, 4))
+
+        tree1_container = tk.Frame(sec1_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
+        tree1_container.pack(fill=tk.BOTH, expand=True)
 
         cols_tt = ("period", "class", "subject", "room", "status", "priority")
-        self.tt_tree = ttk.Treeview(body_frame, columns=cols_tt, show="headings", height=8, selectmode="browse")
+        self.tt_tree = ttk.Treeview(tree1_container, columns=cols_tt, show="headings", height=5, selectmode="browse")
 
         self.tt_tree.heading("period", text="Period")
         self.tt_tree.heading("class", text="Class-Div")
@@ -170,14 +181,25 @@ class TeacherDashboard(tk.Tk):
         self.tt_tree.tag_configure("priority_tag", foreground="#B45309")
         self.tt_tree.tag_configure("normal_tag", foreground=config.COLOR_TEXT_MAIN)
 
-        self.tt_tree.pack(fill=tk.X, pady=(0, 15))
+        scrollbar_y1 = ttk.Scrollbar(tree1_container, orient=tk.VERTICAL, command=self.tt_tree.yview)
+        scrollbar_x1 = ttk.Scrollbar(tree1_container, orient=tk.HORIZONTAL, command=self.tt_tree.xview)
+        self.tt_tree.configure(yscrollcommand=scrollbar_y1.set, xscrollcommand=scrollbar_x1.set)
+        scrollbar_y1.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x1.pack(side=tk.BOTTOM, fill=tk.X)
+        self.tt_tree.pack(fill=tk.BOTH, expand=True)
 
         # Section 2: Substitution Duties Assigned
-        lbl_sec2 = tk.Label(body_frame, text="⚡ SUBSTITUTION DUTIES ASSIGNED TO ME", font=config.FONT_HEADER, fg=config.COLOR_ACCENT, bg=config.COLOR_BG_LIGHT)
-        lbl_sec2.pack(anchor=tk.W, pady=(5, 5))
+        sec2_frame = tk.Frame(body_frame, bg=config.COLOR_BG_LIGHT)
+        sec2_frame.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+
+        lbl_sec2 = tk.Label(sec2_frame, text="⚡ SUBSTITUTION DUTIES ASSIGNED TO ME", font=config.FONT_HEADER, fg=config.COLOR_ACCENT, bg=config.COLOR_BG_LIGHT)
+        lbl_sec2.pack(anchor=tk.W, pady=(2, 4))
+
+        tree2_container = tk.Frame(sec2_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
+        tree2_container.pack(fill=tk.BOTH, expand=True)
 
         cols_sub = ("period", "class", "subject", "absent_teacher", "reason")
-        self.sub_tree = ttk.Treeview(body_frame, columns=cols_sub, show="headings", height=5)
+        self.sub_tree = ttk.Treeview(tree2_container, columns=cols_sub, show="headings", height=4)
 
         self.sub_tree.heading("period", text="Period")
         self.sub_tree.heading("class", text="Class")
@@ -191,7 +213,12 @@ class TeacherDashboard(tk.Tk):
         self.sub_tree.column("absent_teacher", width=160)
         self.sub_tree.column("reason", width=240)
 
-        self.sub_tree.pack(fill=tk.X)
+        scrollbar_y2 = ttk.Scrollbar(tree2_container, orient=tk.VERTICAL, command=self.sub_tree.yview)
+        scrollbar_x2 = ttk.Scrollbar(tree2_container, orient=tk.HORIZONTAL, command=self.sub_tree.xview)
+        self.sub_tree.configure(yscrollcommand=scrollbar_y2.set, xscrollcommand=scrollbar_x2.set)
+        scrollbar_y2.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x2.pack(side=tk.BOTTOM, fill=tk.X)
+        self.sub_tree.pack(fill=tk.BOTH, expand=True)
 
         self.load_teacher_priority_selection()
         self.load_schedule()

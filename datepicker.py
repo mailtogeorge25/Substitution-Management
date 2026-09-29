@@ -58,6 +58,18 @@ class CalendarPopup(tk.Toplevel):
         try:
             x = self.parent_widget.winfo_rootx()
             y = self.parent_widget.winfo_rooty() + self.parent_widget.winfo_height() + 2
+
+            # Clamp within screen bounds so popup never falls off-screen or below taskbar
+            sw = self.winfo_screenwidth()
+            sh = self.winfo_screenheight()
+            w = self.winfo_reqwidth() or 220
+            h = self.winfo_reqheight() or 240
+
+            if x + w > sw:
+                x = max(10, sw - w - 10)
+            if y + h > sh:
+                # Open above the widget if it would clip below the screen
+                y = max(10, self.parent_widget.winfo_rooty() - h - 2)
         except Exception:
             x, y = 200, 200
         self.geometry(f"+{x}+{y}")

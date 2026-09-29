@@ -17,12 +17,18 @@ class AdminDashboard(tk.Tk):
         self.on_logout = on_logout
 
         self.title("School Staff Management & Substitution System - Administrator Portal")
-        self.geometry("1180x740")
-        self.minsize(1050, 680)
         self.configure(bg=config.COLOR_BG_LIGHT)
 
-        # Center Window
-        self.center_window()
+        # Responsive adaptive sizing: fits 1366x768, 1280x720, 1920x1080 and DPI scaled school systems
+        config.setup_adaptive_window(
+            self,
+            base_width=1180,
+            base_height=720,
+            min_width=850,
+            min_height=520,
+            allow_resize=True,
+            auto_maximize_compact=True
+        )
 
         # State Variables
         self.current_tab = "TEACHERS"
@@ -38,15 +44,10 @@ class AdminDashboard(tk.Tk):
         self.show_teachers_tab()
 
     def center_window(self):
-        self.update_idletasks()
-        width = self.winfo_width()
-        height = self.winfo_height()
-        x = (self.winfo_screenwidth() // 2) - (width // 2)
-        y = (self.winfo_screenheight() // 2) - (height // 2)
-        self.geometry(f"{width}x{height}+{x}+{y}")
+        config.setup_adaptive_window(self, 1180, 720, min_width=850, min_height=520, allow_resize=True)
 
     def create_header(self):
-        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=65)
+        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=54)
         header_frame.pack(fill=tk.X, side=tk.TOP)
         header_frame.pack_propagate(False)
 
@@ -57,7 +58,7 @@ class AdminDashboard(tk.Tk):
             fg="white",
             bg=config.COLOR_PRIMARY
         )
-        lbl_title.pack(side=tk.LEFT, padx=20, pady=15)
+        lbl_title.pack(side=tk.LEFT, padx=15, pady=10)
 
         btn_logout = Button(
             header_frame,
@@ -68,10 +69,10 @@ class AdminDashboard(tk.Tk):
             bd=0,
             cursor="hand2",
             padx=12,
-            pady=4,
+            pady=3,
             command=self.logout
         )
-        btn_logout.pack(side=tk.RIGHT, padx=20, pady=15)
+        btn_logout.pack(side=tk.RIGHT, padx=15, pady=10)
 
         lbl_user = tk.Label(
             header_frame,
@@ -80,11 +81,11 @@ class AdminDashboard(tk.Tk):
             fg=config.COLOR_SIDEBAR_TEXT,
             bg=config.COLOR_PRIMARY
         )
-        lbl_user.pack(side=tk.RIGHT, padx=15, pady=20)
+        lbl_user.pack(side=tk.RIGHT, padx=12, pady=14)
 
     def create_main_container(self):
         # Sidebar
-        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=220)
+        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=205)
         self.sidebar_frame.pack(fill=tk.Y, side=tk.LEFT)
         self.sidebar_frame.pack_propagate(False)
 
@@ -100,7 +101,7 @@ class AdminDashboard(tk.Tk):
 
         self.nav_buttons = {}
         lbl_nav_title = tk.Label(self.sidebar_frame, text="MAIN NAVIGATION", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_SIDEBAR)
-        lbl_nav_title.pack(anchor=tk.W, padx=20, pady=(20, 10))
+        lbl_nav_title.pack(anchor=tk.W, padx=15, pady=(15, 8))
 
         for text, key, cmd in nav_items:
             btn = Button(
@@ -114,15 +115,15 @@ class AdminDashboard(tk.Tk):
                 bd=0,
                 anchor="w",
                 cursor="hand2",
-                pady=10,
+                pady=8,
                 command=cmd
             )
-            btn.pack(fill=tk.X, padx=10, pady=3)
+            btn.pack(fill=tk.X, padx=8, pady=2)
             self.nav_buttons[key] = btn
 
         # Content Frame
         self.content_frame = tk.Frame(self, bg=config.COLOR_BG_LIGHT)
-        self.content_frame.pack(fill=tk.BOTH, expand=True, side=tk.RIGHT, padx=20, pady=20)
+        self.content_frame.pack(fill=tk.BOTH, expand=True, side=tk.RIGHT, padx=12, pady=12)
 
     def clear_content(self):
         for widget in self.content_frame.winfo_children():
@@ -222,9 +223,11 @@ class AdminDashboard(tk.Tk):
         self.teachers_tree.column("username", width=120)
         self.teachers_tree.column("status", width=80)
 
-        scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.teachers_tree.yview)
-        self.teachers_tree.configure(yscroll=scrollbar.set)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_y = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.teachers_tree.yview)
+        scrollbar_x = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=self.teachers_tree.xview)
+        self.teachers_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.teachers_tree.pack(fill=tk.BOTH, expand=True)
 
         self.teachers_tree.bind("<<TreeviewSelect>>", self.on_teacher_select)
@@ -447,9 +450,11 @@ class AdminDashboard(tk.Tk):
         self.tt_tree.column("subject", width=130)
         self.tt_tree.column("room", width=90)
 
-        scrollbar = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.tt_tree.yview)
-        self.tt_tree.configure(yscroll=scrollbar.set)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_y = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.tt_tree.yview)
+        scrollbar_x = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.tt_tree.xview)
+        self.tt_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.tt_tree.pack(fill=tk.BOTH, expand=True)
 
         action_bar_tt = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
@@ -675,9 +680,11 @@ class AdminDashboard(tk.Tk):
         self.leave_tree.column("reason", width=150)
         self.leave_tree.column("status", width=90)
 
-        scrollbar = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.leave_tree.yview)
-        self.leave_tree.configure(yscroll=scrollbar.set)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_y = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.leave_tree.yview)
+        scrollbar_x = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.leave_tree.xview)
+        self.leave_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.leave_tree.pack(fill=tk.BOTH, expand=True)
 
         # Leave Action Bar (Undo / Cancel Leave)
@@ -865,6 +872,12 @@ class AdminDashboard(tk.Tk):
         self.slots_tree.tag_configure("pending", foreground="#D97706")
 
         self.slots_tree.pack(fill=tk.BOTH, expand=True)
+        scrollbar_sy = ttk.Scrollbar(left_frame, orient=tk.VERTICAL, command=self.slots_tree.yview)
+        scrollbar_sx = ttk.Scrollbar(left_frame, orient=tk.HORIZONTAL, command=self.slots_tree.xview)
+        self.slots_tree.configure(yscrollcommand=scrollbar_sy.set, xscrollcommand=scrollbar_sx.set)
+        scrollbar_sy.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_sx.pack(side=tk.BOTTOM, fill=tk.X)
+        self.slots_tree.pack(fill=tk.BOTH, expand=True)
         self.slots_tree.bind("<<TreeviewSelect>>", self.on_affected_period_select)
 
         right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=12, pady=10)
@@ -893,8 +906,10 @@ class AdminDashboard(tk.Tk):
         self.cand_tree.column("priority", width=80)
 
         scrollbar_c = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.cand_tree.yview)
-        self.cand_tree.configure(yscroll=scrollbar_c.set)
+        scrollbar_cx = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.cand_tree.xview)
+        self.cand_tree.configure(yscrollcommand=scrollbar_c.set, xscrollcommand=scrollbar_cx.set)
         scrollbar_c.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_cx.pack(side=tk.BOTTOM, fill=tk.X)
         self.cand_tree.pack(fill=tk.BOTH, expand=True)
 
         act_frame = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
@@ -1318,9 +1333,11 @@ class AdminDashboard(tk.Tk):
         self.search_tree.heading("col4", text="Field 4")
         self.search_tree.heading("col5", text="Field 5")
 
-        scrollbar = ttk.Scrollbar(res_frame, orient=tk.VERTICAL, command=self.search_tree.yview)
-        self.search_tree.configure(yscroll=scrollbar.set)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_y = ttk.Scrollbar(res_frame, orient=tk.VERTICAL, command=self.search_tree.yview)
+        scrollbar_x = ttk.Scrollbar(res_frame, orient=tk.HORIZONTAL, command=self.search_tree.xview)
+        self.search_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.search_tree.pack(fill=tk.BOTH, expand=True)
 
     def perform_master_search(self):
