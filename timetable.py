@@ -246,10 +246,90 @@ def parse_class_division(text):
 
     return None, None
 
+def parse_class_and_room(raw_text, default_room="Room 101"):
+    """
+    Parses class, division, and optional room from a string.
+    Examples:
+      'IIC / Lab 1'    -> ('2', 'C', 'Lab 1')
+      'IVA @ Room 104' -> ('4', 'A', 'Room 104')
+      'IA (101)'       -> ('1', 'A', '101')
+      'IVB:4b'         -> ('4', 'B', '4b')
+      'IIC 2c'         -> ('2', 'C', '2c')
+      'IIC\n2c'        -> ('2', 'C', '2c')
+      '2C'             -> ('2', 'C', default_room)
+    """
+    raw_text = str(raw_text).strip()
+    if not raw_text or raw_text in ("-", "FREE", "NIL", "NONE", "BREAK", "LUNCH"):
+        return None, None, None
+
+    room = default_room
+    if "\n" in raw_text:
+        parts = raw_text.split("\n", 1)
+        raw_text, room_part = parts[0].strip(), parts[1].strip()
+        room = room_part or default_room
+    elif "/" in raw_text:
+        parts = raw_text.split("/", 1)
+        raw_text, room_part = parts[0].strip(), parts[1].strip()
+        room = room_part or default_room
+    elif "@" in raw_text:
+        parts = raw_text.split("@", 1)
+        raw_text, room_part = parts[0].strip(), parts[1].strip()
+        room = room_part or default_room
+    elif ":" in raw_text and not raw_text.startswith("P"):
+        parts = raw_text.split(":", 1)
+        raw_text, room_part = parts[0].strip(), parts[1].strip()
+        room = room_part or default_room
+    elif "(" in raw_text and ")" in raw_text:
+        m = re.match(r"^(.*?)\((.*?)\)$", raw_text)
+        if m:
+            raw_text = m.group(1).strip()
+            room = m.group(2).strip() or default_room
+    elif "[" in raw_text and "]" in raw_text:
+        m = re.match(r"^(.*?)\[(.*?)\]$", raw_text)
+        if m:
+            raw_text = m.group(1).strip()
+            room = m.group(2).strip() or default_room
+    else:
+        # Check space separating class+div from room (e.g. 'IIC 2c' or 'IVA Lab 1')
+        parts = raw_text.split(None, 1)
+        if len(parts) == 2:
+            m_attached = re.match(r"^(?:[0-9]{1,2}[-_]?[A-Za-z]|(?:X{0,2}(?:IX|IV|V?I{1,3}))[-_]?[A-Ea-e])$", parts[0], re.IGNORECASE)
+            if m_attached:
+                raw_text = parts[0].strip()
+                room = parts[1].strip() or default_room
+
+    cname, div = parse_class_division(raw_text)
+    if not cname:
+        return None, None, None
+    return cname, div, room
+
+def get_class_default_rooms():
+    """
+    Returns a dictionary mapping 'class-div' -> most common room_no from the database.
+    e.g. {'1-A': '1a', '1-B': '1b', '2-C': '2c', '10-A': '10a'}
+    """
+    try:
+        sql = """
+            SELECT class_name, division, room_no, COUNT(*) as cnt
+            FROM timetable
+            WHERE room_no IS NOT NULL AND room_no != ''
+            GROUP BY class_name, division, room_no
+            ORDER BY class_name, division, cnt DESC
+        """
+        rows = database.fetch_all(sql)
+        class_rooms = {}
+        for r in rows:
+            key = f"{r['class_name']}-{r['division']}".upper()
+            if key not in class_rooms:
+                class_rooms[key] = r["room_no"]
+        return class_rooms
+    except Exception:
+        return {}
+
 def get_teacher_weekly_grid(teacher_id):
     """
     Returns a dictionary mapping (day, period) -> slot info dict for a given teacher.
-    e.g. {('Monday', 2): {'display': '2C', 'subject': 'IT', ...}}
+    e.g. {('Monday', 2): {'display': '2C', 'subject': 'IT', 'room_no': '2c', ...}}
     """
     slots = get_teacher_timetable(teacher_id)
     grid = {}
@@ -266,9 +346,8 @@ def get_teacher_weekly_grid(teacher_id):
 
 def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, default_room="Room 101", clear_existing=False):
     """
-    Saves or updates a full weekly grid for a teacher.
-    grid_data: dict of (day, period) -> raw_string or dict
-      e.g. {('Monday', 2): 'IIC', ('Monday', 3): 'IIC', ...}
+    Saves or updates a full weekly grid for a teacher with per-slot custom room support.
+    grid_data: dict of (day, period) -> raw_string or dict {"class": ..., "room": ...}
     clear_existing: if True, removes all existing timetable entries for this teacher before saving.
     Returns (success, message, added_count, errors_list)
     """
@@ -280,6 +359,7 @@ def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, defaul
         return False, f"Teacher '{teacher_id}' not found.", 0, []
 
     subject = default_subject or teacher["subject"] or "General"
+    class_room_map = get_class_default_rooms()
     added = 0
     errors = []
 
@@ -288,18 +368,28 @@ def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, defaul
             continue
         if isinstance(val, dict):
             raw_text = val.get("class", "")
-            slot_subj = val.get("subject", subject)
-            slot_room = val.get("room", default_room)
+            slot_subj = val.get("subject") or subject
+            slot_room = val.get("room")
         else:
             raw_text = str(val).strip()
             slot_subj = subject
-            slot_room = default_room
+            slot_room = None
 
-        cname, div = parse_class_division(raw_text)
+        cname, div, extracted_room = parse_class_and_room(raw_text, default_room=default_room)
         if not cname:
             continue
 
-        ok, msg = add_timetable_entry(teacher_id, day, period, cname, div, slot_subj, slot_room)
+        # If a specific room was given in the dict or in the text, use it;
+        # otherwise fallback to the class's standard homeroom or default_room
+        if slot_room and slot_room.strip():
+            final_room = slot_room.strip()
+        elif extracted_room and extracted_room != default_room:
+            final_room = extracted_room
+        else:
+            class_key = f"{cname}-{div}".upper()
+            final_room = class_room_map.get(class_key) or default_room
+
+        ok, msg = add_timetable_entry(teacher_id, day, period, cname, div, slot_subj, final_room)
         if ok:
             added += 1
         else:
@@ -309,13 +399,13 @@ def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, defaul
                 (teacher_id, day, period)
             )
             if existing:
-                upd_ok, upd_msg = update_timetable_entry(existing["timetable_id"], teacher_id, day, period, cname, div, slot_subj, slot_room)
+                upd_ok, upd_msg = update_timetable_entry(existing["timetable_id"], teacher_id, day, period, cname, div, slot_subj, final_room)
                 if upd_ok:
                     added += 1
                 else:
-                    errors.append(f"{day} P{period} ({cname}-{div}): {upd_msg}")
+                    errors.append(f"{day} P{period} ({cname}-{div} in {final_room}): {upd_msg}")
             else:
-                errors.append(f"{day} P{period} ({cname}-{div}): {msg}")
+                errors.append(f"{day} P{period} ({cname}-{div} in {final_room}): {msg}")
 
     summary_msg = f"Saved {added} slot(s) for {teacher['name']}."
     if errors:

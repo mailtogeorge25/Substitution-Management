@@ -649,7 +649,7 @@ class AdminDashboard(tk.Tk):
         dlg.transient(self)
         dlg.grab_set()
 
-        config.setup_adaptive_window(dlg, base_width=1080, base_height=650, min_width=850, min_height=480, allow_resize=True)
+        config.setup_adaptive_window(dlg, base_width=1120, base_height=680, min_width=880, min_height=520, allow_resize=True)
 
         # Header Frame
         hdr_frame = tk.Frame(dlg, bg=config.COLOR_PRIMARY, padx=15, pady=10)
@@ -666,7 +666,7 @@ class AdminDashboard(tk.Tk):
 
         lbl_hint = tk.Label(
             hdr_frame,
-            text="💡 Enter classes as Roman (IIC, IVA) or Arabic (2C, 4A). Blank cells = Free Periods.",
+            text="💡 Top: Class (2C, IVA). Bottom: Room (2c, Lab 1). Blank = Free Period.",
             font=config.FONT_SMALL,
             fg=config.COLOR_SIDEBAR_TEXT,
             bg=config.COLOR_PRIMARY
@@ -690,11 +690,13 @@ class AdminDashboard(tk.Tk):
         cmb_subj = ttk.Combobox(ctrl_card, values=config.SUBJECTS, font=config.FONT_BODY, width=15)
         cmb_subj.grid(row=0, column=3, padx=(0, 15), sticky="w")
 
-        lbl_rm = tk.Label(ctrl_card, text="Room:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_rm = tk.Label(ctrl_card, text="Fallback Room:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_rm.grid(row=0, column=4, padx=(0, 5), sticky="w")
-        ent_rm = PlaceholderEntry(ctrl_card, placeholder="e.g. Lab 1", font=config.FONT_BODY, width=12)
-        ent_rm.insert(0, "Lab 1")
+        ent_rm = PlaceholderEntry(ctrl_card, placeholder="e.g. Room 101", font=config.FONT_BODY, width=12)
+        ent_rm.insert(0, "Room 101")
         ent_rm.grid(row=0, column=5, padx=(0, 15), sticky="w")
+
+        class_room_map = timetable.get_class_default_rooms()
 
         # Scrollable Grid Container
         grid_container = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
@@ -754,21 +756,71 @@ class AdminDashboard(tk.Tk):
                 lbl_b = tk.Label(grid_container, text="", bg="#F8FAFC", relief=tk.SUNKEN, bd=1, width=3)
                 lbl_b.grid(row=row_idx, column=b_col, sticky="nsew", padx=1, pady=2)
 
-            # Periods 1 to 9
+            # Periods 1 to 9 (each cell has Class on top, Room on bottom)
             for p in config.PERIODS:
                 col_idx = period_col_map[p]
-                ent = tk.Entry(
+
+                cell_frame = tk.Frame(
                     grid_container,
-                    font=(config.FONT_FAMILY, 11, "bold"),
+                    bg="white",
+                    relief="solid",
+                    bd=1,
+                    highlightbackground="#CBD5E1",
+                    highlightthickness=1
+                )
+                cell_frame.grid(row=row_idx, column=col_idx, sticky="nsew", padx=2, pady=2)
+
+                ent_c = tk.Entry(
+                    cell_frame,
+                    font=(config.FONT_FAMILY, 10, "bold"),
                     justify="center",
                     bg="white",
                     fg=config.COLOR_TEXT_MAIN,
-                    relief="solid",
-                    bd=1,
-                    width=7
+                    relief="flat",
+                    bd=0,
+                    highlightthickness=0,
+                    width=6
                 )
-                ent.grid(row=row_idx, column=col_idx, sticky="nsew", padx=2, pady=2, ipady=4)
-                grid_entries[(day_name, p)] = ent
+                ent_c.pack(fill=tk.X, padx=1, pady=(2, 0))
+
+                ent_r = PlaceholderEntry(
+                    cell_frame,
+                    placeholder="Room",
+                    font=(config.FONT_FAMILY, 8),
+                    justify="center",
+                    bg="#F8FAFC",
+                    fg=config.COLOR_TEXT_MUTED,
+                    relief="flat",
+                    bd=0,
+                    highlightthickness=0,
+                    width=6
+                )
+                ent_r.pack(fill=tk.X, padx=1, pady=(1, 2))
+
+                def make_focus_out(ec=ent_c, er=ent_r):
+                    def on_class_focus_out(event=None):
+                        raw_c = ec.get().strip()
+                        if not raw_c:
+                            return
+                        cname, div, extracted_rm = timetable.parse_class_and_room(raw_c, default_room="")
+                        if cname and div:
+                            ec.delete(0, tk.END)
+                            ec.insert(0, f"{cname}{div}")
+                            cur_r = er.get().strip()
+                            if extracted_rm:
+                                er.delete(0, tk.END)
+                                er.insert(0, extracted_rm)
+                            elif not cur_r:
+                                class_key = f"{cname}-{div}".upper()
+                                suggested_rm = class_room_map.get(class_key) or f"{cname}{div.lower()}" or ent_rm.get().strip()
+                                if suggested_rm:
+                                    er.delete(0, tk.END)
+                                    er.insert(0, suggested_rm)
+                    return on_class_focus_out
+
+                ent_c.bind("<FocusOut>", make_focus_out(ent_c, ent_r))
+
+                grid_entries[(day_name, p)] = {"class": ent_c, "room": ent_r, "frame": cell_frame}
 
         for c in range(len(headers)):
             grid_container.columnconfigure(c, weight=1 if c not in break_cols and c != 0 else 0)
@@ -776,12 +828,18 @@ class AdminDashboard(tk.Tk):
             grid_container.rowconfigure(r, weight=1)
 
         def load_teacher_into_grid(tid):
-            for ent in grid_entries.values():
-                ent.delete(0, tk.END)
+            for slot in grid_entries.values():
+                slot["class"].delete(0, tk.END)
+                slot["room"].delete(0, tk.END)
             slots_map = timetable.get_teacher_weekly_grid(tid)
             for (d, p), info in slots_map.items():
                 if (d, p) in grid_entries:
-                    grid_entries[(d, p)].insert(0, info["display"])
+                    slot = grid_entries[(d, p)]
+                    slot["class"].insert(0, info.get("display", ""))
+                    room_val = info.get("room_no") or ""
+                    if room_val:
+                        slot["room"].delete(0, tk.END)
+                        slot["room"].insert(0, room_val)
 
         def on_teacher_selected(event=None):
             t_sel = cmb_teacher.get()
@@ -817,13 +875,18 @@ class AdminDashboard(tk.Tk):
                 return
             tid = t_sel.split(" - ")[0]
             subj = cmb_subj.get().strip() or "General"
-            rm = ent_rm.get().strip() or "Lab 1"
+            fallback_rm = ent_rm.get().strip() or "Room 101"
 
             data = {}
-            for (d, p), ent in grid_entries.items():
-                val = ent.get().strip()
-                if val:
-                    data[(d, p)] = val
+            for (d, p), slot in grid_entries.items():
+                c_val = slot["class"].get().strip()
+                r_val = slot["room"].get().strip()
+                if c_val:
+                    data[(d, p)] = {
+                        "class": c_val,
+                        "room": r_val or fallback_rm,
+                        "subject": subj
+                    }
 
             if not data:
                 messagebox.showwarning("Empty Grid", "No classes entered in the grid. Please enter at least one slot.", parent=dlg)
@@ -846,7 +909,7 @@ class AdminDashboard(tk.Tk):
                 teacher_id=tid,
                 grid_data=data,
                 default_subject=subj,
-                default_room=rm,
+                default_room=fallback_rm,
                 clear_existing=clear_first
             )
 
@@ -873,17 +936,36 @@ class AdminDashboard(tk.Tk):
         )
         btn_save.pack(side=tk.LEFT, padx=(0, 10), ipady=7)
 
+        def auto_fill_rooms():
+            nonlocal class_room_map
+            class_room_map = timetable.get_class_default_rooms()
+            fallback = ent_rm.get().strip() or "Room 101"
+            filled = 0
+            for (d, p), slot in grid_entries.items():
+                c_val = slot["class"].get().strip()
+                if c_val:
+                    cname, div, _ = timetable.parse_class_and_room(c_val, default_room="")
+                    if not cname:
+                        cname, div = timetable.parse_class_division(c_val)
+                    if cname and div:
+                        class_key = f"{cname}-{div}".upper()
+                        suggested = class_room_map.get(class_key) or f"{cname}{div.lower()}" or fallback
+                        slot["room"].delete(0, tk.END)
+                        slot["room"].insert(0, suggested)
+                        filled += 1
+            messagebox.showinfo("Rooms Auto-Filled", f"Updated rooms for {filled} class slot(s) using database homeroom records.", parent=dlg)
+
         def open_quick_paste_popup():
             p_dlg = tk.Toplevel(dlg)
             p_dlg.title("Quick Paste Timetable (Text or Excel / CSV)")
-            p_dlg.geometry("560x420")
+            p_dlg.geometry("580x440")
             p_dlg.configure(bg=config.COLOR_BG_LIGHT)
             p_dlg.transient(dlg)
             p_dlg.grab_set()
 
             lbl_p_info = tk.Label(
                 p_dlg,
-                text="Paste weekly schedule from Excel, aSc Timetables, or line syntax below:",
+                text="Paste weekly schedule with custom rooms (Text, TSV, or Excel):",
                 font=config.FONT_BODY_BOLD,
                 bg=config.COLOR_BG_LIGHT,
                 fg=config.COLOR_PRIMARY
@@ -891,10 +973,10 @@ class AdminDashboard(tk.Tk):
             lbl_p_info.pack(anchor=tk.W, padx=15, pady=(15, 5))
 
             example_txt = (
-                "Supported format examples:\n"
-                "Mo: 2=IIC, 3=IIC, 4=IA, 5=IA, 6=IB, 7=IB, 8=IVB, 9=IVB\n"
-                "Tu: 2=IVA, 3=IVA, 4=IC, 5=IC, 6=IIA, 7=IIA\n"
-                "(Or directly copy-paste table cells from Excel or CSV)"
+                "Supported formats:\n"
+                "• With specific rooms:  Mo: 2=IIC/2c, 3=IIC/2c, 4=IA/1a, 6=IB/Computer Lab, 8=IVB/4b\n"
+                "• Simple class codes:   Mo: 2=IIC, 3=IIC, 4=IA, 5=IA (rooms auto-fill automatically)\n"
+                "• Excel / TSV copy-paste: directly paste table rows copied from spreadsheets."
             )
             lbl_p_eg = tk.Label(p_dlg, text=example_txt, font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT, justify=tk.LEFT)
             lbl_p_eg.pack(anchor=tk.W, padx=15, pady=(0, 8))
@@ -915,8 +997,22 @@ class AdminDashboard(tk.Tk):
                 applied = 0
                 for (d, p), val in parsed.items():
                     if (d, p) in grid_entries:
-                        grid_entries[(d, p)].delete(0, tk.END)
-                        grid_entries[(d, p)].insert(0, val)
+                        slot = grid_entries[(d, p)]
+                        slot["class"].delete(0, tk.END)
+                        slot["room"].delete(0, tk.END)
+
+                        cname, div, extracted_rm = timetable.parse_class_and_room(val, default_room="")
+                        if cname and div:
+                            slot["class"].insert(0, f"{cname}{div}")
+                            if extracted_rm:
+                                slot["room"].insert(0, extracted_rm)
+                            else:
+                                class_key = f"{cname}-{div}".upper()
+                                rm_sug = class_room_map.get(class_key) or f"{cname}{div.lower()}" or ent_rm.get().strip()
+                                if rm_sug:
+                                    slot["room"].insert(0, rm_sug)
+                        else:
+                            slot["class"].insert(0, val)
                         applied += 1
                 messagebox.showinfo("Applied", f"Loaded {applied} slot(s) into the weekly grid!", parent=p_dlg)
                 p_dlg.destroy()
@@ -937,9 +1033,23 @@ class AdminDashboard(tk.Tk):
         )
         btn_paste.pack(side=tk.LEFT, padx=5, ipady=7)
 
+        btn_autofill = Button(
+            act_bar,
+            text="🏢 Auto-Fill Class Rooms",
+            font=config.FONT_BODY,
+            bg=config.COLOR_SECONDARY,
+            fg="white",
+            bd=0,
+            cursor="hand2",
+            padx=10,
+            command=auto_fill_rooms
+        )
+        btn_autofill.pack(side=tk.LEFT, padx=5, ipady=7)
+
         def clear_grid():
-            for ent in grid_entries.values():
-                ent.delete(0, tk.END)
+            for slot in grid_entries.values():
+                slot["class"].delete(0, tk.END)
+                slot["room"].delete(0, tk.END)
 
         btn_clear = Button(
             act_bar,

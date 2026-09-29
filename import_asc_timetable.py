@@ -94,20 +94,25 @@ def parse_text_timetable(raw_text):
                             grid[(matched_day, idx)] = cell
                     continue
 
-        # Check colon syntax (e.g. Mo: 2=IIC, 3=IIC...)
+        # Check colon syntax (e.g. Mo: 2=IIC / 2c, 3=IIC, 4=IA / 1a...)
         if ':' in line:
             day_part, slots_part = line.split(':', 1)
             day_clean = day_part.strip().upper()
             matched_day = DAY_MAP.get(day_clean)
             if not matched_day:
                 continue
-            items = re.split(r'[,; ]+', slots_part.strip())
-            for item in items:
-                item = item.strip()
-                if not item:
-                    continue
-                m = re.match(r'^(?:P)?(\d+)\s*[=:]\s*([A-Za-z0-9_-]+)$', item)
-                if m:
+
+            if ',' in slots_part or ';' in slots_part:
+                items = [i.strip() for i in re.split(r'[,;]+', slots_part.strip()) if i.strip()]
+                for item in items:
+                    m = re.match(r'^(?:P)?(\d+)\s*[=:]\s*(.+)$', item)
+                    if m:
+                        p_num = int(m.group(1))
+                        c_val = m.group(2).strip()
+                        grid[(matched_day, p_num)] = c_val
+            else:
+                matches = re.finditer(r'(?:P)?(\d+)\s*[=:]\s*(.+?)(?=\s+(?:P)?\d+\s*[=:]|$)', slots_part.strip())
+                for m in matches:
                     p_num = int(m.group(1))
                     c_val = m.group(2).strip()
                     grid[(matched_day, p_num)] = c_val
