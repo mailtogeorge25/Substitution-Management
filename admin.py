@@ -666,7 +666,7 @@ class AdminDashboard(tk.Tk):
 
         lbl_hint = tk.Label(
             hdr_frame,
-            text="💡 Top: Class (2C, IVA). Bottom: Room (2c, Lab 1). Blank = Free Period.",
+            text="💡 Class → Subject → Room per slot. Subject defaults to teacher's primary. Blank = Free.",
             font=config.FONT_SMALL,
             fg=config.COLOR_SIDEBAR_TEXT,
             bg=config.COLOR_PRIMARY
@@ -685,10 +685,10 @@ class AdminDashboard(tk.Tk):
         cmb_teacher = ttk.Combobox(ctrl_card, values=t_values, font=config.FONT_BODY, state="readonly", width=30)
         cmb_teacher.grid(row=0, column=1, padx=(0, 15), sticky="w")
 
-        lbl_subj = tk.Label(ctrl_card, text="Subject:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_subj = tk.Label(ctrl_card, text="Primary Subject:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_subj.grid(row=0, column=2, padx=(0, 5), sticky="w")
         cmb_subj = ttk.Combobox(ctrl_card, values=config.SUBJECTS, font=config.FONT_BODY, width=15)
-        cmb_subj.grid(row=0, column=3, padx=(0, 15), sticky="w")
+        cmb_subj.grid(row=0, column=3, padx=(0, 10), sticky="w")
 
         lbl_rm = tk.Label(ctrl_card, text="Fallback Room:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_rm.grid(row=0, column=4, padx=(0, 5), sticky="w")
@@ -756,7 +756,7 @@ class AdminDashboard(tk.Tk):
                 lbl_b = tk.Label(grid_container, text="", bg="#F8FAFC", relief=tk.SUNKEN, bd=1, width=3)
                 lbl_b.grid(row=row_idx, column=b_col, sticky="nsew", padx=1, pady=2)
 
-            # Periods 1 to 9 (each cell has Class on top, Room on bottom)
+            # Periods 1 to 9 (each cell: Class on top, Subject in middle, Room on bottom)
             for p in config.PERIODS:
                 col_idx = period_col_map[p]
 
@@ -783,6 +783,16 @@ class AdminDashboard(tk.Tk):
                 )
                 ent_c.pack(fill=tk.X, padx=1, pady=(2, 0))
 
+                cmb_s = ttk.Combobox(
+                    cell_frame,
+                    values=config.SUBJECTS,
+                    font=(config.FONT_FAMILY, 7),
+                    justify="center",
+                    width=5,
+                    state="readonly"
+                )
+                cmb_s.pack(fill=tk.X, padx=1, pady=(0, 0))
+
                 ent_r = PlaceholderEntry(
                     cell_frame,
                     placeholder="Room",
@@ -795,32 +805,41 @@ class AdminDashboard(tk.Tk):
                     highlightthickness=0,
                     width=6
                 )
-                ent_r.pack(fill=tk.X, padx=1, pady=(1, 2))
+                ent_r.pack(fill=tk.X, padx=1, pady=(0, 2))
 
-                def make_focus_out(ec=ent_c, er=ent_r):
+                def make_focus_out(ec=ent_c, er=ent_r, cs=cmb_s):
                     def on_class_focus_out(event=None):
                         raw_c = ec.get().strip()
                         if not raw_c:
                             return
-                        cname, div, extracted_rm = timetable.parse_class_and_room(raw_c, default_room="")
+                        primary_subj = cmb_subj.get().strip() or "General"
+                        cname, div, parsed_subj, parsed_room = timetable.parse_class_subject_room(
+                            raw_c, default_subject=primary_subj, default_room=""
+                        )
                         if cname and div:
                             ec.delete(0, tk.END)
                             ec.insert(0, f"{cname}{div}")
+                            # Auto-fill subject if parsed or use primary
+                            if parsed_subj and parsed_subj != primary_subj:
+                                cs.set(parsed_subj)
+                            elif not cs.get():
+                                cs.set(primary_subj)
+                            # Auto-fill room
                             cur_r = er.get().strip()
-                            if extracted_rm:
+                            if parsed_room:
                                 er.delete(0, tk.END)
-                                er.insert(0, extracted_rm)
+                                er.insert(0, parsed_room)
                             elif not cur_r:
                                 class_key = f"{cname}-{div}".upper()
-                                suggested_rm = class_room_map.get(class_key) or f"{cname}{div.lower()}" or ent_rm.get().strip()
+                                suggested_rm = class_room_map.get(class_key) or timetable.get_canonical_homeroom(cname, div)
                                 if suggested_rm:
                                     er.delete(0, tk.END)
                                     er.insert(0, suggested_rm)
                     return on_class_focus_out
 
-                ent_c.bind("<FocusOut>", make_focus_out(ent_c, ent_r))
+                ent_c.bind("<FocusOut>", make_focus_out(ent_c, ent_r, cmb_s))
 
-                grid_entries[(day_name, p)] = {"class": ent_c, "room": ent_r, "frame": cell_frame}
+                grid_entries[(day_name, p)] = {"class": ent_c, "subject": cmb_s, "room": ent_r, "frame": cell_frame}
 
         for c in range(len(headers)):
             grid_container.columnconfigure(c, weight=1 if c not in break_cols and c != 0 else 0)
@@ -828,9 +847,11 @@ class AdminDashboard(tk.Tk):
             grid_container.rowconfigure(r, weight=1)
 
         def load_teacher_into_grid(tid):
+            primary_subj = cmb_subj.get().strip() or "General"
             for slot in grid_entries.values():
                 slot["class"].delete(0, tk.END)
                 slot["room"].delete(0, tk.END)
+                slot["subject"].set("")
             slots_map = timetable.get_teacher_weekly_grid(tid)
             for (d, p), info in slots_map.items():
                 if (d, p) in grid_entries:
@@ -840,6 +861,8 @@ class AdminDashboard(tk.Tk):
                     if room_val:
                         slot["room"].delete(0, tk.END)
                         slot["room"].insert(0, room_val)
+                    subj_val = info.get("subject") or primary_subj
+                    slot["subject"].set(subj_val)
 
         def on_teacher_selected(event=None):
             t_sel = cmb_teacher.get()
@@ -881,11 +904,12 @@ class AdminDashboard(tk.Tk):
             for (d, p), slot in grid_entries.items():
                 c_val = slot["class"].get().strip()
                 r_val = slot["room"].get().strip()
+                s_val = slot["subject"].get().strip()
                 if c_val:
                     data[(d, p)] = {
                         "class": c_val,
                         "room": r_val or fallback_rm,
-                        "subject": subj
+                        "subject": s_val or subj
                     }
 
             if not data:
@@ -940,20 +964,23 @@ class AdminDashboard(tk.Tk):
             nonlocal class_room_map
             class_room_map = timetable.get_class_default_rooms()
             fallback = ent_rm.get().strip() or "Room 101"
+            primary_subj = cmb_subj.get().strip() or "General"
             filled = 0
             for (d, p), slot in grid_entries.items():
                 c_val = slot["class"].get().strip()
                 if c_val:
-                    cname, div, _ = timetable.parse_class_and_room(c_val, default_room="")
+                    cname, div, parsed_subj, _ = timetable.parse_class_subject_room(c_val, default_subject=primary_subj, default_room="")
                     if not cname:
                         cname, div = timetable.parse_class_division(c_val)
                     if cname and div:
                         class_key = f"{cname}-{div}".upper()
-                        suggested = class_room_map.get(class_key) or f"{cname}{div.lower()}" or fallback
+                        suggested = class_room_map.get(class_key) or timetable.get_canonical_homeroom(cname, div) or fallback
                         slot["room"].delete(0, tk.END)
                         slot["room"].insert(0, suggested)
+                        if not slot["subject"].get().strip():
+                            slot["subject"].set(primary_subj)
                         filled += 1
-            messagebox.showinfo("Rooms Auto-Filled", f"Updated rooms for {filled} class slot(s) using database homeroom records.", parent=dlg)
+            messagebox.showinfo("Rooms Auto-Filled", f"Updated rooms for {filled} class slot(s) using accurate homeroom records.", parent=dlg)
 
         def open_quick_paste_popup():
             p_dlg = tk.Toplevel(dlg)
@@ -974,9 +1001,10 @@ class AdminDashboard(tk.Tk):
 
             example_txt = (
                 "Supported formats:\n"
-                "• With specific rooms:  Mo: 2=IIC/2c, 3=IIC/2c, 4=IA/1a, 6=IB/Computer Lab, 8=IVB/4b\n"
-                "• Simple class codes:   Mo: 2=IIC, 3=IIC, 4=IA, 5=IA (rooms auto-fill automatically)\n"
-                "• Excel / TSV copy-paste: directly paste table rows copied from spreadsheets."
+                "• With subject + room:  Mo: 2=IIC/GK/2c, 3=IIC/VE/2c, 4=IA/Science/1a\n"
+                "• With room only:       Mo: 2=IIC/2c, 3=IIC/2c, 6=IB/Computer Lab\n"
+                "• Simple class codes:   Mo: 2=IIC, 3=IIC (subject + room auto-fill)\n"
+                "• Excel / TSV:          directly paste table rows from spreadsheets."
             )
             lbl_p_eg = tk.Label(p_dlg, text=example_txt, font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT, justify=tk.LEFT)
             lbl_p_eg.pack(anchor=tk.W, padx=15, pady=(0, 8))
@@ -995,20 +1023,25 @@ class AdminDashboard(tk.Tk):
                     messagebox.showwarning("Parse Notice", "Could not detect any day/period assignments in the pasted text.", parent=p_dlg)
                     return
                 applied = 0
+                primary_subj = cmb_subj.get().strip() or "General"
                 for (d, p), val in parsed.items():
                     if (d, p) in grid_entries:
                         slot = grid_entries[(d, p)]
                         slot["class"].delete(0, tk.END)
                         slot["room"].delete(0, tk.END)
+                        slot["subject"].set("")
 
-                        cname, div, extracted_rm = timetable.parse_class_and_room(val, default_room="")
+                        cname, div, parsed_subj, parsed_room = timetable.parse_class_subject_room(
+                            val, default_subject=primary_subj, default_room=""
+                        )
                         if cname and div:
                             slot["class"].insert(0, f"{cname}{div}")
-                            if extracted_rm:
-                                slot["room"].insert(0, extracted_rm)
+                            slot["subject"].set(parsed_subj or primary_subj)
+                            if parsed_room:
+                                slot["room"].insert(0, parsed_room)
                             else:
                                 class_key = f"{cname}-{div}".upper()
-                                rm_sug = class_room_map.get(class_key) or f"{cname}{div.lower()}" or ent_rm.get().strip()
+                                rm_sug = class_room_map.get(class_key) or timetable.get_canonical_homeroom(cname, div) or ent_rm.get().strip()
                                 if rm_sug:
                                     slot["room"].insert(0, rm_sug)
                         else:
@@ -1050,6 +1083,7 @@ class AdminDashboard(tk.Tk):
             for slot in grid_entries.values():
                 slot["class"].delete(0, tk.END)
                 slot["room"].delete(0, tk.END)
+                slot["subject"].set("")
 
         btn_clear = Button(
             act_bar,

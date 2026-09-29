@@ -246,85 +246,207 @@ def parse_class_division(text):
 
     return None, None
 
-def parse_class_and_room(raw_text, default_room="Room 101"):
-    """
-    Parses class, division, and optional room from a string.
-    Examples:
-      'IIC / Lab 1'    -> ('2', 'C', 'Lab 1')
-      'IVA @ Room 104' -> ('4', 'A', 'Room 104')
-      'IA (101)'       -> ('1', 'A', '101')
-      'IVB:4b'         -> ('4', 'B', '4b')
-      'IIC 2c'         -> ('2', 'C', '2c')
-      'IIC\n2c'        -> ('2', 'C', '2c')
-      '2C'             -> ('2', 'C', default_room)
-    """
-    raw_text = str(raw_text).strip()
-    if not raw_text or raw_text in ("-", "FREE", "NIL", "NONE", "BREAK", "LUNCH"):
-        return None, None, None
+SUBJECT_ALIASES = {
+    'MATHS': 'Maths', 'MATH': 'Maths', 'MATHEMATICS': 'Maths',
+    'PHYSICS': 'Physics', 'PHY': 'Physics',
+    'CHEMISTRY': 'Chemistry', 'CHEM': 'Chemistry',
+    'BIOLOGY': 'Biology', 'BIO': 'Biology',
+    'COMPUTER SCIENCE': 'Computer Science', 'CS': 'Computer Science',
+    'COMPUTER': 'Computer', 'COMP': 'Computer',
+    'IT': 'IT',
+    'ENGLISH': 'English', 'ENG': 'English',
+    'HINDI': 'Hindi', 'HIN': 'Hindi',
+    'MALAYALAM': 'Malayalam', 'MAL': 'Malayalam',
+    'SOCIAL SCIENCE': 'Social Science', 'SOC': 'Social Science', 'SST': 'Social Science', 'SOCIAL': 'Social Science',
+    'SCIENCE': 'Science', 'SCI': 'Science',
+    'ENVIRONMENTAL STUDIES': 'Environmental Studies', 'EVS': 'Environmental Studies',
+    'ACCOUNTANCY': 'Accountancy', 'ACC': 'Accountancy', 'ACCOUNTS': 'Accountancy',
+    'BUSINESS': 'Business Studies', 'BST': 'Business Studies', 'BUSINESS STUDIES': 'Business Studies',
+    'ECONOMICS': 'Economics', 'ECO': 'Economics',
+    'MUSIC': 'Music', 'ART': 'Art',
+    'PHYSICAL EDUCATION': 'Physical Education', 'PE': 'Physical Education', 'P.E.': 'Physical Education',
+    'GK': 'GK', 'G.K.': 'GK', 'GENERAL KNOWLEDGE': 'GK',
+    'VE': 'VE', 'V.E.': 'VE', 'MORAL SCIENCE': 'VE', 'VALUE EDUCATION': 'VE',
+    'LIBRARY': 'Library'
+}
 
-    room = default_room
-    if "\n" in raw_text:
-        parts = raw_text.split("\n", 1)
-        raw_text, room_part = parts[0].strip(), parts[1].strip()
-        room = room_part or default_room
-    elif "/" in raw_text:
-        parts = raw_text.split("/", 1)
-        raw_text, room_part = parts[0].strip(), parts[1].strip()
-        room = room_part or default_room
-    elif "@" in raw_text:
-        parts = raw_text.split("@", 1)
-        raw_text, room_part = parts[0].strip(), parts[1].strip()
-        room = room_part or default_room
-    elif ":" in raw_text and not raw_text.startswith("P"):
-        parts = raw_text.split(":", 1)
-        raw_text, room_part = parts[0].strip(), parts[1].strip()
-        room = room_part or default_room
-    elif "(" in raw_text and ")" in raw_text:
-        m = re.match(r"^(.*?)\((.*?)\)$", raw_text)
-        if m:
-            raw_text = m.group(1).strip()
-            room = m.group(2).strip() or default_room
-    elif "[" in raw_text and "]" in raw_text:
-        m = re.match(r"^(.*?)\[(.*?)\]$", raw_text)
-        if m:
-            raw_text = m.group(1).strip()
-            room = m.group(2).strip() or default_room
-    else:
-        # Check space separating class+div from room (e.g. 'IIC 2c' or 'IVA Lab 1')
-        parts = raw_text.split(None, 1)
-        if len(parts) == 2:
-            m_attached = re.match(r"^(?:[0-9]{1,2}[-_]?[A-Za-z]|(?:X{0,2}(?:IX|IV|V?I{1,3}))[-_]?[A-Ea-e])$", parts[0], re.IGNORECASE)
-            if m_attached:
-                raw_text = parts[0].strip()
-                room = parts[1].strip() or default_room
+def is_subject_token(token):
+    if not token:
+        return False
+    clean = str(token).strip().upper().replace('.', '')
+    return clean in SUBJECT_ALIASES or clean in [s.upper() for s in getattr(config, 'SUBJECTS', [])]
 
-    cname, div = parse_class_division(raw_text)
-    if not cname:
-        return None, None, None
-    return cname, div, room
+def normalize_subject(token, default_subject=None):
+    if not token:
+        return default_subject
+    clean = str(token).strip().upper().replace('.', '')
+    if clean in SUBJECT_ALIASES:
+        return SUBJECT_ALIASES[clean]
+    for s in getattr(config, 'SUBJECTS', []):
+        if clean == s.upper():
+            return s
+    return str(token).strip()
+
+def get_canonical_homeroom(class_name, division):
+    """
+    Returns the standard, accurate canonical homeroom for any class division.
+    e.g.:
+      ('1', 'A') -> '1a'
+      ('2', 'C') -> '2c'
+      ('8', 'A') -> '8a'
+      ('10', 'B') -> '10b'
+      ('11', 'COM') -> '11com'
+      ('12', 'SCI') -> '12sci'
+    """
+    c_str = str(class_name).strip().upper()
+    d_str = str(division).strip().lower()
+    c_num, d_norm = parse_class_division(f"{c_str}{d_str}")
+    if c_num and d_norm:
+        return f"{c_num}{d_norm.lower()}"
+    return f"{c_str}{d_str}"
 
 def get_class_default_rooms():
     """
-    Returns a dictionary mapping 'class-div' -> most common room_no from the database.
-    e.g. {'1-A': '1a', '1-B': '1b', '2-C': '2c', '10-A': '10a'}
+    Returns a dictionary mapping 'CLASS-DIV' -> accurate room_no.
+    Guarantees canonical classroom (e.g. '1-A' -> '1a', '2-C' -> '2c', '8-A' -> '8a', '12-SCI' -> '12sci')
+    while filtering out generic or shared facility names like 'Library', 'Computer Lab', 'Class Room'.
     """
+    EXCLUDED_FACILITIES = {
+        'library', 'computer lab', 'class room', 'ground', 'playground',
+        'lab', 'lab 1', 'lab 2', 'physics lab', 'chemistry lab', 'biology lab',
+        'auditorium', 'hall'
+    }
+
+    class_rooms = {}
     try:
+        all_classes = database.fetch_all(
+            "SELECT DISTINCT class_name, division FROM timetable WHERE class_name IS NOT NULL AND division IS NOT NULL"
+        )
+        for c in all_classes:
+            key = f"{c['class_name']}-{c['division']}".upper()
+            class_rooms[key] = get_canonical_homeroom(c['class_name'], c['division'])
+
         sql = """
             SELECT class_name, division, room_no, COUNT(*) as cnt
             FROM timetable
-            WHERE room_no IS NOT NULL AND room_no != ''
+            WHERE room_no IS NOT NULL AND TRIM(room_no) != ''
             GROUP BY class_name, division, room_no
             ORDER BY class_name, division, cnt DESC
         """
         rows = database.fetch_all(sql)
-        class_rooms = {}
         for r in rows:
             key = f"{r['class_name']}-{r['division']}".upper()
-            if key not in class_rooms:
-                class_rooms[key] = r["room_no"]
-        return class_rooms
+            rm = str(r["room_no"]).strip()
+            if rm.lower() not in EXCLUDED_FACILITIES:
+                if key not in class_rooms or not class_rooms[key]:
+                    class_rooms[key] = rm
     except Exception:
-        return {}
+        pass
+
+    return class_rooms
+
+def parse_class_subject_room(raw_text, default_subject=None, default_room=None):
+    """
+    Parses class, division, optional subject, and optional room from a raw string.
+    Supports:
+      '2C'                    -> ('2', 'C', default_subject, '2c')
+      '2C/GK'                 -> ('2', 'C', 'GK', '2c')
+      '2C/GK/2c'              -> ('2', 'C', 'GK', '2c')
+      '2C/Lab 1'              -> ('2', 'C', default_subject, 'Lab 1')
+      '2C/2c'                 -> ('2', 'C', default_subject, '2c')
+      'IVA @ 4a'              -> ('4', 'A', default_subject, '4a')
+      'IVA [Science]'         -> ('4', 'A', 'Science', '4a')
+      'IVA (4a)'              -> ('4', 'A', default_subject, '4a')
+      '2C GK 2c'              -> ('2', 'C', 'GK', '2c')
+      '2C GK'                 -> ('2', 'C', 'GK', '2c')
+      'IIC / IT / Lab 1'      -> ('2', 'C', 'IT', 'Lab 1')
+    """
+    raw_text = str(raw_text).strip()
+    if not raw_text or raw_text in ("-", "FREE", "NIL", "NONE", "BREAK", "LUNCH"):
+        return None, None, None, None
+
+    subj = default_subject
+    room = default_room
+
+    if "[" in raw_text and "]" in raw_text:
+        m = re.match(r"^(.*?)\[(.*?)\](.*)$", raw_text)
+        if m:
+            b_val = m.group(2).strip()
+            raw_text = (m.group(1) + " " + m.group(3)).strip()
+            if is_subject_token(b_val):
+                subj = normalize_subject(b_val, default_subject)
+            else:
+                room = b_val
+
+    if "(" in raw_text and ")" in raw_text:
+        m = re.match(r"^(.*?)\((.*?)\)(.*)$", raw_text)
+        if m:
+            p_val = m.group(2).strip()
+            raw_text = (m.group(1) + " " + m.group(3)).strip()
+            if is_subject_token(p_val):
+                subj = normalize_subject(p_val, default_subject)
+            else:
+                room = p_val
+
+    if "/" in raw_text:
+        parts = [p.strip() for p in raw_text.split("/") if p.strip()]
+        if len(parts) >= 3:
+            raw_text = parts[0]
+            if is_subject_token(parts[1]):
+                subj = normalize_subject(parts[1], default_subject)
+                room = parts[2]
+            else:
+                room = parts[1]
+                subj = normalize_subject(parts[2], default_subject)
+        elif len(parts) == 2:
+            raw_text = parts[0]
+            if is_subject_token(parts[1]):
+                subj = normalize_subject(parts[1], default_subject)
+            else:
+                room = parts[1]
+    elif "@" in raw_text:
+        parts = raw_text.split("@", 1)
+        raw_text, room = parts[0].strip(), parts[1].strip()
+    elif ":" in raw_text and not raw_text.startswith("P"):
+        parts = raw_text.split(":", 1)
+        raw_text = parts[0].strip()
+        second = parts[1].strip()
+        if is_subject_token(second):
+            subj = normalize_subject(second, default_subject)
+        else:
+            room = second
+    else:
+        parts = raw_text.split()
+        if len(parts) >= 2:
+            c_test, d_test = parse_class_division(parts[0])
+            if c_test and d_test:
+                raw_text = parts[0]
+                remainder = parts[1:]
+                if len(remainder) >= 2:
+                    if is_subject_token(remainder[0]):
+                        subj = normalize_subject(remainder[0], default_subject)
+                        room = " ".join(remainder[1:])
+                    else:
+                        room = remainder[0]
+                        subj = normalize_subject(" ".join(remainder[1:]), default_subject)
+                elif len(remainder) == 1:
+                    if is_subject_token(remainder[0]):
+                        subj = normalize_subject(remainder[0], default_subject)
+                    else:
+                        room = remainder[0]
+
+    cname, div = parse_class_division(raw_text)
+    if not cname:
+        return None, None, None, None
+
+    if not room:
+        room = get_canonical_homeroom(cname, div) or default_room
+
+    return cname, div, subj, room
+
+def parse_class_and_room(raw_text, default_room="Room 101"):
+    cname, div, subj, room = parse_class_subject_room(raw_text, default_room=default_room)
+    return cname, div, room
 
 def get_teacher_weekly_grid(teacher_id):
     """
@@ -346,8 +468,8 @@ def get_teacher_weekly_grid(teacher_id):
 
 def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, default_room="Room 101", clear_existing=False):
     """
-    Saves or updates a full weekly grid for a teacher with per-slot custom room support.
-    grid_data: dict of (day, period) -> raw_string or dict {"class": ..., "room": ...}
+    Saves or updates a full weekly grid for a teacher with per-slot subject and custom room support.
+    grid_data: dict of (day, period) -> raw_string or dict {"class": ..., "subject": ..., "room": ...}
     clear_existing: if True, removes all existing timetable entries for this teacher before saving.
     Returns (success, message, added_count, errors_list)
     """
@@ -358,7 +480,7 @@ def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, defaul
     if not teacher:
         return False, f"Teacher '{teacher_id}' not found.", 0, []
 
-    subject = default_subject or teacher["subject"] or "General"
+    primary_subject = default_subject or teacher.get("subject") or "General"
     class_room_map = get_class_default_rooms()
     added = 0
     errors = []
@@ -368,44 +490,45 @@ def save_teacher_weekly_grid(teacher_id, grid_data, default_subject=None, defaul
             continue
         if isinstance(val, dict):
             raw_text = val.get("class", "")
-            slot_subj = val.get("subject") or subject
+            slot_subj = val.get("subject") or primary_subject
             slot_room = val.get("room")
         else:
             raw_text = str(val).strip()
-            slot_subj = subject
+            slot_subj = primary_subject
             slot_room = None
 
-        cname, div, extracted_room = parse_class_and_room(raw_text, default_room=default_room)
+        cname, div, parsed_subj, parsed_room = parse_class_subject_room(
+            raw_text, default_subject=slot_subj, default_room=slot_room
+        )
         if not cname:
             continue
 
-        # If a specific room was given in the dict or in the text, use it;
-        # otherwise fallback to the class's standard homeroom or default_room
-        if slot_room and slot_room.strip():
-            final_room = slot_room.strip()
-        elif extracted_room and extracted_room != default_room:
-            final_room = extracted_room
+        final_subj = slot_subj or parsed_subj or primary_subject
+
+        if slot_room and str(slot_room).strip():
+            final_room = str(slot_room).strip()
+        elif parsed_room and parsed_room != default_room:
+            final_room = parsed_room
         else:
             class_key = f"{cname}-{div}".upper()
-            final_room = class_room_map.get(class_key) or default_room
+            final_room = class_room_map.get(class_key) or get_canonical_homeroom(cname, div) or default_room
 
-        ok, msg = add_timetable_entry(teacher_id, day, period, cname, div, slot_subj, final_room)
+        ok, msg = add_timetable_entry(teacher_id, day, period, cname, div, final_subj, final_room)
         if ok:
             added += 1
         else:
-            # If slot already exists for this teacher on this day/period, update it
             existing = database.fetch_one(
                 "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
                 (teacher_id, day, period)
             )
             if existing:
-                upd_ok, upd_msg = update_timetable_entry(existing["timetable_id"], teacher_id, day, period, cname, div, slot_subj, final_room)
+                upd_ok, upd_msg = update_timetable_entry(existing["timetable_id"], teacher_id, day, period, cname, div, final_subj, final_room)
                 if upd_ok:
                     added += 1
                 else:
-                    errors.append(f"{day} P{period} ({cname}-{div} in {final_room}): {upd_msg}")
+                    errors.append(f"{day} P{period} ({cname}-{div} [{final_subj}] in {final_room}): {upd_msg}")
             else:
-                errors.append(f"{day} P{period} ({cname}-{div} in {final_room}): {msg}")
+                errors.append(f"{day} P{period} ({cname}-{div} [{final_subj}] in {final_room}): {msg}")
 
     summary_msg = f"Saved {added} slot(s) for {teacher['name']}."
     if errors:
