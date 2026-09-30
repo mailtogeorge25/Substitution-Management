@@ -67,7 +67,7 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
 
         # Rule 1: Same Class Teacher (normally teaches another subject to affected class)
         class_teaching_entry = database.fetch_one(
-            "SELECT DISTINCT subject FROM timetable WHERE teacher_id = %s AND class_name = %s AND division = %s",
+            "SELECT DISTINCT subject FROM timetable WHERE teacher_id = %s AND class_name = %s AND division = %s LIMIT 1",
             (tid, class_name, division)
         )
         is_same_class = False

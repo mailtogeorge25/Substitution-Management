@@ -23,13 +23,13 @@ class TestSubstitutionSystem(unittest.TestCase):
         # Clean any existing test records on this date
         database.execute_query("DELETE FROM substitutions WHERE sub_date = %s", (self.test_date,))
         database.execute_query("DELETE FROM leave_records WHERE leave_date = %s", (self.test_date,))
-        database.execute_query("DELETE FROM teacher_priority_class WHERE teacher_id = 'T001'")
+        database.execute_query("DELETE FROM teacher_priority_class WHERE teacher_id IN ('T001', 'T002')")
 
     def tearDown(self):
         # Clean test records
         database.execute_query("DELETE FROM substitutions WHERE sub_date = %s", (self.test_date,))
         database.execute_query("DELETE FROM leave_records WHERE leave_date = %s", (self.test_date,))
-        database.execute_query("DELETE FROM teacher_priority_class WHERE teacher_id = 'T001'")
+        database.execute_query("DELETE FROM teacher_priority_class WHERE teacher_id IN ('T001', 'T002')")
 
     def test_database_connection(self):
         conn = database.get_connection()
@@ -190,72 +190,72 @@ class TestSubstitutionSystem(unittest.TestCase):
         os.remove(csv_path)
 
     def test_get_classes_taught_by_teacher(self):
-        # T001 (Mrs. Anu) teaches Maths in multiple classes
+        # T001 (Ms. Aagi) teaches Social Science in multiple classes including 6-A
         classes = substitution.get_classes_taught_by_teacher("T001")
         self.assertIsInstance(classes, list)
         self.assertGreater(len(classes), 0)
-        self.assertTrue(any(c["class_name"] == "10" and c["division"] == "A" for c in classes))
+        self.assertTrue(any(c["class_name"] == "6" and c["division"] == "A" for c in classes))
 
     def test_set_and_get_teacher_priority_class(self):
-        # Teacher T001 selects Class 10-A as priority class
-        success, msg = substitution.set_teacher_priority_class("T001", "10", "A")
+        # Teacher T001 selects Class 6-A as priority class
+        success, msg = substitution.set_teacher_priority_class("T001", "6", "A")
         self.assertTrue(success)
 
         # Retrieve priority class
         pri = substitution.get_teacher_priority_class("T001")
         self.assertIsNotNone(pri)
         self.assertEqual(pri["teacher_id"], "T001")
-        self.assertEqual(pri["class_name"], "10")
+        self.assertEqual(pri["class_name"], "6")
         self.assertEqual(pri["division"], "A")
 
     def test_candidate_scoring_prioritizes_teacher_who_chose_class(self):
-        # T002 (Mr. Rahul) designates Class 10-A as his priority class
-        substitution.set_teacher_priority_class("T002", "10", "A")
+        # T001 designates Class 5-A as priority class (T001 is free in Period 1 on Monday)
+        substitution.set_teacher_priority_class("T001", "5", "A")
 
-        # Class 10-A is free in Period 1 because T007 (Biology) is absent
-        candidates = substitution.get_substitute_candidates("T007", self.test_date, 1, "10", "A", "Biology")
+        # Class 5-A is free in Period 1 because T005 (Malayalam) is absent
+        candidates = substitution.get_substitute_candidates("T005", self.test_date, 1, "5", "A", "Malayalam")
         self.assertGreater(len(candidates), 0)
 
-        # T002 must be candidate #1 with Priority Choice badge and priority request flag
-        cand_t002 = next((c for c in candidates if c["teacher_id"] == "T002"), None)
-        self.assertIsNotNone(cand_t002)
-        self.assertTrue(cand_t002["is_priority_request"])
-        self.assertEqual(cand_t002["priority"], "⭐ Priority Choice")
-        self.assertIn("Priority Class Request", cand_t002["reason"])
-        self.assertEqual(candidates[0]["teacher_id"], "T002")
+        # T001 must be candidate #1 with Priority Choice badge and priority request flag
+        cand_t001 = next((c for c in candidates if c["teacher_id"] == "T001"), None)
+        self.assertIsNotNone(cand_t001)
+        self.assertTrue(cand_t001["is_priority_request"])
+        self.assertEqual(cand_t001["priority"], "⭐ Priority Choice")
+        self.assertIn("Priority Class Request", cand_t001["reason"])
+        self.assertEqual(candidates[0]["teacher_id"], "T001")
 
     def test_auto_assign_picks_teacher_who_prioritized_free_class(self):
-        # T002 designates Class 10-A as priority class
-        substitution.set_teacher_priority_class("T002", "10", "A")
+        # T001 designates Class 5-A as priority class
+        substitution.set_teacher_priority_class("T001", "5", "A")
 
-        # T007 (who teaches Class 10-A in Period 1) takes leave
-        leave.mark_teacher_leave("T007", self.test_date, "Casual Leave")
+        # T005 (who teaches Class 5-A in Period 1) takes leave
+        leave.mark_teacher_leave("T005", self.test_date, "Casual Leave")
 
         # Run 1-Click Auto Assign
         assigned, skipped, unassigned, details = substitution.auto_assign_all_substitutions_for_date(self.test_date)
         self.assertGreater(assigned, 0)
 
-        # Verify Class 10-A Period 1 is assigned to T002
+        # Verify Class 5-A Period 1 is assigned to T001
         subs = substitution.get_substitutions_by_date(self.test_date)
-        sub_10a_p1 = next((s for s in subs if s["class_name"] == "10" and s["division"] == "A" and s["period"] == 1), None)
-        self.assertIsNotNone(sub_10a_p1)
-        self.assertEqual(sub_10a_p1["substitute_teacher_id"], "T002")
-        self.assertIn("PRIORITY REQUEST", sub_10a_p1["reason_assigned"])
+        sub_5a_p1 = next((s for s in subs if s["class_name"] == "5" and s["division"] == "A" and s["period"] == 1), None)
+        self.assertIsNotNone(sub_5a_p1)
+        self.assertEqual(sub_5a_p1["substitute_teacher_id"], "T001")
+        self.assertIn("PRIORITY REQUEST", sub_5a_p1["reason_assigned"])
 
     def test_affected_periods_identifies_priority_class_requesters(self):
-        # T002 designates Class 10-A as priority class
-        substitution.set_teacher_priority_class("T002", "10", "A")
+        # T001 designates Class 5-A as priority class
+        substitution.set_teacher_priority_class("T001", "5", "A")
 
-        # T007 takes leave
-        affected = leave.get_affected_periods("T007", self.test_date)
-        p1_slot = next((s for s in affected if s["period"] == 1 and s["class_name"] == "10" and s["division"] == "A"), None)
+        # T005 takes leave
+        affected = leave.get_affected_periods("T005", self.test_date)
+        p1_slot = next((s for s in affected if s["period"] == 1 and s["class_name"] == "5" and s["division"] == "A"), None)
         self.assertIsNotNone(p1_slot)
         self.assertTrue(p1_slot["has_priority_request"])
-        self.assertIn("T002", p1_slot["priority_requester_ids"])
+        self.assertIn("T001", p1_slot["priority_requester_ids"])
 
     def test_clear_teacher_priority_class(self):
         # Set then clear
-        substitution.set_teacher_priority_class("T001", "10", "A")
+        substitution.set_teacher_priority_class("T001", "6", "A")
         clr_success, clr_msg = substitution.clear_teacher_priority_class("T001")
         self.assertTrue(clr_success)
 
@@ -422,40 +422,40 @@ class TestSubstitutionSystem(unittest.TestCase):
     def test_parallel_elective_slots_scheduling(self):
         """
         Verify that Classes 11 & 12 can schedule concurrent elective slots
-        (e.g., Maths and Malayalam in the same period) with distinct teachers and rooms.
+        (e.g., Physics and Computer in the same period) with distinct teachers and rooms.
         """
         # Cleanup any potential leftover slots
         database.execute_query(
             "DELETE FROM timetable WHERE class_name = '11' AND division = 'SCI' AND day = 'Monday' AND period = 8"
         )
 
-        # 1. Schedule Teacher A (T003 - Maths) in Room 201
-        ok1, msg1 = timetable.add_timetable_entry("T003", "Monday", 8, "11", "SCI", "Maths", "Room 201")
-        self.assertTrue(ok1, f"Failed to add elective slot 1 (Maths): {msg1}")
+        # 1. Schedule Teacher A (T007 - Physics) in Room 201
+        ok1, msg1 = timetable.add_timetable_entry("T007", "Monday", 8, "11", "SCI", "Physics", "Room 201")
+        self.assertTrue(ok1, f"Failed to add elective slot 1 (Physics): {msg1}")
 
-        # 2. Schedule Teacher B (T005 - Malayalam) in Room 202 (same class, division, day, period)
-        ok2, msg2 = timetable.add_timetable_entry("T005", "Monday", 8, "11", "SCI", "Malayalam", "Room 202")
-        self.assertTrue(ok2, f"Failed to add elective slot 2 (Malayalam): {msg2}")
+        # 2. Schedule Teacher B (T009 - Computer) in Room 202 (same class, division, day, period)
+        ok2, msg2 = timetable.add_timetable_entry("T009", "Monday", 8, "11", "SCI", "Computer", "Room 202")
+        self.assertTrue(ok2, f"Failed to add elective slot 2 (Computer): {msg2}")
 
         # 3. Query class timetable for 11-SCI Monday: Both elective slots must be present
         class_slots = timetable.get_class_timetable("11", "SCI", "Monday")
         p8_slots = [s for s in class_slots if s["period"] == 8]
         self.assertEqual(len(p8_slots), 2)
         subjects = {s["subject"] for s in p8_slots}
-        self.assertEqual(subjects, {"Maths", "Malayalam"})
+        self.assertEqual(subjects, {"Physics", "Computer"})
 
-        # 4. Duplicate subject check: Adding another Maths class for 11-SCI in Period 8 must be blocked
-        dup_ok, dup_msg = timetable.add_timetable_entry("T024", "Monday", 8, "11", "SCI", "Maths", "Room 203")
+        # 4. Duplicate subject check: Adding another Physics class for 11-SCI in Period 8 must be blocked
+        dup_ok, dup_msg = timetable.add_timetable_entry("T031", "Monday", 8, "11", "SCI", "Physics", "Room 203")
         self.assertFalse(dup_ok)
-        self.assertIn("already has Maths scheduled", dup_msg)
+        self.assertIn("already has Physics scheduled", dup_msg)
 
         # 5. Room collision check: Adding another class in Room 201 during Period 8 must be blocked
-        room_ok, room_msg = timetable.add_timetable_entry("T009", "Monday", 8, "11", "SCI", "Computer Science", "Room 201")
+        room_ok, room_msg = timetable.add_timetable_entry("T010", "Monday", 8, "11", "SCI", "Accountancy", "Room 201")
         self.assertFalse(room_ok)
         self.assertIn("Room conflict", room_msg)
 
-        # 6. Teacher busy check: Teacher T003 cannot be scheduled elsewhere in Period 8
-        t_ok, t_msg = timetable.add_timetable_entry("T003", "Monday", 8, "12", "SCI", "Maths", "Room 305")
+        # 6. Teacher busy check: Teacher T007 cannot be scheduled elsewhere in Period 8
+        t_ok, t_msg = timetable.add_timetable_entry("T007", "Monday", 8, "12", "SCI", "Physics", "Room 305")
         self.assertFalse(t_ok)
         self.assertIn("already has a class", t_msg)
 
@@ -467,8 +467,8 @@ class TestSubstitutionSystem(unittest.TestCase):
     def test_parallel_elective_substitution_independence(self):
         """
         Verify that parallel elective slots track substitutions independently:
-        If the Maths teacher takes leave, only the Maths elective slot is substituted.
-        The parallel Malayalam teacher is busy teaching their own group and is not a candidate.
+        If the Physics teacher takes leave, only the Physics elective slot is substituted.
+        The parallel Computer teacher is busy teaching their own group and is not a candidate.
         If both teachers take leave, each elective group gets its own substitute independently.
         """
         # Cleanup
@@ -479,70 +479,70 @@ class TestSubstitutionSystem(unittest.TestCase):
         database.execute_query("DELETE FROM leave_records WHERE leave_date = %s", (self.test_date,))
 
         # Schedule parallel electives for 11-SCI Monday Period 8
-        timetable.add_timetable_entry("T003", "Monday", 8, "11", "SCI", "Maths", "Room 201")
-        timetable.add_timetable_entry("T005", "Monday", 8, "11", "SCI", "Malayalam", "Room 202")
+        timetable.add_timetable_entry("T007", "Monday", 8, "11", "SCI", "Physics", "Room 201")
+        timetable.add_timetable_entry("T009", "Monday", 8, "11", "SCI", "Computer", "Room 202")
 
-        # Teacher A (T003 - Maths) takes leave on Monday test_date
-        leave.mark_teacher_leave("T003", self.test_date, "Casual Leave", "Leave reason")
-        affected_t003 = leave.get_affected_periods("T003", self.test_date)
-        p8_affected = [s for s in affected_t003 if s["period"] == 8 and s["class_name"] == "11" and s["division"] == "SCI"]
+        # Teacher A (T007 - Physics) takes leave on Monday test_date
+        leave.mark_teacher_leave("T007", self.test_date, "Casual Leave", "Leave reason")
+        affected_t007 = leave.get_affected_periods("T007", self.test_date)
+        p8_affected = [s for s in affected_t007 if s["period"] == 8 and s["class_name"] == "11" and s["division"] == "SCI"]
         self.assertEqual(len(p8_affected), 1)
-        self.assertEqual(p8_affected[0]["subject"], "Maths")
+        self.assertEqual(p8_affected[0]["subject"], "Physics")
 
-        # Candidates for T003: T005 is busy teaching Malayalam in Period 8, so T005 must NOT be a candidate
-        cands_t003 = substitution.get_substitute_candidates("T003", self.test_date, 8, "11", "SCI", "Maths")
-        cand_t005 = next((c for c in cands_t003 if c["teacher_id"] == "T005"), None)
-        self.assertIsNone(cand_t005, "Teacher T005 is teaching Malayalam and must NOT be eligible as substitute!")
+        # Candidates for T007: T009 is busy teaching Computer in Period 8, so T009 must NOT be a candidate
+        cands_t007 = substitution.get_substitute_candidates("T007", self.test_date, 8, "11", "SCI", "Physics")
+        cand_t009 = next((c for c in cands_t007 if c["teacher_id"] == "T009"), None)
+        self.assertIsNone(cand_t009, "Teacher T009 is teaching Computer and must NOT be eligible as substitute!")
 
-        # Confirm substitution for T003 (Maths)
-        sub_teacher_1 = cands_t003[0]["teacher_id"]
+        # Confirm substitution for T007 (Physics)
+        sub_teacher_1 = cands_t007[0]["teacher_id"]
         sub1_ok, sub1_msg = substitution.confirm_substitution(
             sub_date_str=self.test_date,
             period=8,
             class_name="11",
             division="SCI",
-            subject="Maths",
-            absent_teacher_id="T003",
+            subject="Physics",
+            absent_teacher_id="T007",
             substitute_teacher_id=sub_teacher_1,
-            reason_assigned="Elective Maths sub"
+            reason_assigned="Elective Physics sub"
         )
-        self.assertTrue(sub1_ok, f"Failed to confirm Maths substitution: {sub1_msg}")
+        self.assertTrue(sub1_ok, f"Failed to confirm Physics substitution: {sub1_msg}")
 
-        # T003's slot is substituted, but T005's slot is still active / un-substituted
-        sub_t003 = substitution.is_class_slot_substituted(self.test_date, 8, "11", "SCI", absent_teacher_id="T003")
-        self.assertIsNotNone(sub_t003)
-        self.assertEqual(sub_t003["subject"], "Maths")
+        # T007's slot is substituted, but T009's slot is still active / un-substituted
+        sub_t007 = substitution.is_class_slot_substituted(self.test_date, 8, "11", "SCI", absent_teacher_id="T007")
+        self.assertIsNotNone(sub_t007)
+        self.assertEqual(sub_t007["subject"], "Physics")
 
-        sub_t005_check = substitution.is_class_slot_substituted(self.test_date, 8, "11", "SCI", absent_teacher_id="T005")
-        self.assertIsNone(sub_t005_check)
+        sub_t009_check = substitution.is_class_slot_substituted(self.test_date, 8, "11", "SCI", absent_teacher_id="T009")
+        self.assertIsNone(sub_t009_check)
 
-        # Now Teacher B (T005 - Malayalam) also takes leave on test_date
-        leave.mark_teacher_leave("T005", self.test_date, "Medical Leave", "Sick")
-        cands_t005 = substitution.get_substitute_candidates("T005", self.test_date, 8, "11", "SCI", "Malayalam")
-        # sub_teacher_1 is already substituted in Period 8, so cannot substitute T005
-        cand_sub1 = next((c for c in cands_t005 if c["teacher_id"] == sub_teacher_1), None)
+        # Now Teacher B (T009 - Computer) also takes leave on test_date
+        leave.mark_teacher_leave("T009", self.test_date, "Medical Leave", "Sick")
+        cands_t009 = substitution.get_substitute_candidates("T009", self.test_date, 8, "11", "SCI", "Computer")
+        # sub_teacher_1 is already substituted in Period 8, so cannot substitute T009
+        cand_sub1 = next((c for c in cands_t009 if c["teacher_id"] == sub_teacher_1), None)
         self.assertIsNone(cand_sub1, "Substitute 1 is already assigned in Period 8 and must NOT be available!")
 
-        # Confirm substitution for T005 (Malayalam)
-        sub_teacher_2 = cands_t005[0]["teacher_id"]
+        # Confirm substitution for T009 (Computer)
+        sub_teacher_2 = cands_t009[0]["teacher_id"]
         sub2_ok, sub2_msg = substitution.confirm_substitution(
             sub_date_str=self.test_date,
             period=8,
             class_name="11",
             division="SCI",
-            subject="Malayalam",
-            absent_teacher_id="T005",
+            subject="Computer",
+            absent_teacher_id="T009",
             substitute_teacher_id=sub_teacher_2,
-            reason_assigned="Elective Malayalam sub"
+            reason_assigned="Elective Computer sub"
         )
-        self.assertTrue(sub2_ok, f"Failed to confirm Malayalam substitution: {sub2_msg}")
+        self.assertTrue(sub2_ok, f"Failed to confirm Computer substitution: {sub2_msg}")
 
         # Both substitutions exist simultaneously in the database for 11-SCI Period 8
         all_subs = substitution.get_substitutions_by_date(self.test_date)
         p8_subs = [s for s in all_subs if s["class_name"] == "11" and s["division"] == "SCI" and s["period"] == 8]
         self.assertEqual(len(p8_subs), 2)
         sub_subjects = {s["subject"] for s in p8_subs}
-        self.assertEqual(sub_subjects, {"Maths", "Malayalam"})
+        self.assertEqual(sub_subjects, {"Physics", "Computer"})
 
         # Duplicate substitution prevention for the same absent teacher
         dup_sub_ok, dup_sub_msg = substitution.confirm_substitution(
@@ -550,8 +550,8 @@ class TestSubstitutionSystem(unittest.TestCase):
             period=8,
             class_name="11",
             division="SCI",
-            subject="Maths",
-            absent_teacher_id="T003",
+            subject="Physics",
+            absent_teacher_id="T007",
             substitute_teacher_id=sub_teacher_2,
             reason_assigned="Duplicate sub attempt"
         )

@@ -22,7 +22,7 @@ def execute_query(query, params=None):
     cursor = None
     try:
         conn = get_connection()
-        cursor = conn.cursor()
+        cursor = conn.cursor(buffered=True)
         cursor.execute(query, params or ())
         conn.commit()
         last_id = cursor.lastrowid
@@ -30,13 +30,22 @@ def execute_query(query, params=None):
     except Error as e:
         print(f"Database Query Error: {e}")
         if conn:
-            conn.rollback()
+            try:
+                conn.rollback()
+            except Exception:
+                pass
         return False, str(e)
     finally:
         if cursor:
-            cursor.close()
+            try:
+                cursor.close()
+            except Exception:
+                pass
         if conn and conn.is_connected():
-            conn.close()
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 def fetch_all(query, params=None):
     """Fetch all rows for a SELECT query."""
@@ -44,7 +53,7 @@ def fetch_all(query, params=None):
     cursor = None
     try:
         conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor(dictionary=True, buffered=True)
         cursor.execute(query, params or ())
         results = cursor.fetchall()
         return results
@@ -53,9 +62,15 @@ def fetch_all(query, params=None):
         return []
     finally:
         if cursor:
-            cursor.close()
+            try:
+                cursor.close()
+            except Exception:
+                pass
         if conn and conn.is_connected():
-            conn.close()
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 def fetch_one(query, params=None):
     """Fetch a single row for a SELECT query."""
@@ -63,7 +78,7 @@ def fetch_one(query, params=None):
     cursor = None
     try:
         conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor(dictionary=True, buffered=True)
         cursor.execute(query, params or ())
         result = cursor.fetchone()
         return result
@@ -72,9 +87,15 @@ def fetch_one(query, params=None):
         return None
     finally:
         if cursor:
-            cursor.close()
+            try:
+                cursor.close()
+            except Exception:
+                pass
         if conn and conn.is_connected():
-            conn.close()
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 def init_database():
     """Create database and required tables if they do not exist."""
@@ -85,7 +106,7 @@ def init_database():
         # Step 1: Connect without database specified to create database if missing (local dev)
         try:
             conn = get_connection(include_db=False)
-            cursor = conn.cursor()
+            cursor = conn.cursor(buffered=True)
             cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{db_name}` DEFAULT CHARACTER SET utf8mb4;")
             cursor.close()
             conn.close()
@@ -94,7 +115,7 @@ def init_database():
 
         # Step 2: Connect to database and create tables
         conn = get_connection(include_db=True)
-        cursor = conn.cursor()
+        cursor = conn.cursor(buffered=True)
 
         # Table: teachers
         cursor.execute("""
