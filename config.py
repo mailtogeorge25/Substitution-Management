@@ -52,23 +52,25 @@ if IS_WINDOWS:
     except Exception:
         pass
 
-# UI Color Scheme & Styling Constants (Modern 2026 Enterprise SaaS Palette)
-COLOR_PRIMARY = "#0F172A"       # Deep Slate Navy
-COLOR_SECONDARY = "#2563EB"     # Royal Blue Accent
-COLOR_ACCENT = "#059669"        # Emerald Green
-COLOR_WARNING = "#D97706"       # Amber / Orange
-COLOR_DANGER = "#DC2626"        # Red
-COLOR_BG_LIGHT = "#F8FAFC"      # Clean Slate Off-White
-COLOR_CARD_BG = "#FFFFFF"       # Pure white for cards
-COLOR_CARD_BORDER = "#E2E8F0"   # Soft clean border
-COLOR_TEXT_MAIN = "#0F172A"     # Deep dark text
-COLOR_TEXT_MUTED = "#64748B"    # Muted grey text
-COLOR_SIDEBAR = "#0F172A"       # Dark sidebar background
-COLOR_SIDEBAR_HOVER = "#1E293B" # Sidebar hover background
-COLOR_SIDEBAR_TEXT = "#F1F5F9"  # Crisp sidebar text
-COLOR_SIDEBAR_MUTED = "#94A3B8" # Sidebar secondary text
+# UI Color Scheme & Styling Constants (Modern Flat B2B SaaS Palette)
+COLOR_PRIMARY = "#0F172A"       # Dark Slate Header & Shell (#0F172A)
+COLOR_SECONDARY = "#2563EB"     # Primary CTA / Deep Blue (#2563EB)
+COLOR_ACCENT = "#10B981"        # Emerald Success & Online Status (#10B981)
+COLOR_WARNING = "#F59E0B"       # Amber Warning / Pending (#F59E0B)
+COLOR_DANGER = "#EF4444"        # Rose Destructive / Danger (#EF4444)
+COLOR_BG_LIGHT = "#F8FAFC"      # Clean Slate Canvas Background (#F8FAFC)
+COLOR_CARD_BG = "#FFFFFF"       # Crisp White Elevated Card (#FFFFFF)
+COLOR_CARD_BORDER = "#E2E8F0"   # Subtle 1px Border Tone (#E2E8F0)
+COLOR_INPUT_BORDER = "#CBD5E1"  # Input 1px Border Tone (#CBD5E1)
+COLOR_TEXT_MAIN = "#0F172A"     # Deep Heading & Content Text (#0F172A)
+COLOR_TEXT_MUTED = "#64748B"    # Muted Label & Secondary Text (#64748B)
+COLOR_SIDEBAR = "#0F172A"       # Dark Slate Sidebar (#0F172A)
+COLOR_SIDEBAR_HOVER = "#1E293B" # Sidebar Tab Hover Tone (#1E293B)
+COLOR_SIDEBAR_ACTIVE = "#2563EB"# Sidebar Active Highlight Pill (#2563EB)
+COLOR_SIDEBAR_TEXT = "#F8FAFC"  # High-contrast Sidebar Label (#F8FAFC)
+COLOR_SIDEBAR_MUTED = "#94A3B8" # Sidebar Muted Text (#94A3B8)
 
-# Badge Color Sets
+# Badge & Pill Color Sets
 COLOR_BADGE_BLUE_BG = "#EFF6FF"
 COLOR_BADGE_BLUE_FG = "#1D4ED8"
 COLOR_BADGE_GREEN_BG = "#ECFDF5"
@@ -78,14 +80,17 @@ COLOR_BADGE_AMBER_FG = "#92400E"
 COLOR_BADGE_RED_BG = "#FEF2F2"
 COLOR_BADGE_RED_FG = "#991B1B"
 
-# Responsive Font Configurations (Adapts automatically between Windows and macOS)
-FONT_FAMILY = "Helvetica Neue" if IS_MAC else "Segoe UI"
+# Responsive Modern Sans-serif Typography
+FONT_FAMILY = "Segoe UI" if IS_WINDOWS else ("Inter" if not IS_MAC else "Helvetica Neue")
 FONT_TITLE = (FONT_FAMILY, 15, "bold")
 FONT_HEADER = (FONT_FAMILY, 12, "bold")
 FONT_SUBHEADER = (FONT_FAMILY, 10, "bold")
 FONT_BODY = (FONT_FAMILY, 10)
 FONT_BODY_BOLD = (FONT_FAMILY, 10, "bold")
 FONT_SMALL = (FONT_FAMILY, 9)
+FONT_KPI_NUM = (FONT_FAMILY, 22, "bold")
+FONT_KPI_LABEL = (FONT_FAMILY, 9, "bold")
+FONT_MONO = ("Consolas" if IS_WINDOWS else "Courier New", 10)
 
 # School Branding
 SCHOOL_NAME = "GOOD SHEPHERD'S CENTRAL SCHOOL"
@@ -307,75 +312,172 @@ def create_card_frame(parent, padx=14, pady=12, bg=None, **kwargs):
     bg_color = bg or COLOR_CARD_BG
     return tk.Frame(parent, bg=bg_color, bd=1, relief=tk.SOLID, highlightbackground=COLOR_CARD_BORDER, highlightthickness=1, padx=padx, pady=pady, **kwargs)
 
+def create_stat_card(parent, title, value="0", icon="", accent_color=None):
+    """
+    Creates an elevated white card (Card.TFrame) with small uppercase muted label (9pt, bold, #64748B)
+    positioned directly above a large prominent metric (22pt, bold, #0F172A).
+    """
+    card = tk.Frame(
+        parent,
+        bg=COLOR_CARD_BG,
+        bd=1,
+        relief=tk.SOLID,
+        highlightbackground=COLOR_CARD_BORDER,
+        highlightthickness=1,
+        padx=16,
+        pady=14
+    )
+    
+    top_r = tk.Frame(card, bg=COLOR_CARD_BG)
+    top_r.pack(fill=tk.X)
+    
+    if icon:
+        lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=COLOR_CARD_BG)
+        lbl_ic.pack(side=tk.LEFT, padx=(0, 4))
+        
+    lbl_title = tk.Label(
+        top_r,
+        text=title.upper(),
+        font=FONT_KPI_LABEL,
+        fg=COLOR_TEXT_MUTED,
+        bg=COLOR_CARD_BG
+    )
+    lbl_title.pack(side=tk.LEFT)
+    
+    val_fg = accent_color or COLOR_TEXT_MAIN
+    lbl_val = tk.Label(
+        card,
+        text=str(value),
+        font=FONT_KPI_NUM,
+        fg=val_fg,
+        bg=COLOR_CARD_BG
+    )
+    lbl_val.pack(anchor=tk.W, pady=(4, 0))
+    
+    return card, lbl_val
+
 def create_metric_chip(parent, title, value="0", icon="", bg_col=None, fg_col=None, border_col=None):
     """Creates a modern SaaS KPI metric chip."""
     b_bg = bg_col or COLOR_BADGE_BLUE_BG
     b_fg = fg_col or COLOR_BADGE_BLUE_FG
-    b_border = border_col or b_bg
-    card = tk.Frame(parent, bg=b_bg, bd=1, relief=tk.SOLID, highlightbackground=b_border, highlightthickness=1, padx=12, pady=7)
+    b_border = border_col or COLOR_CARD_BORDER
+    card = tk.Frame(parent, bg=b_bg, bd=1, relief=tk.SOLID, highlightbackground=b_border, highlightthickness=1, padx=14, pady=10)
     top_r = tk.Frame(card, bg=b_bg)
     top_r.pack(fill=tk.X)
     if icon:
         lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=b_bg)
-        lbl_ic.pack(side=tk.LEFT)
-    lbl_t = tk.Label(top_r, text=f" {title}", font=(FONT_FAMILY, 8, "bold"), fg=b_fg, bg=b_bg)
+        lbl_ic.pack(side=tk.LEFT, padx=(0, 4))
+    lbl_t = tk.Label(top_r, text=title.upper(), font=FONT_KPI_LABEL, fg=COLOR_TEXT_MUTED if not fg_col else b_fg, bg=b_bg)
     lbl_t.pack(side=tk.LEFT)
-    lbl_val = tk.Label(card, text=str(value), font=(FONT_FAMILY, 15, "bold"), fg=b_fg, bg=b_bg)
+    lbl_val = tk.Label(card, text=str(value), font=FONT_KPI_NUM, fg=b_fg, bg=b_bg)
     lbl_val.pack(anchor=tk.W, pady=(2, 0))
     return card, lbl_val
 
 def setup_ttk_styles(root=None):
-    """Configures clean, modern TTK styling across macOS and Windows."""
+    """
+    Configures modern, flat ttk theme engine with zero 3D bevels,
+    custom Treeview styling (36px row height, soft blue highlight, flat header),
+    flat Combobox/Entry elements, and elevated Card frames.
+    """
     try:
         style = ttk.Style(root)
-        if IS_MAC and "clam" in style.theme_names():
+        
+        # Enforce 'clam' theme across all platforms to completely eliminate OS-native 3D bevels
+        if "clam" in style.theme_names():
             style.theme_use("clam")
         
-        # Modern Flat Treeview
+        # 1. Base Frames & Panels
+        style.configure("TFrame", background=COLOR_BG_LIGHT)
+        style.configure("Card.TFrame", background=COLOR_CARD_BG, relief="flat", borderwidth=0)
+        
+        # 2. Modern Flat Data Grid (Treeview): 36px row height, no exterior double borders
         style.configure("Treeview",
-                        font=(FONT_FAMILY, 9),
-                        rowheight=28,
+                        font=(FONT_FAMILY, 10),
+                        rowheight=36,
                         background=COLOR_CARD_BG,
                         foreground=COLOR_TEXT_MAIN,
                         fieldbackground=COLOR_CARD_BG,
-                        borderwidth=0)
+                        borderwidth=0,
+                        relief="flat")
+        
+        # Headers: Light slate background (#F8FAFC), subtle dividers, bold muted text
         style.configure("Treeview.Heading",
                         font=(FONT_FAMILY, 9, "bold"),
-                        background="#F1F5F9",
-                        foreground="#334155",
+                        background=COLOR_BG_LIGHT,
+                        foreground=COLOR_TEXT_MUTED,
                         relief="flat",
-                        padding=(6, 6))
+                        borderwidth=0,
+                        padding=(10, 8))
+        
+        # Selection: Soft blue highlight (#EFF6FF) with crisp dark text (#1D4ED8)
         style.map("Treeview",
-                  background=[("selected", COLOR_SECONDARY)],
-                  foreground=[("selected", "#FFFFFF")])
+                  background=[("selected", "#EFF6FF")],
+                  foreground=[("selected", "#1D4ED8")])
         style.map("Treeview.Heading",
                   background=[("active", "#E2E8F0")])
-
-        # Modern Progressbar
-        style.configure("Horizontal.TProgressbar",
-                        troughcolor="#E2E8F0",
-                        background=COLOR_ACCENT,
-                        lightcolor=COLOR_ACCENT,
-                        darkcolor=COLOR_ACCENT,
-                        bordercolor="#E2E8F0",
-                        thickness=10)
-
-        # Style standard TEntry and TCombobox to avoid macOS Dark Mode invisible text
+        
+        # 3. Modern Flat Combobox
+        style.configure("TCombobox",
+                        foreground=COLOR_TEXT_MAIN,
+                        background=COLOR_CARD_BG,
+                        fieldbackground=COLOR_CARD_BG,
+                        darkcolor=COLOR_INPUT_BORDER,
+                        lightcolor=COLOR_INPUT_BORDER,
+                        bordercolor=COLOR_INPUT_BORDER,
+                        arrowcolor=COLOR_TEXT_MUTED,
+                        insertcolor=COLOR_TEXT_MAIN,
+                        relief="flat",
+                        borderwidth=1,
+                        padding=(8, 6))
+        style.map("TCombobox",
+                  fieldbackground=[("readonly", COLOR_CARD_BG), ("focus", COLOR_CARD_BG)],
+                  bordercolor=[("focus", COLOR_SECONDARY), ("active", COLOR_SECONDARY)],
+                  selectbackground=[("readonly", "#EFF6FF")],
+                  selectforeground=[("readonly", COLOR_TEXT_MAIN)],
+                  foreground=[("readonly", COLOR_TEXT_MAIN)])
+        
+        # 4. Modern Flat Entry
         style.configure("TEntry",
                         foreground=COLOR_TEXT_MAIN,
                         fieldbackground=COLOR_CARD_BG,
+                        bordercolor=COLOR_INPUT_BORDER,
+                        lightcolor=COLOR_INPUT_BORDER,
+                        darkcolor=COLOR_INPUT_BORDER,
                         insertcolor=COLOR_TEXT_MAIN,
-                        padding=4)
-        style.configure("TCombobox",
-                        foreground=COLOR_TEXT_MAIN,
-                        fieldbackground=COLOR_CARD_BG,
-                        insertcolor=COLOR_TEXT_MAIN,
-                        padding=4)
-        style.map("TCombobox",
-                  fieldbackground=[("readonly", COLOR_CARD_BG)],
-                  selectbackground=[("readonly", COLOR_SECONDARY)],
-                  selectforeground=[("readonly", "#FFFFFF")],
-                  foreground=[("readonly", COLOR_TEXT_MAIN)])
+                        relief="flat",
+                        borderwidth=1,
+                        padding=(8, 6))
+        style.map("TEntry",
+                  bordercolor=[("focus", COLOR_SECONDARY)])
+        
+        # 5. Flat Progressbar
+        style.configure("Horizontal.TProgressbar",
+                        troughcolor="#E2E8F0",
+                        background=COLOR_SECONDARY,
+                        lightcolor=COLOR_SECONDARY,
+                        darkcolor=COLOR_SECONDARY,
+                        bordercolor="#E2E8F0",
+                        thickness=8)
+        
+        # 6. Flat Scrollbars
+        style.configure("Vertical.TScrollbar",
+                        background="#CBD5E1",
+                        troughcolor=COLOR_BG_LIGHT,
+                        bordercolor=COLOR_BG_LIGHT,
+                        arrowcolor="#64748B",
+                        relief="flat",
+                        borderwidth=0)
+        style.configure("Horizontal.TScrollbar",
+                        background="#CBD5E1",
+                        troughcolor=COLOR_BG_LIGHT,
+                        bordercolor=COLOR_BG_LIGHT,
+                        arrowcolor="#64748B",
+                        relief="flat",
+                        borderwidth=0)
+        style.map("Vertical.TScrollbar",
+                  background=[("active", "#94A3B8")])
+        style.map("Horizontal.TScrollbar",
+                  background=[("active", "#94A3B8")])
     except Exception as e:
         print(f"TTK style configuration notice: {e}")
 
