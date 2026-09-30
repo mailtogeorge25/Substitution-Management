@@ -1,7 +1,7 @@
 -- ============================================================================
 -- CBSE CLASS 12 COMPUTER SCIENCE PROJECT
 -- SCHOOL STAFF MANAGEMENT, TIMETABLE & SUBSTITUTION SYSTEM
--- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (857 TIMETABLE SLOTS)
+-- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (939 TIMETABLE SLOTS)
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `school_management_db` DEFAULT CHARACTER SET utf8mb4;
@@ -223,7 +223,7 @@ INSERT INTO `users` (`user_id`, `username`, `password`, `role`, `teacher_id`) VA
 (64, 'Tintu', 'Tintu@123', 'TEACHER', 'T045'),
 (65, 'Vandhana', 'Vandhana@123', 'TEACHER', 'T046');
 
--- Insert Timetable Slots (857 Slots)
+-- Insert Timetable Slots (939 Slots)
 INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_name`, `division`, `subject`, `room_no`) VALUES
 (994, 'T025', 'Monday', 1, '10', 'B', 'Malayalam', 'Class Room'),
 (995, 'T025', 'Monday', 3, '10', 'A', 'Malayalam', 'Class Room'),
@@ -1081,7 +1081,89 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1909, 'T012', 'Friday', 4, '8', 'C', 'Chemistry', '8c'),
 (1910, 'T012', 'Friday', 5, '5', 'A', 'Science', '5a'),
 (1911, 'T012', 'Friday', 7, '6', 'C', 'Science', '6c'),
-(1912, 'T012', 'Friday', 8, '8', 'A', 'Chemistry', '8a');
+(1912, 'T012', 'Friday', 8, '8', 'A', 'Chemistry', '8a'),
+(1913, 'T034', 'Monday', 1, '6', 'A', 'Malayalam', '6a'),
+(1914, 'T034', 'Monday', 4, '6', 'B', 'Malayalam', '6b'),
+(1915, 'T034', 'Monday', 7, '4', 'B', 'Malayalam', '4b'),
+(1916, 'T034', 'Monday', 8, '6', 'C', 'Malayalam', '6c'),
+(1917, 'T034', 'Monday', 9, '4', 'A', 'Malayalam', '4a'),
+(1918, 'T034', 'Tuesday', 1, '6', 'A', 'Malayalam', '6a'),
+(1919, 'T034', 'Tuesday', 2, '6', 'C', 'Malayalam', '6c'),
+(1920, 'T034', 'Tuesday', 3, '4', 'B', 'Malayalam', '4b'),
+(1921, 'T034', 'Tuesday', 8, '6', 'B', 'Malayalam', '6b'),
+(1922, 'T034', 'Tuesday', 9, '4', 'A', 'Malayalam', '4a'),
+(1923, 'T034', 'Wednesday', 1, '6', 'A', 'Malayalam', '6a'),
+(1924, 'T034', 'Wednesday', 2, '4', 'A', 'Malayalam', '4a'),
+(1925, 'T034', 'Wednesday', 6, '6', 'C', 'Malayalam', '6c'),
+(1926, 'T034', 'Wednesday', 7, '6', 'B', 'Malayalam', '6b'),
+(1927, 'T034', 'Thursday', 1, '6', 'A', 'Malayalam', '6a'),
+(1928, 'T034', 'Thursday', 3, '6', 'B', 'Malayalam', '6b'),
+(1929, 'T034', 'Thursday', 4, '6', 'C', 'Malayalam', '6c'),
+(1930, 'T034', 'Thursday', 5, '4', 'A', 'Malayalam', '4a'),
+(1931, 'T034', 'Thursday', 6, '4', 'A', 'VE', '4a'),
+(1932, 'T034', 'Thursday', 8, '4', 'B', 'VE', '4b'),
+(1933, 'T034', 'Thursday', 9, '4', 'B', 'Malayalam', '4b'),
+(1934, 'T034', 'Friday', 1, '6', 'A', 'Malayalam', '6a'),
+(1935, 'T034', 'Friday', 2, '4', 'A', 'Malayalam', '4a'),
+(1936, 'T034', 'Friday', 3, '4', 'B', 'Malayalam', '4b'),
+(1937, 'T034', 'Friday', 4, '4', 'B', 'Malayalam', '4b'),
+(1938, 'T034', 'Friday', 5, '6', 'C', 'Malayalam', '6c'),
+(1939, 'T034', 'Friday', 7, '6', 'B', 'Malayalam', '6b'),
+(1940, 'T004', 'Monday', 2, '1', 'A', 'English', '1a'),
+(1941, 'T004', 'Monday', 3, '2', 'B', 'English', '2b'),
+(1942, 'T004', 'Monday', 6, '1', 'C', 'English', '1c'),
+(1943, 'T004', 'Monday', 7, '1', 'C', 'English', '1c'),
+(1944, 'T004', 'Monday', 9, '1', 'A', 'English', '1a'),
+(1945, 'T004', 'Tuesday', 1, '3', 'C', 'English', '3c'),
+(1946, 'T004', 'Tuesday', 2, '1', 'A', 'English', '1a'),
+(1947, 'T004', 'Tuesday', 3, '2', 'B', 'English', '2b'),
+(1948, 'T004', 'Tuesday', 5, '2', 'A', 'English', '2a'),
+(1949, 'T004', 'Tuesday', 6, '1', 'C', 'English', '1c'),
+(1950, 'T004', 'Tuesday', 8, '2', 'A', 'English', '2a'),
+(1951, 'T004', 'Tuesday', 9, '2', 'B', 'English', '2b'),
+(1952, 'T004', 'Wednesday', 2, '1', 'C', 'English', '1c'),
+(1953, 'T004', 'Wednesday', 3, '1', 'A', 'English', '1a'),
+(1954, 'T004', 'Wednesday', 4, '2', 'A', 'English', '2a'),
+(1955, 'T004', 'Wednesday', 5, '3', 'C', 'English', '3c'),
+(1956, 'T004', 'Thursday', 2, '3', 'C', 'English', '3c'),
+(1957, 'T004', 'Thursday', 3, '1', 'C', 'English', '1c'),
+(1958, 'T004', 'Thursday', 5, '3', 'A', 'English', '3a'),
+(1959, 'T004', 'Thursday', 6, '2', 'B', 'English', '2b'),
+(1960, 'T004', 'Thursday', 7, '1', 'A', 'English', '1a'),
+(1961, 'T004', 'Thursday', 8, '2', 'A', 'English', '2a'),
+(1962, 'T004', 'Thursday', 9, '2', 'B', 'English', '2b'),
+(1963, 'T004', 'Friday', 1, '3', 'C', 'English', '3c'),
+(1964, 'T004', 'Friday', 3, '2', 'A', 'English', '2a'),
+(1965, 'T004', 'Friday', 4, '3', 'A', 'English', '3a'),
+(1966, 'T004', 'Friday', 6, '1', 'A', 'English', '1a'),
+(1967, 'T004', 'Friday', 7, '1', 'C', 'English', '1c'),
+(1968, 'T004', 'Friday', 8, '2', 'B', 'English', '2b'),
+(1969, 'T004', 'Friday', 9, '2', 'A', 'English', '2a'),
+(1970, 'T041', 'Monday', 2, '2', 'A', 'Physical Education', '2a'),
+(1971, 'T041', 'Monday', 4, '3', 'B', 'Physical Education', '3b'),
+(1972, 'T041', 'Monday', 6, '3', 'A', 'Physical Education', '3a'),
+(1973, 'T041', 'Monday', 7, '4', 'A', 'Physical Education', '4a'),
+(1974, 'T041', 'Monday', 8, '5', 'B', 'Physical Education', '5b'),
+(1975, 'T041', 'Tuesday', 2, '4', 'B', 'Physical Education', '4b'),
+(1976, 'T041', 'Tuesday', 5, '2', 'B', 'Physical Education', '2b'),
+(1977, 'T041', 'Tuesday', 6, '1', 'A', 'Physical Education', '1a'),
+(1978, 'T041', 'Tuesday', 8, '1', 'C', 'Physical Education', '1c'),
+(1979, 'T041', 'Tuesday', 9, '3', 'B', 'Physical Education', '3b'),
+(1980, 'T041', 'Wednesday', 4, '3', 'C', 'Physical Education', '3c'),
+(1981, 'T041', 'Wednesday', 5, '1', 'C', 'Physical Education', '1c'),
+(1982, 'T041', 'Wednesday', 8, '4', 'A', 'Physical Education', '4a'),
+(1983, 'T041', 'Wednesday', 9, '1', 'B', 'Physical Education', '1b'),
+(1984, 'T041', 'Thursday', 2, '2', 'C', 'Physical Education', '2c'),
+(1985, 'T041', 'Thursday', 4, '2', 'A', 'Physical Education', '2a'),
+(1986, 'T041', 'Thursday', 5, '4', 'B', 'Physical Education', '4b'),
+(1987, 'T041', 'Thursday', 6, '3', 'A', 'Physical Education', '3a'),
+(1988, 'T041', 'Thursday', 8, '1', 'A', 'Physical Education', '1a'),
+(1989, 'T041', 'Thursday', 9, '5', 'A', 'Physical Education', '5a'),
+(1990, 'T041', 'Friday', 3, '5', 'A', 'Physical Education', '5a'),
+(1991, 'T041', 'Friday', 5, '1', 'B', 'Physical Education', '1b'),
+(1992, 'T041', 'Friday', 6, '5', 'B', 'Physical Education', '5b'),
+(1993, 'T041', 'Friday', 7, '2', 'B', 'Physical Education', '2b'),
+(1994, 'T041', 'Friday', 9, '3', 'C', 'Physical Education', '3c');
 
 -- Insert Teacher Priority Classes (1 Entries)
 INSERT INTO `teacher_priority_class` (`teacher_id`, `class_name`, `division`) VALUES
