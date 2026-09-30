@@ -23,9 +23,9 @@ class HODDashboard(tk.Tk):
         config.setup_adaptive_window(
             self,
             base_width=1100,
-            base_height=680,
-            min_width=820,
-            min_height=500,
+            base_height=650,
+            min_width=800,
+            min_height=460,
             allow_resize=True,
             auto_maximize_compact=True
         )
@@ -36,7 +36,7 @@ class HODDashboard(tk.Tk):
         self.show_overview_tab()
 
     def center_window(self):
-        config.setup_adaptive_window(self, 1100, 680, min_width=820, min_height=500, allow_resize=True)
+        config.setup_adaptive_window(self, 1100, 650, min_width=800, min_height=460, allow_resize=True)
 
     def create_header(self):
         header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=58)

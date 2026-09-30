@@ -101,11 +101,35 @@ def setup_adaptive_window(window, base_width, base_height, min_width=None, min_h
     screen_w = window.winfo_screenwidth()
     screen_h = window.winfo_screenheight()
 
-    # Reserve safe margin for OS taskbar (bottom/top) and window title bar:
-    # On Windows/Linux, taskbar is typically 40-60px.
-    # On macOS, menu bar + dock is typically 60-80px.
-    usable_h = max(380, screen_h - 75)
-    usable_w = max(480, screen_w - 30)
+    work_x = 0
+    work_y = 0
+    usable_w = screen_w
+    usable_h = screen_h
+
+    # Query OS-specific work area (excludes taskbar/dock and system panels)
+    if IS_WINDOWS:
+        try:
+            import ctypes
+            from ctypes import wintypes
+            rect = wintypes.RECT()
+            # SPI_GETWORKAREA = 0x0030
+            if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+                work_x = rect.left
+                work_y = rect.top
+                usable_w = max(480, rect.right - rect.left)
+                usable_h = max(380, rect.bottom - rect.top)
+            else:
+                usable_h = max(380, screen_h - 85)
+                usable_w = max(480, screen_w - 20)
+        except Exception:
+            usable_h = max(380, screen_h - 85)
+            usable_w = max(480, screen_w - 20)
+    elif IS_MAC:
+        usable_h = max(380, screen_h - 75)
+        usable_w = max(480, screen_w - 30)
+    else:
+        usable_h = max(380, screen_h - 80)
+        usable_w = max(480, screen_w - 20)
 
     # Determine optimal responsive dimensions
     target_w = min(base_width, usable_w)
@@ -126,9 +150,9 @@ def setup_adaptive_window(window, base_width, base_height, min_width=None, min_h
     window.minsize(min_w, min_h)
     window.resizable(allow_resize, allow_resize)
 
-    # Center window on screen
-    x = max(0, (screen_w - target_w) // 2)
-    y = max(0, (screen_h - target_h) // 2)
+    # Center window within the visible work area (guarantees no taskbar occlusion)
+    x = work_x + max(0, (usable_w - target_w) // 2)
+    y = work_y + max(0, (usable_h - target_h) // 2)
     window.geometry(f"{target_w}x{target_h}+{x}+{y}")
 
     # For compact screens (e.g. 1366x768 or 1280x720 in school computer labs),

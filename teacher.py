@@ -28,9 +28,9 @@ class TeacherDashboard(tk.Tk):
         config.setup_adaptive_window(
             self,
             base_width=980,
-            base_height=700,
-            min_width=780,
-            min_height=500,
+            base_height=650,
+            min_width=750,
+            min_height=460,
             allow_resize=True,
             auto_maximize_compact=True
         )
@@ -38,7 +38,7 @@ class TeacherDashboard(tk.Tk):
         self.create_mobile_shell()
 
     def center_window(self):
-        config.setup_adaptive_window(self, 980, 700, min_width=780, min_height=500, allow_resize=True)
+        config.setup_adaptive_window(self, 980, 650, min_width=750, min_height=460, allow_resize=True)
 
     def create_mobile_shell(self):
         # Emulated Modern Dashboard Shell Card

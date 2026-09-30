@@ -24,9 +24,9 @@ class AdminDashboard(tk.Tk):
         config.setup_adaptive_window(
             self,
             base_width=1180,
-            base_height=720,
-            min_width=850,
-            min_height=520,
+            base_height=670,
+            min_width=820,
+            min_height=480,
             allow_resize=True,
             auto_maximize_compact=True
         )
@@ -45,7 +45,7 @@ class AdminDashboard(tk.Tk):
         self.show_teachers_tab()
 
     def center_window(self):
-        config.setup_adaptive_window(self, 1180, 720, min_width=850, min_height=520, allow_resize=True)
+        config.setup_adaptive_window(self, 1180, 670, min_width=820, min_height=480, allow_resize=True)
 
     def create_header(self):
         header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=58)
@@ -285,7 +285,7 @@ class AdminDashboard(tk.Tk):
         paned.add(form_frame, width=340)
 
         lbl_form_head = tk.Label(form_frame, text="Add / Edit Staff Member", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
-        lbl_form_head.pack(anchor=tk.W, pady=(0, 15))
+        lbl_form_head.pack(anchor=tk.W, pady=(0, 10))
 
         fields = [
             ("Teacher ID:", "tid", "e.g. T016"),
@@ -298,16 +298,16 @@ class AdminDashboard(tk.Tk):
         self.teacher_entries = {}
         for label_text, key, placeholder in fields:
             lbl = tk.Label(form_frame, text=label_text, font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-            lbl.pack(anchor=tk.W, pady=(4, 0))
+            lbl.pack(anchor=tk.W, pady=(3, 0))
             if key == "subject":
                 ent = ttk.Combobox(form_frame, values=config.SUBJECTS, font=config.FONT_BODY)
             else:
                 ent = PlaceholderEntry(form_frame, placeholder=placeholder or "", is_password=(key == "pass"), font=config.FONT_BODY)
-            ent.pack(fill=tk.X, pady=(0, 8))
+            ent.pack(fill=tk.X, pady=(0, 5))
             self.teacher_entries[key] = ent
 
         btn_frame = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
-        btn_frame.pack(fill=tk.X, pady=15)
+        btn_frame.pack(fill=tk.X, pady=(10, 4))
 
         btn_add = Button(btn_frame, text="➕ Add Staff", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.add_teacher)
         btn_add.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
@@ -605,15 +605,9 @@ class AdminDashboard(tk.Tk):
         self.tt_tree.column("subject", width=130)
         self.tt_tree.column("room", width=90)
 
-        scrollbar_y = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.tt_tree.yview)
-        scrollbar_x = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.tt_tree.xview)
-        self.tt_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
-        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
-        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
-        self.tt_tree.pack(fill=tk.BOTH, expand=True)
-
+        # Action Bar (Pinned to BOTTOM first so it's guaranteed visible)
         action_bar_tt = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
-        action_bar_tt.pack(fill=tk.X, pady=(10, 0))
+        action_bar_tt.pack(side=tk.BOTTOM, fill=tk.X, pady=(8, 0))
 
         btn_del_all_tt = Button(
             action_bar_tt,
@@ -636,6 +630,13 @@ class AdminDashboard(tk.Tk):
             command=self.delete_tt_entry
         )
         btn_del_tt.pack(side=tk.RIGHT, ipady=5)
+
+        scrollbar_y = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.tt_tree.yview)
+        scrollbar_x = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.tt_tree.xview)
+        self.tt_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
+        self.tt_tree.pack(fill=tk.BOTH, expand=True)
 
         self.load_timetable_tree()
 
@@ -824,9 +825,13 @@ class AdminDashboard(tk.Tk):
 
         class_room_map = timetable.get_class_default_rooms()
 
+        # Bottom Action Bar (Pinned to BOTTOM first so buttons are ALWAYS visible on screen)
+        act_bar = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT)
+        act_bar.pack(side=tk.BOTTOM, fill=tk.X, padx=15, pady=(4, 10))
+
         # Scrollable Grid Container
         grid_container = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
-        grid_container.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
+        grid_container.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=15, pady=(0, 6))
 
         # Grid definitions matching paper sheet
         headers = [
@@ -1012,10 +1017,6 @@ class AdminDashboard(tk.Tk):
             command=lambda: load_teacher_into_grid(cmb_teacher.get().split(" - ")[0]) if cmb_teacher.get() else None
         )
         btn_load.grid(row=0, column=6, padx=5, sticky="w")
-
-        # Bottom Action Bar
-        act_bar = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT)
-        act_bar.pack(fill=tk.X, padx=15, pady=(0, 15))
 
         def save_grid():
             t_sel = cmb_teacher.get()
@@ -1325,16 +1326,9 @@ class AdminDashboard(tk.Tk):
         self.leave_tree.column("reason", width=150)
         self.leave_tree.column("status", width=90)
 
-        scrollbar_y = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.leave_tree.yview)
-        scrollbar_x = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.leave_tree.xview)
-        self.leave_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
-        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
-        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
-        self.leave_tree.pack(fill=tk.BOTH, expand=True)
-
-        # Leave Action Bar (Undo / Cancel Leave)
+        # Leave Action Bar (Pinned to BOTTOM first so it's guaranteed visible)
         action_bar = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
-        action_bar.pack(fill=tk.X, pady=(10, 0))
+        action_bar.pack(side=tk.BOTTOM, fill=tk.X, pady=(8, 0))
 
         btn_undo_leave = Button(
             action_bar,
@@ -1355,6 +1349,13 @@ class AdminDashboard(tk.Tk):
             bg=config.COLOR_CARD_BG
         )
         lbl_undo_hint.pack(side=tk.LEFT, pady=5)
+
+        scrollbar_y = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.leave_tree.yview)
+        scrollbar_x = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.leave_tree.xview)
+        self.leave_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
+        self.leave_tree.pack(fill=tk.BOTH, expand=True)
 
         self.leave_tree.bind("<Double-1>", lambda e: self.process_undo_leave())
         self.leave_tree.bind("<Delete>", lambda e: self.process_undo_leave())
@@ -1781,14 +1782,7 @@ class AdminDashboard(tk.Tk):
         self.cand_tree.column("subs_today", width=80, anchor="center")
         self.cand_tree.column("priority", width=85, anchor="center")
 
-        scrollbar_c = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.cand_tree.yview)
-        scrollbar_cx = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.cand_tree.xview)
-        self.cand_tree.configure(yscrollcommand=scrollbar_c.set, xscrollcommand=scrollbar_cx.set)
-        scrollbar_c.pack(side=tk.RIGHT, fill=tk.Y)
-        scrollbar_cx.pack(side=tk.BOTTOM, fill=tk.X)
-        self.cand_tree.pack(fill=tk.BOTH, expand=True)
-
-        # Bottom Action Footer Bar
+        # Bottom Action Footer Bar (Pinned to BOTTOM first so action buttons are never pushed off screen)
         act_frame = tk.Frame(
             right_frame,
             bg="#F8FAFC",
@@ -1799,7 +1793,7 @@ class AdminDashboard(tk.Tk):
             padx=8,
             pady=8
         )
-        act_frame.pack(fill=tk.X, pady=(10, 0))
+        act_frame.pack(side=tk.BOTTOM, fill=tk.X, pady=(8, 0))
 
         self.btn_confirm_sub = Button(
             act_frame,
@@ -1862,6 +1856,13 @@ class AdminDashboard(tk.Tk):
             command=self.skip_slot
         )
         self.btn_skip_sub.pack(side=tk.LEFT, padx=3, ipady=6)
+
+        scrollbar_c = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.cand_tree.yview)
+        scrollbar_cx = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.cand_tree.xview)
+        self.cand_tree.configure(yscrollcommand=scrollbar_c.set, xscrollcommand=scrollbar_cx.set)
+        scrollbar_c.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_cx.pack(side=tk.BOTTOM, fill=tk.X)
+        self.cand_tree.pack(fill=tk.BOTH, expand=True)
 
     def load_affected_periods_for_sub(self):
         t_sel = self.cmb_sub_absent_teacher.get()

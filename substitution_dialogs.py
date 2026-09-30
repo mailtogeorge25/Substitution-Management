@@ -97,9 +97,35 @@ class AutoSubstitutionProgressDialog(tk.Toplevel):
         )
         lbl_sub.pack(anchor=tk.W, pady=(4, 0))
 
-        # Main Body Container
+        # 5. Bottom Action Bar (Pinned to BOTTOM first so it is never clipped or pushed off screen)
+        self.bot_bar = tk.Frame(self, bg="#FFFFFF", bd=1, relief=tk.SOLID, highlightbackground="#E2E8F0", highlightthickness=1, padx=16, pady=10)
+        self.bot_bar.pack(side=tk.BOTTOM, fill=tk.X)
+
+        self.lbl_bot_hint = tk.Label(
+            self.bot_bar,
+            text="⚡ Evaluating teachers with workload-balancing & leave protection...",
+            font=(FONT_FAMILY, 9),
+            fg="#64748B",
+            bg="#FFFFFF"
+        )
+        self.lbl_bot_hint.pack(side=tk.LEFT)
+
+        self.btn_done = Button(
+            self.bot_bar,
+            text="✔ Close & View Results",
+            font=config.FONT_BODY_BOLD,
+            bg=config.COLOR_ACCENT,
+            fg="white",
+            bd=0,
+            cursor="hand2",
+            padx=14,
+            command=self._on_close
+        )
+        # Initially hidden until worker completes
+
+        # Main Body Container (Expands in remaining available height)
         body = tk.Frame(self, bg="#F8FAFC", padx=16, pady=12)
-        body.pack(fill=tk.BOTH, expand=True)
+        body.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         # 2. Progress Card
         prog_card = tk.Frame(body, bg="#FFFFFF", bd=1, relief=tk.SOLID, highlightbackground="#E2E8F0", highlightthickness=1, padx=14, pady=10)
@@ -142,7 +168,6 @@ class AutoSubstitutionProgressDialog(tk.Toplevel):
         kpi_frame = tk.Frame(body, bg="#F8FAFC")
         kpi_frame.pack(fill=tk.X, pady=(0, 10))
 
-        # Helper to create styled metric chip
         def create_chip(parent, title, bg_col, fg_col, border_col):
             chip = tk.Frame(parent, bg=bg_col, bd=1, relief=tk.SOLID, highlightbackground=border_col, highlightthickness=1, padx=10, pady=6)
             lbl_num = tk.Label(chip, text="0", font=(FONT_FAMILY, 14, "bold"), fg=fg_col, bg=bg_col)
@@ -190,32 +215,6 @@ class AutoSubstitutionProgressDialog(tk.Toplevel):
         self.txt_log.tag_config("TAG_UNASSIGNED", foreground="#F87171")
         self.txt_log.tag_config("TAG_INFO", foreground="#94A3B8")
         self.txt_log.tag_config("TAG_COMPLETE", foreground="#60A5FA", font=("Courier New", 9, "bold"))
-
-        # 5. Bottom Action Bar
-        self.bot_bar = tk.Frame(self, bg="#FFFFFF", bd=1, relief=tk.SOLID, highlightbackground="#E2E8F0", highlightthickness=1, padx=16, pady=10)
-        self.bot_bar.pack(fill=tk.X)
-
-        self.lbl_bot_hint = tk.Label(
-            self.bot_bar,
-            text="⚡ Evaluating teachers with workload-balancing & leave protection...",
-            font=(FONT_FAMILY, 9),
-            fg="#64748B",
-            bg="#FFFFFF"
-        )
-        self.lbl_bot_hint.pack(side=tk.LEFT)
-
-        self.btn_done = Button(
-            self.bot_bar,
-            text="✔ Close & View Results",
-            font=config.FONT_BODY_BOLD,
-            bg=config.COLOR_ACCENT,
-            fg="white",
-            bd=0,
-            cursor="hand2",
-            padx=14,
-            command=self._on_close
-        )
-        # Initially hidden until worker completes
 
     def _log(self, text, tag="TAG_INFO"):
         now_str = datetime.datetime.now().strftime("%H:%M:%S")
