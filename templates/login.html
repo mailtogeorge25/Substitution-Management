@@ -67,37 +67,7 @@
       margin-bottom: 20px;
     }
     
-    /* Segmented Role Pill */
-    .role-segmented {
-      display: flex;
-      background: #F1F5F9;
-      border: 1px solid #E2E8F0;
-      border-radius: 10px;
-      padding: 3px;
-      margin-bottom: 20px;
-      gap: 2px;
-    }
-    .role-btn {
-      flex: 1;
-      padding: 7px 0;
-      background: transparent;
-      border: none;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      color: #64748B;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      text-align: center;
-    }
-    .role-btn.active {
-      background: #0F172A;
-      color: #FFFFFF;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    }
-    .role-btn:hover:not(.active) {
-      color: #0F172A;
-    }
+
 
     .alert-error {
       background: #FEF2F2;
@@ -181,31 +151,7 @@
       transform: scale(0.99);
     }
 
-    .demo-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 16px;
-      padding-top: 14px;
-      border-top: 1px solid #F1F5F9;
-      font-size: 11px;
-      color: #94A3B8;
-    }
-    .demo-chip {
-      background: #F8FAFC;
-      border: 1px solid #E2E8F0;
-      padding: 3px 8px;
-      border-radius: 6px;
-      color: #475569;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.1s ease;
-    }
-    .demo-chip:hover {
-      background: #F1F5F9;
-      color: #0F172A;
-      border-color: #CBD5E1;
-    }
+
 
     .footer-note {
       text-align: center;
@@ -230,15 +176,8 @@
         <span>🏫</span> GOOD SHEPHERD'S CENTRAL SCHOOL • Teacher Portal
       </div>
 
-      <div class="card-title">Sign In to Your Account</div>
-      <div class="card-subtitle">Select your role and enter credentials to continue</div>
-
-      <!-- Segmented Role Selector -->
-      <div class="role-segmented">
-        <button type="button" class="role-btn active" id="btn-admin" onclick="setRole('ADMIN')">Admin</button>
-        <button type="button" class="role-btn" id="btn-teacher" onclick="setRole('TEACHER')">Teacher</button>
-        <button type="button" class="role-btn" id="btn-hod" onclick="setRole('HOD')">Principal</button>
-      </div>
+      <div class="card-title">Teacher Sign In</div>
+      <div class="card-subtitle">Enter your Teacher ID or Username and Password to access your daily schedule and substitutions.</div>
 
       {% if error %}
       <div class="alert-error">
@@ -248,12 +187,10 @@
       {% endif %}
 
       <form method="POST" action="/login" autocomplete="on">
-        <input type="hidden" name="role" id="selected_role" value="ADMIN">
-
         <div class="form-group">
-          <label for="username" id="label-user">Username or Staff ID</label>
+          <label for="username">Teacher ID or Username</label>
           <div class="input-wrapper">
-            <input type="text" id="username" name="username" placeholder="e.g. admin or username" required autofocus autocapitalize="none">
+            <input type="text" id="username" name="username" placeholder="e.g. T001 or Username" required autofocus autocapitalize="none">
           </div>
         </div>
 
@@ -267,14 +204,6 @@
 
         <button type="submit" class="btn-submit">Sign In  →</button>
       </form>
-
-      <!-- Quick Demo Accounts -->
-      <div class="demo-bar">
-        <span>Quick Demo:</span>
-        <button type="button" class="demo-chip" onclick="quickFill('admin', 'admin123', 'ADMIN')">Admin</button>
-        <button type="button" class="demo-chip" onclick="quickFill('Meriline', 'Meriline@123', 'TEACHER')">Teacher</button>
-        <button type="button" class="demo-chip" onclick="quickFill('hod', 'hod123', 'HOD')">Principal</button>
-      </div>
     </div>
 
     <div class="footer-note">
@@ -283,31 +212,6 @@
   </div>
 
   <script>
-    function setRole(role) {
-      document.getElementById('selected_role').value = role;
-      document.querySelectorAll('.role-btn').forEach(btn => btn.classList.remove('active'));
-
-      const userInp = document.getElementById('username');
-      const labelUser = document.getElementById('label-user');
-
-      if (role === 'ADMIN') {
-        document.getElementById('btn-admin').classList.add('active');
-        userInp.placeholder = "e.g. admin or username";
-      } else if (role === 'TEACHER') {
-        document.getElementById('btn-teacher').classList.add('active');
-        userInp.placeholder = "e.g. T026 or username";
-      } else if (role === 'HOD') {
-        document.getElementById('btn-hod').classList.add('active');
-        userInp.placeholder = "e.g. principal or hod";
-      }
-    }
-
-    function quickFill(u, p, r) {
-      setRole(r);
-      document.getElementById('username').value = u;
-      document.getElementById('password').value = p;
-    }
-
     function togglePasswordVisibility() {
       const pass = document.getElementById("password");
       const btn = event.target;

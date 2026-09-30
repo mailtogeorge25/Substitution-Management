@@ -15,118 +15,74 @@ app.permanent_session_lifetime = datetime.timedelta(days=30)
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if "user_id" not in session and "teacher_id" not in session:
+        if "teacher_id" not in session:
             return redirect(url_for("login"))
         return f(*args, **kwargs)
     return decorated_function
 
 @app.route("/")
 def index():
-    if "user_id" in session or "teacher_id" in session:
-        if session.get("role") in ("ADMIN", "HOD"):
-            return redirect(url_for("admin_dashboard"))
+    if "teacher_id" in session:
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    if "user_id" in session or "teacher_id" in session:
-        if session.get("role") in ("ADMIN", "HOD"):
-            return redirect(url_for("admin_dashboard"))
+    if "teacher_id" in session:
         return redirect(url_for("dashboard"))
 
     error = None
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "").strip()
-        selected_role = request.form.get("role", "ADMIN").strip().upper()
 
         if not username or not password:
-            error = "Please enter both Username/Teacher ID and Password."
+            error = "Please enter both Teacher ID/Username and Password."
             return render_template("login.html", error=error)
 
-        user = None
-        teacher = None
+        # Disallow administrative logins on the teacher web portal
+        if username.lower() in ("admin", "hod", "principal"):
+            error = "This web portal is for faculty and teachers only. School administrators must use the desktop application."
+            return render_template("login.html", error=error)
 
-        # 1. Check users table (case-insensitive for username)
+        # 1. Check users table for registered teachers
         user_row = database.fetch_one(
             "SELECT * FROM users WHERE LOWER(username) = LOWER(%s) AND password = %s",
             (username, password)
         )
-        
-        # Support 'principal' alias for 'hod'
-        if not user_row and username.lower() == "principal" and password in ("principal123", "hod123"):
-            user_row = database.fetch_one("SELECT * FROM users WHERE LOWER(username) = 'hod'")
-
+        teacher = None
         if user_row:
-            user = user_row
-            if user.get("teacher_id"):
+            if user_row.get("role") in ("ADMIN", "HOD"):
+                error = "This web portal is for faculty and teachers only. School administrators must use the desktop application."
+                return render_template("login.html", error=error)
+            if user_row.get("teacher_id"):
                 teacher = database.fetch_one(
                     "SELECT * FROM teachers WHERE teacher_id = %s",
-                    (user["teacher_id"],)
+                    (user_row["teacher_id"],)
                 )
 
         # 2. Check teachers table directly by teacher_id or username
-        if not user:
-            t_row = database.fetch_one(
+        if not teacher:
+            teacher = database.fetch_one(
                 "SELECT * FROM teachers WHERE (LOWER(username) = LOWER(%s) OR LOWER(teacher_id) = LOWER(%s)) AND password = %s",
                 (username, username, password)
             )
-            # Handle common typo 'merline' -> 'Meriline'
-            if not t_row and username.lower() == "merline" and password in ("Merline@123", "merline123", "Meriline@123"):
-                t_row = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = 'T026'")
 
-            if t_row:
-                teacher = t_row
-                user = {
-                    "user_id": 0,
-                    "username": teacher["username"],
-                    "password": teacher["password"],
-                    "role": "TEACHER",
-                    "teacher_id": teacher["teacher_id"]
-                }
-
-        if user:
-            role = user.get("role", "TEACHER").upper()
-
-            if teacher and teacher.get("status") != "ACTIVE":
+        if teacher:
+            if teacher.get("status") != "ACTIVE":
                 error = "Your teacher account is currently inactive. Contact school admin."
                 return render_template("login.html", error=error)
 
             session.permanent = True
-            session["user_id"] = user.get("user_id", 0)
-            session["username"] = user.get("username", username)
-            session["role"] = role
-
-            if teacher:
-                session["teacher_id"] = teacher["teacher_id"]
-                session["teacher_name"] = teacher["name"]
-                session["teacher_subject"] = teacher["subject"]
-            elif role == "ADMIN":
-                session["teacher_name"] = "System Administrator"
-                session["teacher_id"] = "ADMIN"
-                session["teacher_subject"] = "Administration"
-            elif role == "HOD":
-                session["teacher_name"] = "Principal / HOD"
-                session["teacher_id"] = "HOD"
-                session["teacher_subject"] = "Administration"
-
-            if role in ("ADMIN", "HOD"):
-                return redirect(url_for("admin_dashboard"))
-            else:
-                return redirect(url_for("dashboard"))
+            session["teacher_id"] = teacher["teacher_id"]
+            session["teacher_name"] = teacher["name"]
+            session["teacher_subject"] = teacher["subject"]
+            session["username"] = teacher.get("username", username)
+            return redirect(url_for("dashboard"))
         else:
             error = "Invalid Teacher ID/Username or Password. Please try again."
 
     return render_template("login.html", error=error)
-
-@app.route("/admin")
-@app.route("/admin_dashboard")
-@login_required
-def admin_dashboard():
-    if session.get("role") == "TEACHER":
-        return redirect(url_for("dashboard"))
-    return render_template("admin_dashboard.html")
 
 @app.route("/logout")
 def logout():
@@ -136,17 +92,7 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    teacher_id = session.get("teacher_id")
-    # If admin or HOD visits /dashboard, allow viewing a specific teacher or default to T001
-    if not teacher_id or teacher_id in ("ADMIN", "HOD"):
-        target_tid = request.args.get("teacher_id", "T001")
-        t_check = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (target_tid,))
-        if t_check:
-            teacher_id = target_tid
-        else:
-            first_t = database.fetch_one("SELECT teacher_id FROM teachers ORDER BY teacher_id ASC LIMIT 1")
-            teacher_id = first_t["teacher_id"] if first_t else "T001"
-
+    teacher_id = session["teacher_id"]
     teacher_data = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (teacher_id,))
     if not teacher_data:
         teacher_data = {

@@ -211,71 +211,9 @@ class LoginScreen(tk.Tk):
             cursor="hand2",
             command=self.handle_login
         )
-        btn_login.pack(fill=tk.X, ipady=6, pady=(0, 12))
+        btn_login.pack(fill=tk.X, ipady=6, pady=(0, 14))
 
-        # 6. Quick Demo Autofill Bar
-        quick_frame = tk.Frame(card, bg="#FFFFFF")
-        quick_frame.pack(fill=tk.X, pady=(0, 10))
-
-        lbl_quick = tk.Label(
-            quick_frame,
-            text="Quick Demo:",
-            font=(config.FONT_FAMILY, 8),
-            fg="#94A3B8",
-            bg="#FFFFFF"
-        )
-        lbl_quick.pack(side=tk.LEFT)
-
-        def quick_fill(u, p, r):
-            select_role_pill(r)
-            self.ent_user.delete(0, tk.END)
-            self.ent_user.insert(0, u)
-            self.ent_pass.delete(0, tk.END)
-            self.ent_pass.insert(0, p)
-
-        btn_q_admin = Button(
-            quick_frame,
-            text="Admin",
-            font=(config.FONT_FAMILY, 8, "bold"),
-            bg="#F1F5F9",
-            fg="#334155",
-            bd=0,
-            cursor="hand2",
-            padx=6,
-            pady=2,
-            command=lambda: quick_fill("admin", "admin123", "ADMIN")
-        )
-        btn_q_admin.pack(side=tk.LEFT, padx=3)
-
-        btn_q_teach = Button(
-            quick_frame,
-            text="Teacher",
-            font=(config.FONT_FAMILY, 8, "bold"),
-            bg="#F1F5F9",
-            fg="#334155",
-            bd=0,
-            cursor="hand2",
-            padx=6,
-            pady=2,
-            command=lambda: quick_fill("merline", "Merline@123", "TEACHER")
-        )
-        btn_q_teach.pack(side=tk.LEFT, padx=3)
-
-        btn_q_hod = Button(
-            quick_frame,
-            text="Principal",
-            font=(config.FONT_FAMILY, 8, "bold"),
-            bg="#F1F5F9",
-            fg="#334155",
-            bd=0,
-            cursor="hand2",
-            padx=6,
-            pady=2,
-            command=lambda: quick_fill("principal", "principal123", "HOD / PRINCIPAL")
-        )
-        btn_q_hod.pack(side=tk.LEFT, padx=3)
-
-        # 7. Discreet Minimalist Supplementary Link (Bottom)
+        # 6. Discreet Minimalist Supplementary Link (Bottom)
         btn_db_settings = Button(
             card,
             text="⚙ MySQL Database Settings",
