@@ -41,6 +41,30 @@ class TestTeacherWebPortal(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/dashboard", response.headers["Location"])
 
+    def test_admin_login_and_admin_dashboard_redirect(self):
+        client = app.test_client()
+        response = client.post("/login", data={
+            "username": "admin",
+            "password": "admin123",
+            "role": "ADMIN"
+        }, follow_redirects=False)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin", response.headers["Location"])
+        
+        # Test admin dashboard renders 200
+        dash_res = client.get("/admin_dashboard")
+        self.assertEqual(dash_res.status_code, 200)
+
+    def test_principal_login_redirect(self):
+        client = app.test_client()
+        response = client.post("/login", data={
+            "username": "hod",
+            "password": "hod123",
+            "role": "HOD"
+        }, follow_redirects=False)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin", response.headers["Location"])
+
     def test_unauthenticated_dashboard_redirects_to_login(self):
         response = self.client.get("/dashboard")
         self.assertEqual(response.status_code, 302)
