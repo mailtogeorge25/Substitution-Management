@@ -1457,73 +1457,249 @@ class AdminDashboard(tk.Tk):
         self.highlight_nav("SUBSTITUTION")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="⚡ Intelligent Non-Overlapping Substitution Allocation", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 4))
-        lbl_sub_head = tk.Label(self.content_frame, text="CBSE Compliance • Workload Balancing • Single-Click Automated Duty Assignment", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
-        lbl_sub_head.pack(anchor=tk.W, pady=(0, 10))
+        # 1. Header Title & Subtitle Area
+        header_box = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        header_box.pack(fill=tk.X, pady=(0, 10))
 
-        top_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=12)
-        top_card.pack(fill=tk.X, pady=(0, 10))
+        lbl_title = tk.Label(
+            header_box,
+            text="⚡ Intelligent Non-Overlapping Substitution Allocation",
+            font=(config.FONT_FAMILY, 15, "bold"),
+            fg="#0F172A",
+            bg=config.COLOR_BG_LIGHT
+        )
+        lbl_title.pack(anchor=tk.W)
 
-        lbl_d = tk.Label(top_card, text="Substitution Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_d.grid(row=0, column=0, padx=5, sticky="w")
+        lbl_sub_head = tk.Label(
+            header_box,
+            text="CBSE Policy Compliance  •  Dynamic Workload Balancing  •  Autonomous Collision-Free Allocation",
+            font=(config.FONT_FAMILY, 9),
+            fg="#64748B",
+            bg=config.COLOR_BG_LIGHT
+        )
+        lbl_sub_head.pack(anchor=tk.W, pady=(2, 0))
 
-        self.ent_sub_date = DatePickerEntry(top_card, font=config.FONT_BODY, width=12, on_date_change=lambda d: self.load_affected_periods_for_sub())
+        # 2. Cohesive Top Filter & Action Toolbar (Pure White Panel with 1px border)
+        top_toolbar = tk.Frame(
+            self.content_frame,
+            bg="#FFFFFF",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            padx=14,
+            pady=10
+        )
+        top_toolbar.pack(fill=tk.X, pady=(0, 10))
+
+        # Left filter group
+        lbl_d = tk.Label(
+            top_toolbar,
+            text="Date:",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#475569",
+            bg="#FFFFFF"
+        )
+        lbl_d.pack(side=tk.LEFT, padx=(0, 4))
+
+        self.ent_sub_date = DatePickerEntry(
+            top_toolbar,
+            font=config.FONT_BODY,
+            width=12,
+            on_date_change=lambda d: self.load_affected_periods_for_sub()
+        )
         self.ent_sub_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
-        self.ent_sub_date.grid(row=0, column=1, padx=5, sticky="w")
+        self.ent_sub_date.pack(side=tk.LEFT, padx=(0, 12))
 
-        lbl_at = tk.Label(top_card, text="Absent Teacher:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_at.grid(row=0, column=2, padx=(15, 5), sticky="w")
+        # Vertical Divider
+        sep1 = tk.Frame(top_toolbar, bg="#E2E8F0", width=1, height=24)
+        sep1.pack(side=tk.LEFT, padx=6)
+
+        lbl_at = tk.Label(
+            top_toolbar,
+            text="Absent Staff:",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#475569",
+            bg="#FFFFFF"
+        )
+        lbl_at.pack(side=tk.LEFT, padx=(8, 4))
 
         teachers = database.fetch_all("SELECT teacher_id, name, subject FROM teachers ORDER BY teacher_id ASC")
         t_values = ["All Absent Teachers"] + [f"{t['teacher_id']} - {t['name']}" for t in teachers]
-        self.cmb_sub_absent_teacher = ttk.Combobox(top_card, values=t_values, font=config.FONT_BODY, state="readonly", width=25)
+        self.cmb_sub_absent_teacher = ttk.Combobox(
+            top_toolbar,
+            values=t_values,
+            font=config.FONT_BODY,
+            state="readonly",
+            width=24
+        )
         self.cmb_sub_absent_teacher.set("All Absent Teachers")
-        self.cmb_sub_absent_teacher.grid(row=0, column=3, padx=5, sticky="w")
+        self.cmb_sub_absent_teacher.pack(side=tk.LEFT, padx=(0, 10))
 
-        btn_find_slots = Button(top_card, text="🔍 View Affected Slots", font=config.FONT_BODY, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.load_affected_periods_for_sub)
-        btn_find_slots.grid(row=0, column=4, padx=6, ipady=3)
+        btn_find_slots = Button(
+            top_toolbar,
+            text="🔍 Filter Slots",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#0F172A",
+            fg="#FFFFFF",
+            activebackground="#1E293B",
+            activeforeground="#FFFFFF",
+            bd=0,
+            cursor="hand2",
+            padx=12,
+            pady=4,
+            command=self.load_affected_periods_for_sub
+        )
+        btn_find_slots.pack(side=tk.LEFT, padx=4)
 
-        # ⚡ 1-CLICK ALL SUBSTITUTIONS BUTTON (High-Tech Loading Modal)
-        btn_auto_all = Button(top_card, text="⚡ 1-CLICK ALL SUBSTITUTIONS", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.automate_all_substitutions)
-        btn_auto_all.grid(row=0, column=5, padx=8, ipady=4)
+        # Right-aligned prominent execution button
+        btn_auto_all = Button(
+            top_toolbar,
+            text="⚡ 1-CLICK ALL SUBSTITUTIONS",
+            font=(config.FONT_FAMILY, 10, "bold"),
+            bg="#2563EB",
+            fg="#FFFFFF",
+            activebackground="#1D4ED8",
+            activeforeground="#FFFFFF",
+            bd=0,
+            cursor="hand2",
+            padx=16,
+            pady=5,
+            command=self.automate_all_substitutions
+        )
+        btn_auto_all.pack(side=tk.RIGHT, padx=(6, 0))
 
-        # Live KPI Operational Summary Ribbon
+        # 3. Modern Stat / KPI Cards Row (Contextual Color Accents)
         self.sub_kpi_frame = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
         self.sub_kpi_frame.pack(fill=tk.X, pady=(0, 10))
 
-        def create_kpi(parent, title, icon, bg_col, fg_col, border_col):
-            card = tk.Frame(parent, bg=bg_col, bd=1, relief=tk.SOLID, highlightbackground=border_col, highlightthickness=1, padx=12, pady=7)
+        def create_kpi_card(parent, title, subtitle, icon, bg_col, fg_col, border_col):
+            card = tk.Frame(
+                parent,
+                bg=bg_col,
+                bd=1,
+                relief=tk.SOLID,
+                highlightbackground=border_col,
+                highlightthickness=1,
+                padx=14,
+                pady=9
+            )
             top_r = tk.Frame(card, bg=bg_col)
             top_r.pack(fill=tk.X)
+
             lbl_ic = tk.Label(top_r, text=icon, font=(config.FONT_FAMILY, 9), bg=bg_col)
             lbl_ic.pack(side=tk.LEFT)
-            lbl_t = tk.Label(top_r, text=f" {title}", font=(config.FONT_FAMILY, 8, "bold"), fg=fg_col, bg=bg_col)
+
+            lbl_t = tk.Label(
+                top_r,
+                text=f" {title}",
+                font=(config.FONT_FAMILY, 8, "bold"),
+                fg=fg_col,
+                bg=bg_col
+            )
             lbl_t.pack(side=tk.LEFT)
-            lbl_val = tk.Label(card, text="0", font=(config.FONT_FAMILY, 14, "bold"), fg=fg_col, bg=bg_col)
-            lbl_val.pack(anchor=tk.W, pady=(2, 0))
+
+            lbl_val = tk.Label(
+                card,
+                text="0",
+                font=(config.FONT_FAMILY, 18, "bold"),
+                fg=fg_col,
+                bg=bg_col
+            )
+            lbl_val.pack(anchor=tk.W, pady=(3, 0))
+
+            lbl_sub = tk.Label(
+                card,
+                text=subtitle,
+                font=(config.FONT_FAMILY, 7, "bold"),
+                fg="#94A3B8",
+                bg=bg_col
+            )
+            lbl_sub.pack(anchor=tk.W)
+
             return card, lbl_val
 
-        k1, self.lbl_kpi_absent = create_kpi(self.sub_kpi_frame, "ABSENT TODAY", "🛑", "#FFFBEB", "#92400E", "#FDE68A")
-        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+        k1, self.lbl_kpi_absent = create_kpi_card(
+            self.sub_kpi_frame,
+            "ABSENT TODAY",
+            "Staff on leave",
+            "🛑",
+            "#FEF2F2",
+            "#991B1B",
+            "#FECACA"
+        )
+        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 4))
 
-        k2, self.lbl_kpi_affected = create_kpi(self.sub_kpi_frame, "AFFECTED SLOTS", "⚡", "#EFF6FF", "#1D4ED8", "#BFDBFE")
+        k2, self.lbl_kpi_affected = create_kpi_card(
+            self.sub_kpi_frame,
+            "AFFECTED SLOTS",
+            "Periods impacted",
+            "⚡",
+            "#FFFBEB",
+            "#92400E",
+            "#FDE68A"
+        )
         k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
 
-        k3, self.lbl_kpi_confirmed = create_kpi(self.sub_kpi_frame, "CONFIRMED SUBS", "🟢", "#ECFDF5", "#065F46", "#A7F3D0")
+        k3, self.lbl_kpi_confirmed = create_kpi_card(
+            self.sub_kpi_frame,
+            "CONFIRMED SUBS",
+            "Duties assigned",
+            "🟢",
+            "#ECFDF5",
+            "#065F46",
+            "#A7F3D0"
+        )
         k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
 
-        k4, self.lbl_kpi_pending = create_kpi(self.sub_kpi_frame, "PENDING SLOTS", "🕒", "#FEF2F2", "#991B1B", "#FECACA")
-        k4.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
+        k4, self.lbl_kpi_pending = create_kpi_card(
+            self.sub_kpi_frame,
+            "PENDING SLOTS",
+            "Awaiting allocation",
+            "🕒",
+            "#F8FAFC",
+            "#475569",
+            "#E2E8F0"
+        )
+        k4.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(4, 0))
 
-        paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
+        # 4. Split Workspace Layout: Affected Periods (Left) & Candidates (Right)
+        paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=6)
         paned.pack(fill=tk.BOTH, expand=True)
 
-        left_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
-        paned.add(left_frame, width=390)
+        # Left Panel: Affected Class Periods
+        left_frame = tk.Frame(
+            paned,
+            bg="#FFFFFF",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            padx=12,
+            pady=10
+        )
+        paned.add(left_frame, width=410)
 
-        lbl_slots_head = tk.Label(left_frame, text="Affected Class Periods", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
-        lbl_slots_head.pack(anchor=tk.W, pady=(0, 10))
+        left_header = tk.Frame(left_frame, bg="#FFFFFF")
+        left_header.pack(fill=tk.X, pady=(0, 8))
+
+        lbl_slots_head = tk.Label(
+            left_header,
+            text="Affected Class Periods",
+            font=(config.FONT_FAMILY, 11, "bold"),
+            fg="#0F172A",
+            bg="#FFFFFF"
+        )
+        lbl_slots_head.pack(side=tk.LEFT)
+
+        lbl_slots_sub = tk.Label(
+            left_header,
+            text="Select slot to resolve",
+            font=(config.FONT_FAMILY, 8),
+            fg="#94A3B8",
+            bg="#FFFFFF"
+        )
+        lbl_slots_sub.pack(side=tk.RIGHT)
 
         columns_slot = ("priority", "period", "class", "subject", "status")
         self.slots_tree = ttk.Treeview(left_frame, columns=columns_slot, show="headings", selectmode="browse", height=15)
@@ -1536,13 +1712,13 @@ class AdminDashboard(tk.Tk):
         self.slots_tree.column("priority", width=75, anchor="center")
         self.slots_tree.column("period", width=50, anchor="center")
         self.slots_tree.column("class", width=65, anchor="center")
-        self.slots_tree.column("subject", width=100)
-        self.slots_tree.column("status", width=100)
+        self.slots_tree.column("subject", width=105)
+        self.slots_tree.column("status", width=105)
 
         self.slots_tree.tag_configure("pri_urgent", foreground="#DC2626")
         self.slots_tree.tag_configure("pri_high", foreground="#D97706")
         self.slots_tree.tag_configure("pri_medium", foreground="#2563EB")
-        self.slots_tree.tag_configure("pri_normal", foreground=config.COLOR_TEXT_MAIN)
+        self.slots_tree.tag_configure("pri_normal", foreground="#0F172A")
         self.slots_tree.tag_configure("substituted", foreground="#059669")
         self.slots_tree.tag_configure("pending", foreground="#D97706")
 
@@ -1555,17 +1731,42 @@ class AdminDashboard(tk.Tk):
         self.slots_tree.pack(fill=tk.BOTH, expand=True)
         self.slots_tree.bind("<<TreeviewSelect>>", self.on_affected_period_select)
 
-        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=12, pady=10)
+        # Right Panel: Candidate Recommendations & Manual Override
+        right_frame = tk.Frame(
+            paned,
+            bg="#FFFFFF",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            padx=12,
+            pady=10
+        )
         paned.add(right_frame)
 
-        self.lbl_selected_slot_info = tk.Label(
+        # Status & Guidance Ribbon
+        info_card = tk.Frame(
             right_frame,
-            text="Click '⚡ 1-CLICK ALL SUBSTITUTIONS' above or select a slot to evaluate candidate teachers.",
-            font=config.FONT_SUBHEADER,
-            fg=config.COLOR_SECONDARY,
-            bg=config.COLOR_CARD_BG
+            bg="#F8FAFC",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            padx=10,
+            pady=8
         )
-        self.lbl_selected_slot_info.pack(anchor=tk.W, pady=(0, 10))
+        info_card.pack(fill=tk.X, pady=(0, 8))
+
+        self.lbl_selected_slot_info = tk.Label(
+            info_card,
+            text="Click '⚡ 1-CLICK ALL SUBSTITUTIONS' above or select a slot to evaluate candidate teachers.",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#2563EB",
+            bg="#F8FAFC",
+            wraplength=480,
+            justify=tk.LEFT
+        )
+        self.lbl_selected_slot_info.pack(anchor=tk.W)
 
         cols_cand = ("name", "reason", "subs_today", "priority")
         self.cand_tree = ttk.Treeview(right_frame, columns=cols_cand, show="headings", selectmode="browse")
@@ -1576,9 +1777,9 @@ class AdminDashboard(tk.Tk):
         self.cand_tree.heading("priority", text="Priority")
 
         self.cand_tree.column("name", width=180)
-        self.cand_tree.column("reason", width=220)
-        self.cand_tree.column("subs_today", width=80)
-        self.cand_tree.column("priority", width=80)
+        self.cand_tree.column("reason", width=230)
+        self.cand_tree.column("subs_today", width=80, anchor="center")
+        self.cand_tree.column("priority", width=85, anchor="center")
 
         scrollbar_c = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.cand_tree.yview)
         scrollbar_cx = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.cand_tree.xview)
@@ -1587,18 +1788,79 @@ class AdminDashboard(tk.Tk):
         scrollbar_cx.pack(side=tk.BOTTOM, fill=tk.X)
         self.cand_tree.pack(fill=tk.BOTH, expand=True)
 
-        act_frame = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
-        act_frame.pack(fill=tk.X, pady=(12, 0))
+        # Bottom Action Footer Bar
+        act_frame = tk.Frame(
+            right_frame,
+            bg="#F8FAFC",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            padx=8,
+            pady=8
+        )
+        act_frame.pack(fill=tk.X, pady=(10, 0))
 
-        self.btn_confirm_sub = Button(act_frame, text="✔ CONFIRM SELECTED", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.confirm_selected_substitute)
+        self.btn_confirm_sub = Button(
+            act_frame,
+            text="✔ CONFIRM SELECTED",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#059669",
+            fg="white",
+            activebackground="#047857",
+            activeforeground="white",
+            bd=0,
+            cursor="hand2",
+            padx=10,
+            command=self.confirm_selected_substitute
+        )
         self.btn_confirm_sub.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
 
-        self.btn_auto_slot_sub = Button(act_frame, text="⚡ AUTO-ASSIGN THIS SLOT", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.auto_assign_current_slot)
+        self.btn_auto_slot_sub = Button(
+            act_frame,
+            text="⚡ AUTO-ASSIGN THIS SLOT",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#2563EB",
+            fg="white",
+            activebackground="#1D4ED8",
+            activeforeground="white",
+            bd=0,
+            cursor="hand2",
+            padx=10,
+            command=self.auto_assign_current_slot
+        )
         self.btn_auto_slot_sub.pack(side=tk.LEFT, padx=3, ipady=6, expand=True, fill=tk.X)
 
-        self.btn_cancel_sub = Button(act_frame, text="❌ CANCEL SUB", font=config.FONT_BODY_BOLD, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.cancel_current_slot_substitution)
+        self.btn_cancel_sub = Button(
+            act_frame,
+            text="❌ CANCEL SUB",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#DC2626",
+            fg="white",
+            activebackground="#B91C1C",
+            activeforeground="white",
+            bd=0,
+            cursor="hand2",
+            padx=8,
+            command=self.cancel_current_slot_substitution
+        )
 
-        self.btn_skip_sub = Button(act_frame, text="⏭ SKIP SLOT", font=config.FONT_BODY, bg="#CBD5E1", fg=config.COLOR_TEXT_MAIN, bd=0, command=self.skip_slot)
+        self.btn_skip_sub = Button(
+            act_frame,
+            text="⏭ SKIP SLOT",
+            font=(config.FONT_FAMILY, 9),
+            bg="#FFFFFF",
+            fg="#475569",
+            activebackground="#F1F5F9",
+            activeforeground="#0F172A",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#CBD5E1",
+            highlightthickness=1,
+            cursor="hand2",
+            padx=12,
+            command=self.skip_slot
+        )
         self.btn_skip_sub.pack(side=tk.LEFT, padx=3, ipady=6)
 
     def load_affected_periods_for_sub(self):
