@@ -218,6 +218,137 @@ class ScrollableFrame(tk.Frame):
         elif event.num == 5:
             self.canvas.yview_scroll(1, "units")
 
+def adjust_color_brightness(hex_color, factor=1.1):
+    """Adjust brightness of hex color: factor > 1 lightens, factor < 1 darkens."""
+    try:
+        hex_color = hex_color.lstrip('#')
+        if len(hex_color) == 6:
+            r, g, b = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+            r = min(255, max(0, int(r * factor)))
+            g = min(255, max(0, int(g * factor)))
+            b = min(255, max(0, int(b * factor)))
+            return f"#{r:02x}{g:02x}{b:02x}"
+    except Exception:
+        pass
+    return hex_color
+
+class ModernButton(tk.Button):
+    """
+    Modern flat SaaS button with automatic hover brightness/color transitions,
+    active state highlights, and hand cursor. Fully compatible with Tkinter Button API.
+    """
+    PRESET_HOVERS = {
+        "#2563EB": "#1D4ED8",  # Vibrant Blue -> Deep Blue
+        "#3B82F6": "#2563EB",
+        "#1D4ED8": "#1E40AF",
+        "#0F172A": "#1E293B",  # Dark Slate -> Slate Hover
+        "#1E293B": "#334155",
+        "#10B981": "#059669",  # Emerald -> Deep Emerald
+        "#059669": "#047857",
+        "#EF4444": "#DC2626",  # Rose -> Deep Rose
+        "#DC2626": "#B91C1C",
+        "#F59E0B": "#D97706",  # Amber -> Deep Amber
+        "#FFFFFF": "#F1F5F9",  # White -> Light Slate
+        "#F8FAFC": "#E2E8F0",
+        "#F1F5F9": "#E2E8F0",
+        "#FEF2F2": "#FEE2E2",  # Soft Red -> Deeper Soft Red
+        "#EFF6FF": "#DBEAFE",  # Soft Blue -> Deeper Soft Blue
+        "#ECFDF5": "#D1FAE5",  # Soft Green -> Deeper Soft Green
+        "#FFFBEB": "#FEF3C7",  # Soft Amber -> Deeper Soft Amber
+        "#E2E8F0": "#CBD5E1",
+    }
+
+    def __init__(self, master=None, cnf=None, **kw):
+        cnf = cnf or {}
+        for k, v in cnf.items():
+            kw.setdefault(k, v)
+
+        bg = kw.get("bg") or kw.get("background") or "#F1F5F9"
+        fg = kw.get("fg") or kw.get("foreground") or COLOR_TEXT_MAIN
+
+        if "relief" not in kw:
+            kw["relief"] = "flat"
+        if "bd" not in kw and "borderwidth" not in kw:
+            kw["bd"] = 0
+        if "cursor" not in kw:
+            kw["cursor"] = "hand2"
+
+        self._normal_bg = bg
+        self._normal_fg = fg
+        self._hover_bg = kw.pop("hover_bg", None)
+        if not self._hover_bg:
+            self._hover_bg = self._compute_hover_bg(self._normal_bg)
+
+        if "activebackground" not in kw:
+            kw["activebackground"] = self._hover_bg
+        if "activeforeground" not in kw:
+            kw["activeforeground"] = self._normal_fg
+
+        super().__init__(master, **kw)
+
+        self.bind("<Enter>", self._on_enter, add="+")
+        self.bind("<Leave>", self._on_leave, add="+")
+
+    def _compute_hover_bg(self, hex_val):
+        if not isinstance(hex_val, str) or not hex_val.startswith("#"):
+            return hex_val
+        key = hex_val.upper()
+        if key in self.PRESET_HOVERS:
+            return self.PRESET_HOVERS[key]
+        try:
+            h = key.lstrip("#")
+            if len(h) == 6:
+                r, g, b = tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+                luminance = 0.299 * r + 0.587 * g + 0.114 * b
+                if luminance > 180:
+                    return adjust_color_brightness(key, 0.94)
+                return adjust_color_brightness(key, 0.88)
+        except Exception:
+            pass
+        return hex_val
+
+    def _on_enter(self, event=None):
+        try:
+            if str(self["state"]) != "disabled":
+                super().configure(bg=self._hover_bg)
+        except Exception:
+            pass
+
+    def _on_leave(self, event=None):
+        try:
+            if str(self["state"]) != "disabled":
+                super().configure(bg=self._normal_bg)
+        except Exception:
+            pass
+
+    def configure(self, cnf=None, **kw):
+        cnf = cnf or {}
+        for k, v in cnf.items():
+            kw.setdefault(k, v)
+        if "bg" in kw:
+            self._normal_bg = kw["bg"]
+            if "hover_bg" in kw:
+                self._hover_bg = kw.pop("hover_bg")
+            else:
+                self._hover_bg = self._compute_hover_bg(self._normal_bg)
+            if "activebackground" not in kw:
+                kw["activebackground"] = self._hover_bg
+        elif "background" in kw:
+            self._normal_bg = kw["background"]
+            if "hover_bg" in kw:
+                self._hover_bg = kw.pop("hover_bg")
+            else:
+                self._hover_bg = self._compute_hover_bg(self._normal_bg)
+            if "activebackground" not in kw:
+                kw["activebackground"] = self._hover_bg
+        if "fg" in kw:
+            self._normal_fg = kw["fg"]
+        elif "foreground" in kw:
+            self._normal_fg = kw["foreground"]
+        return super().configure(**kw)
+
+    config = configure
+
 # Cross-platform Button (Ensures full bg/fg color rendering on macOS & Windows)
 if IS_MAC:
     try:
@@ -228,9 +359,10 @@ if IS_MAC:
                     kw["borderless"] = 1
                 super().__init__(master, cnf, **kw)
     except ImportError:
-        Button = tk.Button
+        Button = ModernButton
 else:
-    Button = tk.Button
+    Button = ModernButton
+
 
 class PlaceholderEntry(tk.Entry):
     """
@@ -314,26 +446,33 @@ def create_card_frame(parent, padx=14, pady=12, bg=None, **kwargs):
 
 def create_stat_card(parent, title, value="0", icon="", accent_color=None):
     """
-    Creates an elevated white card (Card.TFrame) with small uppercase muted label (9pt, bold, #64748B)
-    positioned directly above a large prominent metric (22pt, bold, #0F172A).
+    Creates an elevated white card with a refined colored top accent border,
+    small uppercase muted label (9pt, bold, #64748B), optional icon badge pill,
+    and a large prominent metric (24pt, bold, #0F172A).
     """
+    accent = accent_color or COLOR_SECONDARY
     card = tk.Frame(
         parent,
         bg=COLOR_CARD_BG,
         bd=1,
         relief=tk.SOLID,
         highlightbackground=COLOR_CARD_BORDER,
-        highlightthickness=1,
-        padx=16,
-        pady=14
+        highlightthickness=1
     )
     
-    top_r = tk.Frame(card, bg=COLOR_CARD_BG)
+    # Colored Top Accent Stripe (3px) giving high-end SaaS card appearance
+    top_bar = tk.Frame(card, bg=accent, height=3)
+    top_bar.pack(fill=tk.X, side=tk.TOP)
+    
+    content_box = tk.Frame(card, bg=COLOR_CARD_BG, padx=16, pady=12)
+    content_box.pack(fill=tk.BOTH, expand=True)
+
+    top_r = tk.Frame(content_box, bg=COLOR_CARD_BG)
     top_r.pack(fill=tk.X)
     
     if icon:
         lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=COLOR_CARD_BG)
-        lbl_ic.pack(side=tk.LEFT, padx=(0, 4))
+        lbl_ic.pack(side=tk.LEFT, padx=(0, 5))
         
     lbl_title = tk.Label(
         top_r,
@@ -346,15 +485,16 @@ def create_stat_card(parent, title, value="0", icon="", accent_color=None):
     
     val_fg = accent_color or COLOR_TEXT_MAIN
     lbl_val = tk.Label(
-        card,
+        content_box,
         text=str(value),
-        font=FONT_KPI_NUM,
+        font=(FONT_FAMILY, 24, "bold"),
         fg=val_fg,
         bg=COLOR_CARD_BG
     )
     lbl_val.pack(anchor=tk.W, pady=(4, 0))
     
     return card, lbl_val
+
 
 def create_metric_chip(parent, title, value="0", icon="", bg_col=None, fg_col=None, border_col=None):
     """Creates a modern SaaS KPI metric chip."""
