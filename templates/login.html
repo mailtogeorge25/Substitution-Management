@@ -4,22 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#1E293B">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F8FAFC">
   <link rel="manifest" href="/static/manifest.json">
   <link rel="apple-touch-icon" href="/static/icon.svg">
-  <title>Teacher Login - Good Shepherd's Central School</title>
+  <title>Sign In - Good Shepherd's Central School</title>
   <style>
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
     body {
-      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
-      color: #F8FAFC;
+      background-color: #F8FAFC;
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #0F172A;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -29,74 +31,96 @@
     }
     .login-container {
       width: 100%;
-      max-width: 400px;
-    }
-    .brand-header {
-      text-align: center;
-      margin-bottom: 28px;
-    }
-    .brand-icon {
-      width: 68px;
-      height: 68px;
-      margin: 0 auto 12px;
-      display: block;
-      filter: drop-shadow(0 4px 12px rgba(59, 130, 246, 0.35));
-    }
-    .school-name {
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: #94A3B8;
-      margin-bottom: 4px;
-    }
-    .portal-title {
-      font-size: 22px;
-      font-weight: 800;
-      color: #FFFFFF;
-      letter-spacing: -0.5px;
+      max-width: 420px;
     }
     .card {
       background: #FFFFFF;
-      color: #0F172A;
-      border-radius: 20px;
-      padding: 30px 24px;
-      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.45);
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: #F1F5F9;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: #64748B;
+      margin-bottom: 12px;
     }
     .card-title {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 700;
-      margin-bottom: 6px;
       color: #0F172A;
+      letter-spacing: -0.3px;
+      margin-bottom: 4px;
     }
     .card-subtitle {
       font-size: 13px;
       color: #64748B;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
+    
+    /* Segmented Role Pill */
+    .role-segmented {
+      display: flex;
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 20px;
+      gap: 2px;
+    }
+    .role-btn {
+      flex: 1;
+      padding: 7px 0;
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748B;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .role-btn.active {
+      background: #0F172A;
+      color: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    .role-btn:hover:not(.active) {
+      color: #0F172A;
+    }
+
     .alert-error {
-      background: #FEE2E2;
-      border-left: 4px solid #EF4444;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
       color: #991B1B;
-      padding: 12px 14px;
+      padding: 10px 14px;
       border-radius: 8px;
       font-size: 13px;
       margin-bottom: 18px;
-      font-weight: 500;
       display: flex;
       align-items: center;
       gap: 8px;
+      font-weight: 500;
     }
+
     .form-group {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     label {
       display: block;
       font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #475569;
+      font-weight: 600;
+      color: #334155;
       margin-bottom: 6px;
     }
     .input-wrapper {
@@ -104,38 +128,19 @@
     }
     input[type="text"], input[type="password"] {
       width: 100%;
-      height: 48px;
+      height: 44px;
       padding: 0 14px;
-      font-size: 15px;
+      font-size: 14px;
       color: #0F172A;
-      background: #F8FAFC;
-      border: 1.5px solid #CBD5E1;
-      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
       outline: none;
-      transition: all 0.2s ease;
+      transition: all 0.15s ease;
     }
     input[type="text"]:focus, input[type="password"]:focus {
-      background: #FFFFFF;
-      border-color: #3B82F6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-    }
-    .btn-submit {
-      width: 100%;
-      height: 50px;
-      background: #3B82F6;
-      color: #FFFFFF;
-      border: none;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 8px;
-      box-shadow: 0 6px 16px -4px rgba(59, 130, 246, 0.5);
-      transition: all 0.2s ease;
-    }
-    .btn-submit:active {
-      transform: scale(0.98);
-      background: #2563EB;
+      border-color: #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
     }
     .toggle-pass {
       position: absolute;
@@ -150,25 +155,90 @@
       cursor: pointer;
       padding: 4px;
     }
+    .toggle-pass:hover {
+      color: #0F172A;
+    }
+
+    .btn-submit {
+      width: 100%;
+      height: 44px;
+      background: #2563EB;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.4);
+      transition: all 0.15s ease;
+    }
+    .btn-submit:hover {
+      background: #1D4ED8;
+      box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.5);
+    }
+    .btn-submit:active {
+      transform: scale(0.99);
+    }
+
+    .demo-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #F1F5F9;
+      font-size: 11px;
+      color: #94A3B8;
+    }
+    .demo-chip {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #475569;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+    .demo-chip:hover {
+      background: #F1F5F9;
+      color: #0F172A;
+      border-color: #CBD5E1;
+    }
+
     .footer-note {
       text-align: center;
-      margin-top: 24px;
+      margin-top: 20px;
       font-size: 12px;
+      color: #94A3B8;
+    }
+    .footer-note a {
       color: #64748B;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .footer-note a:hover {
+      color: #0F172A;
     }
   </style>
 </head>
 <body>
   <div class="login-container">
-    <div class="brand-header">
-      <img src="/static/icon.svg" alt="School Emblem" class="brand-icon">
-      <div class="school-name">Good Shepherd's Central School</div>
-      <div class="portal-title">Teacher Portal</div>
-    </div>
-
     <div class="card">
-      <div class="card-title">Sign In</div>
-      <div class="card-subtitle">Enter your Teacher ID or Username to view your timetable and substitutions.</div>
+      <div class="brand-badge">
+        <span>🏫</span> GOOD SHEPHERD'S CENTRAL SCHOOL
+      </div>
+
+      <div class="card-title">Sign In to Your Account</div>
+      <div class="card-subtitle">Select your role and enter credentials to continue</div>
+
+      <!-- Segmented Role Selector -->
+      <div class="role-segmented">
+        <button type="button" class="role-btn active" id="btn-admin" onclick="setRole('ADMIN')">Admin</button>
+        <button type="button" class="role-btn" id="btn-teacher" onclick="setRole('TEACHER')">Teacher</button>
+        <button type="button" class="role-btn" id="btn-hod" onclick="setRole('HOD')">Principal</button>
+      </div>
 
       {% if error %}
       <div class="alert-error">
@@ -178,31 +248,66 @@
       {% endif %}
 
       <form method="POST" action="/login" autocomplete="on">
+        <input type="hidden" name="role" id="selected_role" value="ADMIN">
+
         <div class="form-group">
-          <label for="username">Teacher ID / Username</label>
+          <label for="username" id="label-user">Username or Staff ID</label>
           <div class="input-wrapper">
-            <input type="text" id="username" name="username" placeholder="e.g. T001 or anu" required autofocus autocapitalize="none">
+            <input type="text" id="username" name="username" placeholder="e.g. admin or username" required autofocus autocapitalize="none">
           </div>
         </div>
 
         <div class="form-group">
           <label for="password">Password</label>
           <div class="input-wrapper">
-            <input type="password" id="password" name="password" placeholder="Enter password" required>
+            <input type="password" id="password" name="password" placeholder="Enter your password" required>
             <button type="button" class="toggle-pass" onclick="togglePasswordVisibility()">Show</button>
           </div>
         </div>
 
-        <button type="submit" class="btn-submit">Log In to Portal</button>
+        <button type="submit" class="btn-submit">Sign In  →</button>
       </form>
+
+      <!-- Quick Demo Accounts -->
+      <div class="demo-bar">
+        <span>Quick Demo:</span>
+        <button type="button" class="demo-chip" onclick="quickFill('admin', 'admin123', 'ADMIN')">Admin</button>
+        <button type="button" class="demo-chip" onclick="quickFill('merline', 'Merline@123', 'TEACHER')">Teacher</button>
+        <button type="button" class="demo-chip" onclick="quickFill('principal', 'principal123', 'HOD')">Principal</button>
+      </div>
     </div>
 
     <div class="footer-note">
-      🔒 Secure Teacher Access • Staff Timetable System
+      🔒 Secure Institutional Access • Good Shepherd's Central School
     </div>
   </div>
 
   <script>
+    function setRole(role) {
+      document.getElementById('selected_role').value = role;
+      document.querySelectorAll('.role-btn').forEach(btn => btn.classList.remove('active'));
+
+      const userInp = document.getElementById('username');
+      const labelUser = document.getElementById('label-user');
+
+      if (role === 'ADMIN') {
+        document.getElementById('btn-admin').classList.add('active');
+        userInp.placeholder = "e.g. admin or username";
+      } else if (role === 'TEACHER') {
+        document.getElementById('btn-teacher').classList.add('active');
+        userInp.placeholder = "e.g. T026 or username";
+      } else if (role === 'HOD') {
+        document.getElementById('btn-hod').classList.add('active');
+        userInp.placeholder = "e.g. principal or hod";
+      }
+    }
+
+    function quickFill(u, p, r) {
+      setRole(r);
+      document.getElementById('username').value = u;
+      document.getElementById('password').value = p;
+    }
+
     function togglePasswordVisibility() {
       const pass = document.getElementById("password");
       const btn = event.target;

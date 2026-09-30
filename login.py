@@ -30,129 +30,200 @@ class LoginScreen(tk.Tk):
         config.setup_adaptive_window(self, 460, 520, min_width=380, min_height=420, allow_resize=True)
 
     def create_widgets(self):
-        # Header Banner Frame (Deep Navy Slate)
-        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=105)
-        header_frame.pack(fill=tk.X)
-        header_frame.pack_propagate(False)
+        # Outer Canvas: Subtle off-white background with vertical & horizontal centering
+        canvas_bg = config.COLOR_BG_LIGHT  # #F8FAFC
+        self.configure(bg=canvas_bg)
 
-        top_brand = tk.Frame(header_frame, bg=config.COLOR_PRIMARY)
-        top_brand.pack(pady=(16, 2))
+        # Center Container that holds the floating auth card
+        center_wrapper = tk.Frame(self, bg=canvas_bg)
+        center_wrapper.place(relx=0.5, rely=0.5, anchor="center")
 
-        lbl_crest = tk.Label(
-            top_brand,
-            text="🏫 GSCS",
-            font=(FONT_FAMILY, 9, "bold"),
-            fg="#38BDF8",
-            bg="#1E293B",
-            padx=8,
-            pady=2
+        # Soft shadow simulation layer (1px offset subtle border)
+        shadow_frame = tk.Frame(
+            center_wrapper,
+            bg="#E2E8F0",
+            bd=1,
+            relief=tk.SOLID
         )
-        lbl_crest.pack(side=tk.LEFT, padx=(0, 8))
+        shadow_frame.pack(padx=8, pady=8)
 
-        lbl_school = tk.Label(
-            top_brand, 
-            text=SCHOOL_NAME,
-            font=(FONT_FAMILY, 11, "bold"),
-            fg="#FFFFFF",
-            bg=config.COLOR_PRIMARY
+        # Main Elevated Authentication Card (Clean White, 1px border, 400px width)
+        card = tk.Frame(
+            shadow_frame,
+            bg="#FFFFFF",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            padx=28,
+            pady=26
         )
-        lbl_school.pack(side=tk.LEFT)
+        card.pack()
 
+        # 1. School Brand Badge Pill (Top Center)
+        brand_row = tk.Frame(card, bg="#FFFFFF")
+        brand_row.pack(pady=(0, 6))
+
+        lbl_badge = tk.Label(
+            brand_row,
+            text="🏫 GOOD SHEPHERD'S CENTRAL SCHOOL",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            fg="#64748B",
+            bg="#F1F5F9",
+            padx=10,
+            pady=3
+        )
+        lbl_badge.pack()
+
+        # 2. Card Header & Subtitle
         lbl_title = tk.Label(
-            header_frame,
-            text="Staff Management & Automated Substitution Suite",
-            font=(FONT_FAMILY, 9),
-            fg="#94A3B8",
-            bg=config.COLOR_PRIMARY
-        )
-        lbl_title.pack(pady=(2, 10))
-
-        # Main Card Frame (Modern Flat Card)
-        card_frame = tk.Frame(self, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1)
-        card_frame.pack(padx=22, pady=(10, 8), fill=tk.BOTH, expand=True)
-
-        lbl_login_head = tk.Label(
-            card_frame,
+            card,
             text="Sign In to Your Account",
-            font=config.FONT_HEADER,
-            fg=config.COLOR_TEXT_MAIN,
-            bg=config.COLOR_CARD_BG
+            font=(config.FONT_FAMILY, 15, "bold"),
+            fg="#0F172A",
+            bg="#FFFFFF"
         )
-        lbl_login_head.pack(pady=(12, 8))
+        lbl_title.pack(pady=(4, 2))
 
-        # Role Selector Segmented Pills
+        lbl_sub = tk.Label(
+            card,
+            text="Select your role and enter credentials to continue",
+            font=(config.FONT_FAMILY, 9),
+            fg="#64748B",
+            bg="#FFFFFF"
+        )
+        lbl_sub.pack(pady=(0, 14))
+
+        # 3. Role Selector: Unified Segmented Pill Control [ Admin | Teacher | Principal ]
         self.selected_role_var = tk.StringVar(value="ADMIN")
-        pill_frame = tk.Frame(card_frame, bg="#F1F5F9", bd=1, relief=tk.SOLID, highlightbackground="#E2E8F0", highlightthickness=1)
-        pill_frame.pack(fill=tk.X, padx=22, pady=(0, 10))
+
+        pill_container = tk.Frame(
+            card,
+            bg="#F1F5F9",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            padx=3,
+            pady=3
+        )
+        pill_container.pack(fill=tk.X, pady=(0, 14))
 
         self.role_pills = {}
-        roles = [("👨‍💼 Admin", "ADMIN"), ("👩‍🏫 Teacher", "TEACHER"), ("🎓 Principal", "HOD / PRINCIPAL")]
+        roles = [
+            ("Admin", "ADMIN"),
+            ("Teacher", "TEACHER"),
+            ("Principal", "HOD / PRINCIPAL")
+        ]
 
         def select_role_pill(role_code):
             self.selected_role_var.set(role_code)
             for r_code, btn in self.role_pills.items():
                 if r_code == role_code:
-                    btn.config(bg=config.COLOR_SECONDARY, fg="white")
+                    btn.config(
+                        bg="#0F172A",
+                        fg="#FFFFFF",
+                        relief=tk.FLAT
+                    )
                 else:
-                    btn.config(bg="#F1F5F9", fg="#475569")
+                    btn.config(
+                        bg="#F1F5F9",
+                        fg="#64748B",
+                        relief=tk.FLAT
+                    )
             if role_code == "TEACHER":
                 self.ent_user.placeholder = "e.g. T026 or username"
             else:
                 self.ent_user.placeholder = "e.g. admin or username"
 
-        for idx, (label_txt, r_code) in enumerate(roles):
+        for label_txt, r_code in roles:
             is_active = (r_code == "ADMIN")
-            btn_pill = Button(
-                pill_frame,
+            btn = Button(
+                pill_container,
                 text=label_txt,
-                font=(config.FONT_FAMILY, 8, "bold"),
-                bg=config.COLOR_SECONDARY if is_active else "#F1F5F9",
-                fg="white" if is_active else "#475569",
+                font=(config.FONT_FAMILY, 9, "bold" if is_active else "normal"),
+                bg="#0F172A" if is_active else "#F1F5F9",
+                fg="#FFFFFF" if is_active else "#64748B",
                 bd=0,
                 cursor="hand2",
+                padx=12,
+                pady=4,
                 command=lambda rc=r_code: select_role_pill(rc)
             )
-            btn_pill.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2, pady=2)
-            self.role_pills[r_code] = btn_pill
+            btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=1)
+            self.role_pills[r_code] = btn
 
-        # Username Field with visible placeholder
-        lbl_user = tk.Label(card_frame, text="Username / Staff ID:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_user.pack(anchor=tk.W, padx=22, pady=(4, 1))
+        # 4. Form Inputs (Stacked Medium Labels & Flat Softly Rounded Inputs)
+        lbl_user = tk.Label(
+            card,
+            text="Username or Staff ID",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#334155",
+            bg="#FFFFFF"
+        )
+        lbl_user.pack(anchor=tk.W, pady=(0, 3))
 
-        self.ent_user = PlaceholderEntry(card_frame, placeholder="e.g. admin or T001", font=config.FONT_BODY)
-        self.ent_user.pack(fill=tk.X, padx=22, ipady=4, pady=(0, 8))
+        self.ent_user = PlaceholderEntry(
+            card,
+            placeholder="e.g. admin or T001",
+            font=(config.FONT_FAMILY, 10),
+            bg="#FFFFFF",
+            highlightbackground="#CBD5E1",
+            highlightcolor=config.COLOR_SECONDARY
+        )
+        self.ent_user.pack(fill=tk.X, ipady=5, pady=(0, 10))
         self.ent_user.focus()
 
-        # Password Field with visible placeholder
-        lbl_pass = tk.Label(card_frame, text="Password:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_pass.pack(anchor=tk.W, padx=22, pady=(4, 1))
+        lbl_pass = tk.Label(
+            card,
+            text="Password",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#334155",
+            bg="#FFFFFF"
+        )
+        lbl_pass.pack(anchor=tk.W, pady=(0, 3))
 
-        self.ent_pass = PlaceholderEntry(card_frame, placeholder="Enter password", is_password=True, font=config.FONT_BODY)
-        self.ent_pass.pack(fill=tk.X, padx=22, ipady=4, pady=(0, 10))
+        self.ent_pass = PlaceholderEntry(
+            card,
+            placeholder="Enter your password",
+            is_password=True,
+            font=(config.FONT_FAMILY, 10),
+            bg="#FFFFFF",
+            highlightbackground="#CBD5E1",
+            highlightcolor=config.COLOR_SECONDARY
+        )
+        self.ent_pass.pack(fill=tk.X, ipady=5, pady=(0, 14))
 
-        # Bind Enter Key
+        # Enter key triggers sign in
         self.ent_pass.bind("<Return>", lambda event: self.handle_login())
+        self.ent_user.bind("<Return>", lambda event: self.handle_login())
 
-        # Login Button
+        # 5. Prominent Full-Width Solid Primary Submit Button
         btn_login = Button(
-            card_frame,
-            text="🔐 SIGN IN",
+            card,
+            text="Sign In  →",
             font=(config.FONT_FAMILY, 10, "bold"),
             bg=config.COLOR_SECONDARY,
-            fg="white",
+            fg="#FFFFFF",
             activebackground="#1D4ED8",
-            activeforeground="white",
+            activeforeground="#FFFFFF",
             bd=0,
             cursor="hand2",
             command=self.handle_login
         )
-        btn_login.pack(fill=tk.X, padx=22, ipady=6, pady=(0, 8))
+        btn_login.pack(fill=tk.X, ipady=6, pady=(0, 12))
 
-        # Quick Test Auto-Fill Chips Bar
-        quick_frame = tk.Frame(card_frame, bg=config.COLOR_CARD_BG)
-        quick_frame.pack(fill=tk.X, padx=22, pady=(2, 8))
+        # 6. Quick Demo Autofill Bar
+        quick_frame = tk.Frame(card, bg="#FFFFFF")
+        quick_frame.pack(fill=tk.X, pady=(0, 10))
 
-        lbl_quick = tk.Label(quick_frame, text="⚡ Quick Fill:", font=(config.FONT_FAMILY, 8, "bold"), fg="#94A3B8", bg=config.COLOR_CARD_BG)
+        lbl_quick = tk.Label(
+            quick_frame,
+            text="Quick Demo:",
+            font=(config.FONT_FAMILY, 8),
+            fg="#94A3B8",
+            bg="#FFFFFF"
+        )
         lbl_quick.pack(side=tk.LEFT)
 
         def quick_fill(u, p, r):
@@ -162,27 +233,63 @@ class LoginScreen(tk.Tk):
             self.ent_pass.delete(0, tk.END)
             self.ent_pass.insert(0, p)
 
-        btn_q_admin = Button(quick_frame, text="Admin", font=(config.FONT_FAMILY, 7, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: quick_fill("admin", "admin123", "ADMIN"))
+        btn_q_admin = Button(
+            quick_frame,
+            text="Admin",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            bg="#F1F5F9",
+            fg="#334155",
+            bd=0,
+            cursor="hand2",
+            padx=6,
+            pady=2,
+            command=lambda: quick_fill("admin", "admin123", "ADMIN")
+        )
         btn_q_admin.pack(side=tk.LEFT, padx=3)
 
-        btn_q_teach = Button(quick_frame, text="Teacher", font=(config.FONT_FAMILY, 7, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: quick_fill("merline", "Merline@123", "TEACHER"))
+        btn_q_teach = Button(
+            quick_frame,
+            text="Teacher",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            bg="#F1F5F9",
+            fg="#334155",
+            bd=0,
+            cursor="hand2",
+            padx=6,
+            pady=2,
+            command=lambda: quick_fill("merline", "Merline@123", "TEACHER")
+        )
         btn_q_teach.pack(side=tk.LEFT, padx=3)
 
-        btn_q_hod = Button(quick_frame, text="Principal", font=(config.FONT_FAMILY, 7, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: quick_fill("principal", "principal123", "HOD / PRINCIPAL"))
+        btn_q_hod = Button(
+            quick_frame,
+            text="Principal",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            bg="#F1F5F9",
+            fg="#334155",
+            bd=0,
+            cursor="hand2",
+            padx=6,
+            pady=2,
+            command=lambda: quick_fill("principal", "principal123", "HOD / PRINCIPAL")
+        )
         btn_q_hod.pack(side=tk.LEFT, padx=3)
 
-        # DB Settings Button
+        # 7. Discreet Minimalist Supplementary Link (Bottom)
         btn_db_settings = Button(
-            self,
-            text="⚙ MySQL Settings",
-            font=config.FONT_SMALL,
-            fg=config.COLOR_TEXT_MUTED,
-            bg=config.COLOR_BG_LIGHT,
+            card,
+            text="⚙ MySQL Database Settings",
+            font=(config.FONT_FAMILY, 8),
+            fg="#94A3B8",
+            bg="#FFFFFF",
+            activeforeground="#475569",
+            activebackground="#FFFFFF",
             bd=0,
             cursor="hand2",
             command=self.open_db_settings_dialog
         )
-        btn_db_settings.pack(pady=(0, 6))
+        btn_db_settings.pack()
+
 
     def handle_login(self):
         username = self.ent_user.get().strip()
