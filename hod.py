@@ -39,44 +39,92 @@ class HODDashboard(tk.Tk):
         config.setup_adaptive_window(self, 1100, 680, min_width=820, min_height=500, allow_resize=True)
 
     def create_header(self):
-        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=54)
+        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=58)
         header_frame.pack(fill=tk.X, side=tk.TOP)
         header_frame.pack_propagate(False)
 
+        brand_left = tk.Frame(header_frame, bg=config.COLOR_PRIMARY)
+        brand_left.pack(side=tk.LEFT, padx=15, pady=8)
+
+        lbl_crest = tk.Label(
+            brand_left,
+            text="🏫 GSCS",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#38BDF8",
+            bg="#1E293B",
+            padx=8,
+            pady=3
+        )
+        lbl_crest.pack(side=tk.LEFT, padx=(0, 10))
+
+        title_col = tk.Frame(brand_left, bg=config.COLOR_PRIMARY)
+        title_col.pack(side=tk.LEFT)
+
         lbl_title = tk.Label(
-            header_frame,
-            text=f"{SCHOOL_NAME} - PRINCIPAL & HOD PORTAL (VIEW ONLY)",
-            font=config.FONT_HEADER,
-            fg="white",
+            title_col,
+            text=SCHOOL_NAME,
+            font=(config.FONT_FAMILY, 11, "bold"),
+            fg="#FFFFFF",
             bg=config.COLOR_PRIMARY
         )
-        lbl_title.pack(side=tk.LEFT, padx=15, pady=10)
+        lbl_title.pack(anchor=tk.W)
+
+        lbl_sub = tk.Label(
+            title_col,
+            text="Executive Dashboard • Principal & HOD Inspection Suite",
+            font=(config.FONT_FAMILY, 8),
+            fg="#94A3B8",
+            bg=config.COLOR_PRIMARY
+        )
+        lbl_sub.pack(anchor=tk.W)
 
         btn_logout = Button(
             header_frame,
-            text="LOGOUT",
-            font=config.FONT_BODY_BOLD,
+            text="🚪 Logout",
+            font=config.FONT_SMALL,
             bg=config.COLOR_DANGER,
             fg="white",
             bd=0,
             cursor="hand2",
             padx=12,
-            pady=3,
+            pady=4,
             command=self.logout
         )
-        btn_logout.pack(side=tk.RIGHT, padx=15, pady=10)
+        btn_logout.pack(side=tk.RIGHT, padx=15, pady=12)
 
-        lbl_user = tk.Label(
+        user_chip = tk.Frame(
             header_frame,
-            text=f"Logged in: {self.user_info['username'].upper()} (HOD/Principal)",
-            font=config.FONT_BODY,
-            fg=config.COLOR_SIDEBAR_TEXT,
+            bg="#1E293B",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#334155",
+            highlightthickness=1,
+            padx=10,
+            pady=4
+        )
+        user_chip.pack(side=tk.RIGHT, padx=10, pady=12)
+
+        lbl_u_icon = tk.Label(
+            user_chip,
+            text=f"👤 {self.user_info['username'].upper()} (HOD/Principal)",
+            font=config.FONT_SMALL,
+            fg="#F8FAFC",
+            bg="#1E293B"
+        )
+        lbl_u_icon.pack(side=tk.LEFT)
+
+        today_str = datetime.date.today().strftime("%a, %d %b %Y")
+        lbl_date = tk.Label(
+            header_frame,
+            text=f"📅 {today_str}",
+            font=config.FONT_SMALL,
+            fg="#94A3B8",
             bg=config.COLOR_PRIMARY
         )
-        lbl_user.pack(side=tk.RIGHT, padx=12, pady=14)
+        lbl_date.pack(side=tk.RIGHT, padx=12, pady=16)
 
     def create_main_container(self):
-        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=205)
+        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=220)
         self.sidebar_frame.pack(fill=tk.Y, side=tk.LEFT)
         self.sidebar_frame.pack_propagate(False)
 
@@ -88,8 +136,14 @@ class HODDashboard(tk.Tk):
         ]
 
         self.nav_buttons = {}
-        lbl_nav_title = tk.Label(self.sidebar_frame, text="HOD NAVIGATION", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_SIDEBAR)
-        lbl_nav_title.pack(anchor=tk.W, padx=15, pady=(15, 8))
+        lbl_nav_title = tk.Label(
+            self.sidebar_frame,
+            text="EXECUTIVE NAVIGATION",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            fg="#64748B",
+            bg=config.COLOR_SIDEBAR
+        )
+        lbl_nav_title.pack(anchor=tk.W, padx=18, pady=(16, 8))
 
         for text, key, cmd in nav_items:
             btn = Button(
@@ -98,7 +152,7 @@ class HODDashboard(tk.Tk):
                 font=config.FONT_BODY_BOLD,
                 fg=config.COLOR_SIDEBAR_TEXT,
                 bg=config.COLOR_SIDEBAR,
-                activebackground=config.COLOR_PRIMARY,
+                activebackground=config.COLOR_SIDEBAR_HOVER,
                 activeforeground="white",
                 bd=0,
                 anchor="w",
@@ -106,8 +160,48 @@ class HODDashboard(tk.Tk):
                 pady=8,
                 command=cmd
             )
-            btn.pack(fill=tk.X, padx=8, pady=2)
+            btn.pack(fill=tk.X, padx=10, pady=2)
             self.nav_buttons[key] = btn
+
+            def on_enter(e, b=btn, k=key):
+                if self.current_tab != k:
+                    b.config(bg=config.COLOR_SIDEBAR_HOVER, fg="#FFFFFF")
+            def on_leave(e, b=btn, k=key):
+                if self.current_tab != k:
+                    b.config(bg=config.COLOR_SIDEBAR, fg=config.COLOR_SIDEBAR_TEXT)
+            btn.bind("<Enter>", on_enter)
+            btn.bind("<Leave>", on_leave)
+
+        # Bottom Status Card
+        bot_stat = tk.Frame(
+            self.sidebar_frame,
+            bg="#1E293B",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#334155",
+            highlightthickness=1,
+            padx=10,
+            pady=8
+        )
+        bot_stat.pack(side=tk.BOTTOM, fill=tk.X, padx=10, pady=12)
+
+        lbl_stat_head = tk.Label(
+            bot_stat,
+            text="👁️ View-Only Mode",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            fg="#38BDF8",
+            bg="#1E293B"
+        )
+        lbl_stat_head.pack(anchor=tk.W)
+
+        lbl_stat_sub = tk.Label(
+            bot_stat,
+            text="Principal & HOD Audit Access",
+            font=(config.FONT_FAMILY, 7),
+            fg="#94A3B8",
+            bg="#1E293B"
+        )
+        lbl_stat_sub.pack(anchor=tk.W)
 
         self.content_frame = tk.Frame(self, bg=config.COLOR_BG_LIGHT)
         self.content_frame.pack(fill=tk.BOTH, expand=True, side=tk.RIGHT, padx=12, pady=12)
@@ -117,6 +211,7 @@ class HODDashboard(tk.Tk):
             widget.destroy()
 
     def highlight_nav(self, key):
+        self.current_tab = key
         for k, btn in self.nav_buttons.items():
             if k == key:
                 btn.config(bg=config.COLOR_SECONDARY, fg="white")
@@ -132,12 +227,14 @@ class HODDashboard(tk.Tk):
         self.highlight_nav("OVERVIEW")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="School Overview Dashboard", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 20))
+        lbl_title = tk.Label(self.content_frame, text="📋 School Operations & Faculty Overview", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
+        lbl_title.pack(anchor=tk.W, pady=(0, 2))
+        lbl_sub = tk.Label(self.content_frame, text="Real-time key performance indicators and school operational metrics", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
+        lbl_sub.pack(anchor=tk.W, pady=(0, 15))
 
         # Metrics Cards Frame
         cards_frm = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
-        cards_frm.pack(fill=tk.X, pady=(0, 20))
+        cards_frm.pack(fill=tk.X, pady=(0, 15))
 
         # Metrics
         t_count = database.fetch_one("SELECT COUNT(*) as cnt FROM teachers WHERE status='ACTIVE'")["cnt"]
@@ -146,35 +243,30 @@ class HODDashboard(tk.Tk):
         l_count = database.fetch_one("SELECT COUNT(*) as cnt FROM leave_records WHERE leave_date=%s", (today_str,))["cnt"]
         s_count = database.fetch_one("SELECT COUNT(*) as cnt FROM substitutions WHERE sub_date=%s AND status='CONFIRMED'", (today_str,))["cnt"]
 
-        metrics = [
-            ("TOTAL ACTIVE STAFF", str(t_count), config.COLOR_SECONDARY),
-            ("TIMETABLE SLOTS", str(tt_count), config.COLOR_ACCENT),
-            ("STAFF ON LEAVE TODAY", str(l_count), config.COLOR_WARNING),
-            ("SUBSTITUTIONS TODAY", str(s_count), config.COLOR_PRIMARY)
-        ]
+        k1, _ = config.create_metric_chip(cards_frm, "ACTIVE FACULTY", str(t_count), "👨‍🏫", "#EFF6FF", "#1D4ED8", "#BFDBFE")
+        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
 
-        for label, val, color in metrics:
-            card = tk.Frame(cards_frm, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=20, pady=15)
-            card.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
+        k2, _ = config.create_metric_chip(cards_frm, "TIMETABLE SLOTS", str(tt_count), "📅", "#ECFDF5", "#065F46", "#A7F3D0")
+        k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
 
-            lbl_val = tk.Label(card, text=val, font=("Segoe UI", 22, "bold"), fg=color, bg=config.COLOR_CARD_BG)
-            lbl_val.pack()
+        k3, _ = config.create_metric_chip(cards_frm, "STAFF ON LEAVE", str(l_count), "🛑", "#FFFBEB", "#92400E", "#FDE68A")
+        k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
 
-            lbl_tag = tk.Label(card, text=label, font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_CARD_BG)
-            lbl_tag.pack()
+        k4, _ = config.create_metric_chip(cards_frm, "SUBSTITUTIONS TODAY", str(s_count), "⚡", "#F5F3FF", "#6D28D9", "#DDD6FE")
+        k4.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
 
         # Notice Panel
-        notice_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=20, pady=20)
+        notice_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=20, pady=20)
         notice_card.pack(fill=tk.BOTH, expand=True)
 
-        lbl_notice_head = tk.Label(notice_card, text="ℹ️ Principal / HOD View-Only Mode Information", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
+        lbl_notice_head = tk.Label(notice_card, text="ℹ️ Principal / HOD Inspection Mode", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
         lbl_notice_head.pack(anchor=tk.W, pady=(0, 10))
 
         msg = (
-            "As an HOD or Principal, you have complete view access to all teacher records, master timetable schedules, "
+            "As an HOD or Principal, you have complete read-only audit access to all teacher records, master timetable schedules, "
             "leave logs, and substitution reports.\n\n"
             "Modifications (Adding/Deleting teachers or changing master timetable slots) are restricted to Administrator accounts "
-            "to prevent accidental database corruption."
+            "to guarantee database consistency and audit integrity."
         )
         lbl_msg = tk.Label(notice_card, text=msg, font=config.FONT_BODY, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG, justify=tk.LEFT, wraplength=700)
         lbl_msg.pack(anchor=tk.W)

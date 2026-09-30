@@ -47,7 +47,7 @@ class LoginScreen(tk.Tk):
             padx=8,
             pady=2
         )
-        lbl_crest.pack(side=tk.LEFT, padx=(0, 6))
+        lbl_crest.pack(side=tk.LEFT, padx=(0, 8))
 
         lbl_school = tk.Label(
             top_brand, 
@@ -61,7 +61,7 @@ class LoginScreen(tk.Tk):
         lbl_title = tk.Label(
             header_frame,
             text="Staff Management & Automated Substitution Suite",
-            font=(FONT_FAMILY, 10),
+            font=(FONT_FAMILY, 9),
             fg="#94A3B8",
             bg=config.COLOR_PRIMARY
         )
@@ -69,7 +69,7 @@ class LoginScreen(tk.Tk):
 
         # Main Card Frame (Modern Flat Card)
         card_frame = tk.Frame(self, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1)
-        card_frame.pack(padx=25, pady=12, fill=tk.BOTH, expand=True)
+        card_frame.pack(padx=22, pady=(10, 8), fill=tk.BOTH, expand=True)
 
         lbl_login_head = tk.Label(
             card_frame,
@@ -78,30 +78,57 @@ class LoginScreen(tk.Tk):
             fg=config.COLOR_TEXT_MAIN,
             bg=config.COLOR_CARD_BG
         )
-        lbl_login_head.pack(pady=(14, 10))
+        lbl_login_head.pack(pady=(12, 8))
+
+        # Role Selector Segmented Pills
+        self.selected_role_var = tk.StringVar(value="ADMIN")
+        pill_frame = tk.Frame(card_frame, bg="#F1F5F9", bd=1, relief=tk.SOLID, highlightbackground="#E2E8F0", highlightthickness=1)
+        pill_frame.pack(fill=tk.X, padx=22, pady=(0, 10))
+
+        self.role_pills = {}
+        roles = [("👨‍💼 Admin", "ADMIN"), ("👩‍🏫 Teacher", "TEACHER"), ("🎓 Principal", "HOD / PRINCIPAL")]
+
+        def select_role_pill(role_code):
+            self.selected_role_var.set(role_code)
+            for r_code, btn in self.role_pills.items():
+                if r_code == role_code:
+                    btn.config(bg=config.COLOR_SECONDARY, fg="white")
+                else:
+                    btn.config(bg="#F1F5F9", fg="#475569")
+            if role_code == "TEACHER":
+                self.ent_user.placeholder = "e.g. T026 or username"
+            else:
+                self.ent_user.placeholder = "e.g. admin or username"
+
+        for idx, (label_txt, r_code) in enumerate(roles):
+            is_active = (r_code == "ADMIN")
+            btn_pill = Button(
+                pill_frame,
+                text=label_txt,
+                font=(config.FONT_FAMILY, 8, "bold"),
+                bg=config.COLOR_SECONDARY if is_active else "#F1F5F9",
+                fg="white" if is_active else "#475569",
+                bd=0,
+                cursor="hand2",
+                command=lambda rc=r_code: select_role_pill(rc)
+            )
+            btn_pill.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2, pady=2)
+            self.role_pills[r_code] = btn_pill
 
         # Username Field with visible placeholder
-        lbl_user = tk.Label(card_frame, text="Username / Teacher ID:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_user.pack(anchor=tk.W, padx=25, pady=(4, 1))
+        lbl_user = tk.Label(card_frame, text="Username / Staff ID:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
+        lbl_user.pack(anchor=tk.W, padx=22, pady=(4, 1))
 
         self.ent_user = PlaceholderEntry(card_frame, placeholder="e.g. admin or T001", font=config.FONT_BODY)
-        self.ent_user.pack(fill=tk.X, padx=25, ipady=4, pady=(0, 8))
+        self.ent_user.pack(fill=tk.X, padx=22, ipady=4, pady=(0, 8))
         self.ent_user.focus()
 
         # Password Field with visible placeholder
         lbl_pass = tk.Label(card_frame, text="Password:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_pass.pack(anchor=tk.W, padx=25, pady=(4, 1))
+        lbl_pass.pack(anchor=tk.W, padx=22, pady=(4, 1))
 
         self.ent_pass = PlaceholderEntry(card_frame, placeholder="Enter password", is_password=True, font=config.FONT_BODY)
-        self.ent_pass.pack(fill=tk.X, padx=25, ipady=4, pady=(0, 10))
-
-        # Role Selection
-        lbl_role = tk.Label(card_frame, text="Select Role:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
-        lbl_role.pack(anchor=tk.W, padx=25, pady=(4, 1))
-
-        self.cmb_role = ttk.Combobox(card_frame, values=["ADMIN", "TEACHER", "HOD / PRINCIPAL"], state="readonly", font=config.FONT_BODY)
-        self.cmb_role.set("ADMIN")
-        self.cmb_role.pack(fill=tk.X, padx=25, ipady=3, pady=(0, 14))
+        self.ent_pass.pack(fill=tk.X, padx=22, ipady=4, pady=(0, 10))
 
         # Bind Enter Key
         self.ent_pass.bind("<Return>", lambda event: self.handle_login())
@@ -119,12 +146,35 @@ class LoginScreen(tk.Tk):
             cursor="hand2",
             command=self.handle_login
         )
-        btn_login.pack(fill=tk.X, padx=25, ipady=6, pady=(0, 10))
+        btn_login.pack(fill=tk.X, padx=22, ipady=6, pady=(0, 8))
+
+        # Quick Test Auto-Fill Chips Bar
+        quick_frame = tk.Frame(card_frame, bg=config.COLOR_CARD_BG)
+        quick_frame.pack(fill=tk.X, padx=22, pady=(2, 8))
+
+        lbl_quick = tk.Label(quick_frame, text="⚡ Quick Fill:", font=(config.FONT_FAMILY, 8, "bold"), fg="#94A3B8", bg=config.COLOR_CARD_BG)
+        lbl_quick.pack(side=tk.LEFT)
+
+        def quick_fill(u, p, r):
+            select_role_pill(r)
+            self.ent_user.delete(0, tk.END)
+            self.ent_user.insert(0, u)
+            self.ent_pass.delete(0, tk.END)
+            self.ent_pass.insert(0, p)
+
+        btn_q_admin = Button(quick_frame, text="Admin", font=(config.FONT_FAMILY, 7, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: quick_fill("admin", "admin123", "ADMIN"))
+        btn_q_admin.pack(side=tk.LEFT, padx=3)
+
+        btn_q_teach = Button(quick_frame, text="Teacher", font=(config.FONT_FAMILY, 7, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: quick_fill("merline", "Merline@123", "TEACHER"))
+        btn_q_teach.pack(side=tk.LEFT, padx=3)
+
+        btn_q_hod = Button(quick_frame, text="Principal", font=(config.FONT_FAMILY, 7, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: quick_fill("principal", "principal123", "HOD / PRINCIPAL"))
+        btn_q_hod.pack(side=tk.LEFT, padx=3)
 
         # DB Settings Button
         btn_db_settings = Button(
             self,
-            text="⚙ Database Settings",
+            text="⚙ MySQL Settings",
             font=config.FONT_SMALL,
             fg=config.COLOR_TEXT_MUTED,
             bg=config.COLOR_BG_LIGHT,
@@ -132,12 +182,12 @@ class LoginScreen(tk.Tk):
             cursor="hand2",
             command=self.open_db_settings_dialog
         )
-        btn_db_settings.pack(pady=(0, 8))
+        btn_db_settings.pack(pady=(0, 6))
 
     def handle_login(self):
         username = self.ent_user.get().strip()
         password = self.ent_pass.get().strip()
-        selected_role = self.cmb_role.get()
+        selected_role = self.selected_role_var.get()
 
         if not username or not password:
             messagebox.showwarning("Input Error", "Please enter both Username and Password.", parent=self)

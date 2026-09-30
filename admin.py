@@ -257,16 +257,34 @@ class AdminDashboard(tk.Tk):
         self.highlight_nav("TEACHERS")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="Teacher Database Management", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 15))
+        lbl_title = tk.Label(self.content_frame, text="👨‍🏫 Staff Directory & Faculty Management", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
+        lbl_title.pack(anchor=tk.W, pady=(0, 2))
+        lbl_sub = tk.Label(self.content_frame, text="Maintain teacher records, department assignments, and login credentials", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
+        lbl_sub.pack(anchor=tk.W, pady=(0, 10))
+
+        # Top KPI Metric Chips
+        kpi_row = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        kpi_row.pack(fill=tk.X, pady=(0, 10))
+
+        t_count = database.fetch_one("SELECT COUNT(*) as c FROM teachers")
+        t_total = t_count["c"] if t_count else 46
+
+        k1, _ = config.create_metric_chip(kpi_row, "TOTAL STAFF", str(t_total), "👨‍🏫", "#EFF6FF", "#1D4ED8", "#BFDBFE")
+        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+
+        k2, _ = config.create_metric_chip(kpi_row, "DEPARTMENTS", str(len(config.SUBJECTS)), "📚", "#ECFDF5", "#065F46", "#A7F3D0")
+        k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
+
+        k3, _ = config.create_metric_chip(kpi_row, "SYSTEM STATUS", "Active", "🟢", "#FFFBEB", "#92400E", "#FDE68A")
+        k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
 
         paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
         paned.pack(fill=tk.BOTH, expand=True)
 
-        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=15)
+        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=15)
         paned.add(form_frame, width=340)
 
-        lbl_form_head = tk.Label(form_frame, text="Add / Edit Teacher", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
+        lbl_form_head = tk.Label(form_frame, text="Add / Edit Staff Member", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
         lbl_form_head.pack(anchor=tk.W, pady=(0, 15))
 
         fields = [
@@ -291,19 +309,19 @@ class AdminDashboard(tk.Tk):
         btn_frame = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
         btn_frame.pack(fill=tk.X, pady=15)
 
-        btn_add = Button(btn_frame, text="Add Teacher", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.add_teacher)
+        btn_add = Button(btn_frame, text="➕ Add Staff", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.add_teacher)
         btn_add.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
-        btn_update = Button(btn_frame, text="Update", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.update_teacher)
+        btn_update = Button(btn_frame, text="✏️ Update", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.update_teacher)
         btn_update.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
-        btn_delete = Button(btn_frame, text="Delete", font=config.FONT_BODY_BOLD, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.delete_teacher)
+        btn_delete = Button(btn_frame, text="🗑️ Delete", font=config.FONT_BODY_BOLD, bg=config.COLOR_DANGER, fg="white", bd=0, command=self.delete_teacher)
         btn_delete.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
-        btn_clear = Button(form_frame, text="Clear Form", font=config.FONT_BODY, bg="#CBD5E1", bd=0, command=self.clear_teacher_form)
+        btn_clear = Button(form_frame, text="🧹 Clear Form", font=config.FONT_BODY, bg="#E2E8F0", fg="#334155", bd=0, command=self.clear_teacher_form)
         btn_clear.pack(fill=tk.X, pady=2)
 
-        table_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        table_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         paned.add(table_frame)
 
         search_frm = tk.Frame(table_frame, bg=config.COLOR_CARD_BG)
@@ -474,7 +492,7 @@ class AdminDashboard(tk.Tk):
         paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
         paned.pack(fill=tk.BOTH, expand=True)
 
-        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=15)
+        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=15)
         paned.add(form_frame, width=340)
 
         lbl_head = tk.Label(form_frame, text="Enter Paper Timetable Slot", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
@@ -545,7 +563,7 @@ class AdminDashboard(tk.Tk):
         )
         btn_switch_grid.pack(fill=tk.X, ipady=5, pady=(8, 0))
 
-        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         paned.add(right_frame)
 
         flt_frm = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
@@ -782,7 +800,7 @@ class AdminDashboard(tk.Tk):
         lbl_hint.pack(side=tk.RIGHT)
 
         # Teacher & Subject Controls Card
-        ctrl_card = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=10)
+        ctrl_card = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=10)
         ctrl_card.pack(fill=tk.X, padx=15, pady=10)
 
         lbl_t = tk.Label(ctrl_card, text="Teacher:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
@@ -807,7 +825,7 @@ class AdminDashboard(tk.Tk):
         class_room_map = timetable.get_class_default_rooms()
 
         # Scrollable Grid Container
-        grid_container = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        grid_container = tk.Frame(dlg, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         grid_container.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
 
         # Grid definitions matching paper sheet
@@ -1224,16 +1242,35 @@ class AdminDashboard(tk.Tk):
         self.highlight_nav("LEAVE")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="Mark Teacher Leave & Identify Affected Classes", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 15))
+        lbl_title = tk.Label(self.content_frame, text="📝 Leave Management & Affected Duty Tracking", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
+        lbl_title.pack(anchor=tk.W, pady=(0, 2))
+        lbl_sub = tk.Label(self.content_frame, text="Record planned or medical staff leaves to automatically trigger substitution pipelines", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
+        lbl_sub.pack(anchor=tk.W, pady=(0, 10))
+
+        # Top KPI Metric Chips
+        kpi_row = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        kpi_row.pack(fill=tk.X, pady=(0, 10))
+
+        today_str = datetime.date.today().strftime("%Y-%m-%d")
+        all_l = leave.get_all_leaves()
+        today_l = [l for l in all_l if str(l.get("leave_date")) == today_str]
+
+        k1, _ = config.create_metric_chip(kpi_row, "TOTAL LEAVES", str(len(all_l)), "📝", "#EFF6FF", "#1D4ED8", "#BFDBFE")
+        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+
+        k2, _ = config.create_metric_chip(kpi_row, "ABSENT TODAY", str(len(today_l)), "🛑", "#FFFBEB", "#92400E", "#FDE68A")
+        k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
+
+        k3, _ = config.create_metric_chip(kpi_row, "DUTY STATUS", "Automated", "⚡", "#ECFDF5", "#065F46", "#A7F3D0")
+        k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
 
         paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
         paned.pack(fill=tk.BOTH, expand=True)
 
-        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=15)
+        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=15)
         paned.add(form_frame, width=340)
 
-        lbl_head = tk.Label(form_frame, text="Mark Teacher Leave", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
+        lbl_head = tk.Label(form_frame, text="Record Staff Leave", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
         lbl_head.pack(anchor=tk.W, pady=(0, 15))
 
         lbl_t = tk.Label(form_frame, text="Teacher:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
@@ -1262,13 +1299,13 @@ class AdminDashboard(tk.Tk):
         self.ent_leave_reason.insert(0, "Personal Leave")
         self.ent_leave_reason.pack(fill=tk.X, pady=(0, 15))
 
-        btn_mark = Button(form_frame, text="Mark Leave", font=config.FONT_BODY_BOLD, bg=config.COLOR_WARNING, fg="white", bd=0, command=self.process_mark_leave)
+        btn_mark = Button(form_frame, text="➕ Record Staff Leave", font=config.FONT_BODY_BOLD, bg=config.COLOR_WARNING, fg="white", bd=0, command=self.process_mark_leave)
         btn_mark.pack(fill=tk.X, ipady=6)
 
-        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         paned.add(right_frame)
 
-        lbl_log_head = tk.Label(right_frame, text="Leave History & Affected Classes", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
+        lbl_log_head = tk.Label(right_frame, text="Leave History & Scheduled Absences", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
         lbl_log_head.pack(anchor=tk.W, pady=(0, 10))
 
         columns = ("id", "teacher", "date", "type", "reason", "status")
@@ -1301,9 +1338,9 @@ class AdminDashboard(tk.Tk):
 
         btn_undo_leave = Button(
             action_bar,
-            text="↩ Undo / Cancel Selected Leave",
+            text="↩️ Undo / Cancel Selected Leave",
             font=config.FONT_BODY_BOLD,
-            bg="#EF4444",
+            bg=config.COLOR_DANGER,
             fg="white",
             bd=0,
             command=self.process_undo_leave
@@ -1884,31 +1921,46 @@ class AdminDashboard(tk.Tk):
         self.clear_content()
 
         lbl_title = tk.Label(self.content_frame, text="📊 Daily Substitution & Staff Reports", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 10))
+        lbl_title.pack(anchor=tk.W, pady=(0, 2))
+        lbl_sub = tk.Label(self.content_frame, text="Generate official CBSE daily substitution logs, staff duty rosters, and audit reports", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
+        lbl_sub.pack(anchor=tk.W, pady=(0, 10))
 
-        top_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=12)
-        top_card.pack(fill=tk.X, pady=(0, 15))
+        top_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=12)
+        top_card.pack(fill=tk.X, pady=(0, 12))
 
         lbl_d = tk.Label(top_card, text="Report Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.pack(side=tk.LEFT, padx=5)
 
         self.ent_rpt_date = DatePickerEntry(top_card, font=config.FONT_BODY, width=12, on_date_change=lambda d: self.load_report_text())
-        self.ent_rpt_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
+        today_val = datetime.date.today().strftime("%Y-%m-%d")
+        self.ent_rpt_date.insert(0, today_val)
         self.ent_rpt_date.pack(side=tk.LEFT, padx=5)
 
-        btn_load_rpt = Button(top_card, text="Generate Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_report_text)
-        btn_load_rpt.pack(side=tk.LEFT, padx=15)
+        def set_rpt_date(d_offset):
+            tgt = (datetime.date.today() + datetime.timedelta(days=d_offset)).strftime("%Y-%m-%d")
+            self.ent_rpt_date.delete(0, tk.END)
+            self.ent_rpt_date.insert(0, tgt)
+            self.load_report_text()
 
-        btn_save_txt = Button(top_card, text="💾 Save Text Report", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.save_report_txt)
-        btn_save_txt.pack(side=tk.RIGHT, padx=5)
+        btn_today = Button(top_card, text="Today", font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: set_rpt_date(0))
+        btn_today.pack(side=tk.LEFT, padx=2)
+
+        btn_tmrw = Button(top_card, text="Tomorrow", font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: set_rpt_date(1))
+        btn_tmrw.pack(side=tk.LEFT, padx=2)
+
+        btn_load_rpt = Button(top_card, text="🔄 Generate", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_report_text)
+        btn_load_rpt.pack(side=tk.LEFT, padx=10)
 
         btn_save_csv = Button(top_card, text="📊 Export CSV", font=config.FONT_BODY_BOLD, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.save_report_csv)
         btn_save_csv.pack(side=tk.RIGHT, padx=5)
 
-        text_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        btn_save_txt = Button(top_card, text="💾 Save Text", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.save_report_txt)
+        btn_save_txt.pack(side=tk.RIGHT, padx=5)
+
+        text_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         text_frame.pack(fill=tk.BOTH, expand=True)
 
-        self.txt_report = tk.Text(text_frame, font=("Courier New", 10), bg="#0F172A", fg="#F8FAFC", wrap=tk.NONE)
+        self.txt_report = tk.Text(text_frame, font=("Courier New", 10), bg="#0B1120", fg="#F8FAFC", wrap=tk.NONE, bd=0, padx=10, pady=8)
         scrollbar_y = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=self.txt_report.yview)
         scrollbar_x = ttk.Scrollbar(text_frame, orient=tk.HORIZONTAL, command=self.txt_report.xview)
         self.txt_report.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
@@ -1962,30 +2014,32 @@ class AdminDashboard(tk.Tk):
         self.highlight_nav("SEARCH")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="🔍 Master System Search", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 10))
+        lbl_title = tk.Label(self.content_frame, text="🔍 Omni-Search & Global Directory Lookup", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
+        lbl_title.pack(anchor=tk.W, pady=(0, 2))
+        lbl_sub = tk.Label(self.content_frame, text="Instant search across all teachers, classes, subjects, rooms, and assignments", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
+        lbl_sub.pack(anchor=tk.W, pady=(0, 10))
 
-        search_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=15)
-        search_card.pack(fill=tk.X, pady=(0, 15))
+        search_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=12)
+        search_card.pack(fill=tk.X, pady=(0, 12))
 
-        lbl_by = tk.Label(search_card, text="Search Category:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_by = tk.Label(search_card, text="Search By:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_by.pack(side=tk.LEFT, padx=5)
 
         self.cmb_search_cat = ttk.Combobox(search_card, values=["Teacher Name / ID", "Subject", "Class & Division / Section"], font=config.FONT_BODY, state="readonly", width=24)
         self.cmb_search_cat.set("Teacher Name / ID")
         self.cmb_search_cat.pack(side=tk.LEFT, padx=5)
 
-        lbl_q = tk.Label(search_card, text="Search Keyword:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_q = tk.Label(search_card, text="Keyword:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_q.pack(side=tk.LEFT, padx=(15, 5))
 
-        self.ent_master_search = PlaceholderEntry(search_card, placeholder="🔍 Search keyword...", font=config.FONT_BODY, width=25)
+        self.ent_master_search = PlaceholderEntry(search_card, placeholder="🔍 Enter search keyword...", font=config.FONT_BODY, width=28)
         self.ent_master_search.pack(side=tk.LEFT, padx=5)
         self.ent_master_search.bind("<Return>", lambda e: self.perform_master_search())
 
-        btn_search = Button(search_card, text="SEARCH", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.perform_master_search)
+        btn_search = Button(search_card, text="🔍 Run Search", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.perform_master_search)
         btn_search.pack(side=tk.LEFT, padx=15, ipady=3)
 
-        res_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        res_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         res_frame.pack(fill=tk.BOTH, expand=True)
 
         cols_search = ("col1", "col2", "col3", "col4", "col5")

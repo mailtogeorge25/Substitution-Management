@@ -278,6 +278,28 @@ class PlaceholderEntry(tk.Entry):
             self._has_placeholder = False
         super().insert(index, string)
 
+def create_card_frame(parent, padx=14, pady=12, bg=None, **kwargs):
+    """Creates a clean, flat, modern card frame with crisp 1px border."""
+    bg_color = bg or COLOR_CARD_BG
+    return tk.Frame(parent, bg=bg_color, bd=1, relief=tk.SOLID, highlightbackground=COLOR_CARD_BORDER, highlightthickness=1, padx=padx, pady=pady, **kwargs)
+
+def create_metric_chip(parent, title, value="0", icon="", bg_col=None, fg_col=None, border_col=None):
+    """Creates a modern SaaS KPI metric chip."""
+    b_bg = bg_col or COLOR_BADGE_BLUE_BG
+    b_fg = fg_col or COLOR_BADGE_BLUE_FG
+    b_border = border_col or b_bg
+    card = tk.Frame(parent, bg=b_bg, bd=1, relief=tk.SOLID, highlightbackground=b_border, highlightthickness=1, padx=12, pady=7)
+    top_r = tk.Frame(card, bg=b_bg)
+    top_r.pack(fill=tk.X)
+    if icon:
+        lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=b_bg)
+        lbl_ic.pack(side=tk.LEFT)
+    lbl_t = tk.Label(top_r, text=f" {title}", font=(FONT_FAMILY, 8, "bold"), fg=b_fg, bg=b_bg)
+    lbl_t.pack(side=tk.LEFT)
+    lbl_val = tk.Label(card, text=str(value), font=(FONT_FAMILY, 15, "bold"), fg=b_fg, bg=b_bg)
+    lbl_val.pack(anchor=tk.W, pady=(2, 0))
+    return card, lbl_val
+
 def setup_ttk_styles(root=None):
     """Configures clean, modern TTK styling across macOS and Windows."""
     try:
