@@ -41,50 +41,67 @@ class TeacherDashboard(tk.Tk):
         config.setup_adaptive_window(self, 980, 700, min_width=780, min_height=500, allow_resize=True)
 
     def create_mobile_shell(self):
-        # Emulated Mobile/Tablet Outer Shell Card
-        shell = tk.Frame(self, bg=config.COLOR_BG_LIGHT, bd=2, relief=tk.RAISED)
+        # Emulated Modern Dashboard Shell Card
+        shell = tk.Frame(self, bg=config.COLOR_BG_LIGHT, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1)
         shell.pack(padx=12, pady=12, fill=tk.BOTH, expand=True)
 
-        # Header Bar
-        header = tk.Frame(shell, bg=config.COLOR_PRIMARY, height=72)
+        # Header Bar (Deep Slate Navy)
+        header = tk.Frame(shell, bg=config.COLOR_PRIMARY, height=76)
         header.pack(fill=tk.X)
         header.pack_propagate(False)
 
+        top_brand = tk.Frame(header, bg=config.COLOR_PRIMARY)
+        top_brand.pack(side=tk.LEFT, padx=15, pady=12)
+
+        lbl_crest = tk.Label(
+            top_brand,
+            text="🏫 GSCS",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#38BDF8",
+            bg="#1E293B",
+            padx=8,
+            pady=3
+        )
+        lbl_crest.pack(side=tk.LEFT, padx=(0, 10))
+
+        title_col = tk.Frame(top_brand, bg=config.COLOR_PRIMARY)
+        title_col.pack(side=tk.LEFT)
+
         lbl_school = tk.Label(
-            header,
+            title_col,
             text=SCHOOL_NAME,
             font=(config.FONT_FAMILY, 10, "bold"),
-            fg=config.COLOR_SECONDARY,
+            fg="#FFFFFF",
             bg=config.COLOR_PRIMARY
         )
-        lbl_school.pack(pady=(8, 1))
+        lbl_school.pack(anchor=tk.W)
 
         lbl_welcome = tk.Label(
-            header,
-            text=f"Welcome, {self.teacher_data['name']} ({self.teacher_id})",
-            font=(config.FONT_FAMILY, 12, "bold"),
-            fg="white",
+            title_col,
+            text=f"Welcome, {self.teacher_data['name']} ({self.teacher_id}) • Staff Portal",
+            font=(config.FONT_FAMILY, 9),
+            fg="#94A3B8",
             bg=config.COLOR_PRIMARY
         )
-        lbl_welcome.pack(pady=(0, 4))
+        lbl_welcome.pack(anchor=tk.W)
 
         btn_logout = Button(
             header,
-            text="Logout",
+            text="🚪 Logout",
             font=config.FONT_SMALL,
             bg=config.COLOR_DANGER,
             fg="white",
             bd=0,
             cursor="hand2",
-            padx=10,
-            pady=3,
+            padx=12,
+            pady=4,
             command=self.logout
         )
-        btn_logout.place(relx=0.92, rely=0.5, anchor="center")
+        btn_logout.pack(side=tk.RIGHT, padx=15, pady=16)
 
         # Date Control Bar
-        ctrl_bar = tk.Frame(shell, bg=config.COLOR_CARD_BG, height=44, bd=1, relief=tk.RIDGE)
-        ctrl_bar.pack(fill=tk.X, padx=12, pady=(6, 4))
+        ctrl_bar = tk.Frame(shell, bg=config.COLOR_CARD_BG, height=48, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1)
+        ctrl_bar.pack(fill=tk.X, padx=12, pady=(10, 4))
 
         lbl_date_tag = tk.Label(ctrl_bar, text="Selected Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_date_tag.pack(side=tk.LEFT, padx=(12, 5), pady=8)
@@ -97,8 +114,8 @@ class TeacherDashboard(tk.Tk):
         btn_refresh.pack(side=tk.LEFT, padx=10, pady=8)
 
         # Priority Class Selection Card (Teacher chooses ONE class they teach as priority)
-        pri_card = tk.Frame(shell, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
-        pri_card.pack(fill=tk.X, padx=12, pady=(2, 6))
+        pri_card = tk.Frame(shell, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1)
+        pri_card.pack(fill=tk.X, padx=12, pady=(4, 6))
 
         lbl_pri_title = tk.Label(
             pri_card,

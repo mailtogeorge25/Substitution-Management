@@ -52,23 +52,36 @@ if IS_WINDOWS:
     except Exception:
         pass
 
-# UI Color Scheme & Styling Constants
-COLOR_PRIMARY = "#1E293B"       # Dark Navy Slate
-COLOR_SECONDARY = "#3B82F6"     # Bright Blue Accent
-COLOR_ACCENT = "#10B981"        # Emerald Green
-COLOR_WARNING = "#F59E0B"       # Amber / Orange
-COLOR_DANGER = "#EF4444"        # Red
-COLOR_BG_LIGHT = "#F8FAFC"      # Off white background
+# UI Color Scheme & Styling Constants (Modern 2026 Enterprise SaaS Palette)
+COLOR_PRIMARY = "#0F172A"       # Deep Slate Navy
+COLOR_SECONDARY = "#2563EB"     # Royal Blue Accent
+COLOR_ACCENT = "#059669"        # Emerald Green
+COLOR_WARNING = "#D97706"       # Amber / Orange
+COLOR_DANGER = "#DC2626"        # Red
+COLOR_BG_LIGHT = "#F8FAFC"      # Clean Slate Off-White
 COLOR_CARD_BG = "#FFFFFF"       # Pure white for cards
+COLOR_CARD_BORDER = "#E2E8F0"   # Soft clean border
 COLOR_TEXT_MAIN = "#0F172A"     # Deep dark text
 COLOR_TEXT_MUTED = "#64748B"    # Muted grey text
 COLOR_SIDEBAR = "#0F172A"       # Dark sidebar background
-COLOR_SIDEBAR_TEXT = "#E2E8F0" # Light sidebar text
+COLOR_SIDEBAR_HOVER = "#1E293B" # Sidebar hover background
+COLOR_SIDEBAR_TEXT = "#F1F5F9"  # Crisp sidebar text
+COLOR_SIDEBAR_MUTED = "#94A3B8" # Sidebar secondary text
+
+# Badge Color Sets
+COLOR_BADGE_BLUE_BG = "#EFF6FF"
+COLOR_BADGE_BLUE_FG = "#1D4ED8"
+COLOR_BADGE_GREEN_BG = "#ECFDF5"
+COLOR_BADGE_GREEN_FG = "#065F46"
+COLOR_BADGE_AMBER_BG = "#FFFBEB"
+COLOR_BADGE_AMBER_FG = "#92400E"
+COLOR_BADGE_RED_BG = "#FEF2F2"
+COLOR_BADGE_RED_FG = "#991B1B"
 
 # Responsive Font Configurations (Adapts automatically between Windows and macOS)
 FONT_FAMILY = "Helvetica Neue" if IS_MAC else "Segoe UI"
-FONT_TITLE = (FONT_FAMILY, 16, "bold")
-FONT_HEADER = (FONT_FAMILY, 13, "bold")
+FONT_TITLE = (FONT_FAMILY, 15, "bold")
+FONT_HEADER = (FONT_FAMILY, 12, "bold")
 FONT_SUBHEADER = (FONT_FAMILY, 10, "bold")
 FONT_BODY = (FONT_FAMILY, 10)
 FONT_BODY_BOLD = (FONT_FAMILY, 10, "bold")
@@ -266,34 +279,52 @@ class PlaceholderEntry(tk.Entry):
         super().insert(index, string)
 
 def setup_ttk_styles(root=None):
-    """Configures clean, consistent TTK styling across macOS and Windows."""
+    """Configures clean, modern TTK styling across macOS and Windows."""
     try:
         style = ttk.Style(root)
         if IS_MAC and "clam" in style.theme_names():
             style.theme_use("clam")
+        
+        # Modern Flat Treeview
         style.configure("Treeview",
-                        font=FONT_BODY,
-                        rowheight=26,
+                        font=(FONT_FAMILY, 9),
+                        rowheight=28,
                         background=COLOR_CARD_BG,
                         foreground=COLOR_TEXT_MAIN,
-                        fieldbackground=COLOR_CARD_BG)
+                        fieldbackground=COLOR_CARD_BG,
+                        borderwidth=0)
         style.configure("Treeview.Heading",
-                        font=FONT_BODY_BOLD,
-                        background="#E2E8F0",
-                        foreground=COLOR_TEXT_MAIN)
+                        font=(FONT_FAMILY, 9, "bold"),
+                        background="#F1F5F9",
+                        foreground="#334155",
+                        relief="flat",
+                        padding=(6, 6))
         style.map("Treeview",
                   background=[("selected", COLOR_SECONDARY)],
                   foreground=[("selected", "#FFFFFF")])
+        style.map("Treeview.Heading",
+                  background=[("active", "#E2E8F0")])
+
+        # Modern Progressbar
+        style.configure("Horizontal.TProgressbar",
+                        troughcolor="#E2E8F0",
+                        background=COLOR_ACCENT,
+                        lightcolor=COLOR_ACCENT,
+                        darkcolor=COLOR_ACCENT,
+                        bordercolor="#E2E8F0",
+                        thickness=10)
 
         # Style standard TEntry and TCombobox to avoid macOS Dark Mode invisible text
         style.configure("TEntry",
                         foreground=COLOR_TEXT_MAIN,
                         fieldbackground=COLOR_CARD_BG,
-                        insertcolor=COLOR_TEXT_MAIN)
+                        insertcolor=COLOR_TEXT_MAIN,
+                        padding=4)
         style.configure("TCombobox",
                         foreground=COLOR_TEXT_MAIN,
                         fieldbackground=COLOR_CARD_BG,
-                        insertcolor=COLOR_TEXT_MAIN)
+                        insertcolor=COLOR_TEXT_MAIN,
+                        padding=4)
         style.map("TCombobox",
                   fieldbackground=[("readonly", COLOR_CARD_BG)],
                   selectbackground=[("readonly", COLOR_SECONDARY)],

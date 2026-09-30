@@ -8,6 +8,7 @@ import timetable
 import leave
 import substitution
 import reports
+from substitution_dialogs import AutoSubstitutionProgressDialog
 
 class AdminDashboard(tk.Tk):
     def __init__(self, user_info, on_logout):
@@ -47,45 +48,106 @@ class AdminDashboard(tk.Tk):
         config.setup_adaptive_window(self, 1180, 720, min_width=850, min_height=520, allow_resize=True)
 
     def create_header(self):
-        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=54)
+        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=58)
         header_frame.pack(fill=tk.X, side=tk.TOP)
         header_frame.pack_propagate(False)
 
+        # Left Brand Block with Emblem Badge
+        brand_left = tk.Frame(header_frame, bg=config.COLOR_PRIMARY)
+        brand_left.pack(side=tk.LEFT, padx=15, pady=8)
+
+        lbl_crest = tk.Label(
+            brand_left,
+            text="🏫 GSCS",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            fg="#38BDF8",
+            bg="#1E293B",
+            padx=8,
+            pady=3
+        )
+        lbl_crest.pack(side=tk.LEFT, padx=(0, 10))
+
+        title_col = tk.Frame(brand_left, bg=config.COLOR_PRIMARY)
+        title_col.pack(side=tk.LEFT)
+
         lbl_title = tk.Label(
-            header_frame,
-            text=f"{SCHOOL_NAME} - ADMIN PORTAL",
-            font=config.FONT_HEADER,
-            fg="white",
+            title_col,
+            text=SCHOOL_NAME,
+            font=(config.FONT_FAMILY, 11, "bold"),
+            fg="#FFFFFF",
             bg=config.COLOR_PRIMARY
         )
-        lbl_title.pack(side=tk.LEFT, padx=15, pady=10)
+        lbl_title.pack(anchor=tk.W)
 
+        lbl_portal = tk.Label(
+            title_col,
+            text="Staff Management & Automated Substitution Suite",
+            font=(config.FONT_FAMILY, 8),
+            fg="#94A3B8",
+            bg=config.COLOR_PRIMARY
+        )
+        lbl_portal.pack(anchor=tk.W)
+
+        # Right User & Logout Block
         btn_logout = Button(
             header_frame,
-            text="LOGOUT",
-            font=config.FONT_BODY_BOLD,
+            text="🚪 Logout",
+            font=config.FONT_SMALL,
             bg=config.COLOR_DANGER,
             fg="white",
             bd=0,
             cursor="hand2",
             padx=12,
-            pady=3,
+            pady=4,
             command=self.logout
         )
-        btn_logout.pack(side=tk.RIGHT, padx=15, pady=10)
+        btn_logout.pack(side=tk.RIGHT, padx=15, pady=12)
 
-        lbl_user = tk.Label(
+        # User status chip
+        user_chip = tk.Frame(
             header_frame,
-            text=f"Logged in: {self.user_info['username'].upper()}",
-            font=config.FONT_BODY,
-            fg=config.COLOR_SIDEBAR_TEXT,
+            bg="#1E293B",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#334155",
+            highlightthickness=1,
+            padx=10,
+            pady=4
+        )
+        user_chip.pack(side=tk.RIGHT, padx=10, pady=12)
+
+        lbl_u_icon = tk.Label(
+            user_chip,
+            text=f"👤 {self.user_info['username'].upper()}",
+            font=config.FONT_SMALL,
+            fg="#F8FAFC",
+            bg="#1E293B"
+        )
+        lbl_u_icon.pack(side=tk.LEFT, padx=(0, 6))
+
+        lbl_dot = tk.Label(
+            user_chip,
+            text="● Online",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            fg="#10B981",
+            bg="#1E293B"
+        )
+        lbl_dot.pack(side=tk.LEFT)
+
+        # Current Date Chip
+        today_str = datetime.date.today().strftime("%a, %d %b %Y")
+        lbl_date = tk.Label(
+            header_frame,
+            text=f"📅 {today_str}",
+            font=config.FONT_SMALL,
+            fg="#94A3B8",
             bg=config.COLOR_PRIMARY
         )
-        lbl_user.pack(side=tk.RIGHT, padx=12, pady=14)
+        lbl_date.pack(side=tk.RIGHT, padx=12, pady=16)
 
     def create_main_container(self):
         # Sidebar
-        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=205)
+        self.sidebar_frame = tk.Frame(self, bg=config.COLOR_SIDEBAR, width=220)
         self.sidebar_frame.pack(fill=tk.Y, side=tk.LEFT)
         self.sidebar_frame.pack_propagate(False)
 
@@ -100,8 +162,14 @@ class AdminDashboard(tk.Tk):
         ]
 
         self.nav_buttons = {}
-        lbl_nav_title = tk.Label(self.sidebar_frame, text="MAIN NAVIGATION", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_SIDEBAR)
-        lbl_nav_title.pack(anchor=tk.W, padx=15, pady=(15, 8))
+        lbl_nav_title = tk.Label(
+            self.sidebar_frame,
+            text="NAVIGATION MENU",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            fg="#64748B",
+            bg=config.COLOR_SIDEBAR
+        )
+        lbl_nav_title.pack(anchor=tk.W, padx=18, pady=(16, 8))
 
         for text, key, cmd in nav_items:
             btn = Button(
@@ -110,7 +178,7 @@ class AdminDashboard(tk.Tk):
                 font=config.FONT_BODY_BOLD,
                 fg=config.COLOR_SIDEBAR_TEXT,
                 bg=config.COLOR_SIDEBAR,
-                activebackground=config.COLOR_PRIMARY,
+                activebackground=config.COLOR_SIDEBAR_HOVER,
                 activeforeground="white",
                 bd=0,
                 anchor="w",
@@ -118,8 +186,48 @@ class AdminDashboard(tk.Tk):
                 pady=8,
                 command=cmd
             )
-            btn.pack(fill=tk.X, padx=8, pady=2)
+            btn.pack(fill=tk.X, padx=10, pady=2)
             self.nav_buttons[key] = btn
+
+            def on_enter(e, b=btn, k=key):
+                if self.current_tab != k:
+                    b.config(bg=config.COLOR_SIDEBAR_HOVER, fg="#FFFFFF")
+            def on_leave(e, b=btn, k=key):
+                if self.current_tab != k:
+                    b.config(bg=config.COLOR_SIDEBAR, fg=config.COLOR_SIDEBAR_TEXT)
+            btn.bind("<Enter>", on_enter)
+            btn.bind("<Leave>", on_leave)
+
+        # Bottom Sidebar Status Card
+        bot_stat = tk.Frame(
+            self.sidebar_frame,
+            bg="#1E293B",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#334155",
+            highlightthickness=1,
+            padx=10,
+            pady=8
+        )
+        bot_stat.pack(side=tk.BOTTOM, fill=tk.X, padx=10, pady=12)
+
+        lbl_stat_head = tk.Label(
+            bot_stat,
+            text="🛡️ CBSE Engine Active",
+            font=(config.FONT_FAMILY, 8, "bold"),
+            fg="#10B981",
+            bg="#1E293B"
+        )
+        lbl_stat_head.pack(anchor=tk.W)
+
+        lbl_stat_sub = tk.Label(
+            bot_stat,
+            text="Zero-Collision Workload Mode",
+            font=(config.FONT_FAMILY, 7),
+            fg="#94A3B8",
+            bg="#1E293B"
+        )
+        lbl_stat_sub.pack(anchor=tk.W)
 
         # Content Frame
         self.content_frame = tk.Frame(self, bg=config.COLOR_BG_LIGHT)
@@ -133,7 +241,7 @@ class AdminDashboard(tk.Tk):
         self.current_tab = key
         for k, btn in self.nav_buttons.items():
             if k == key:
-                btn.config(bg=config.COLOR_SECONDARY, fg="white")
+                btn.config(bg=config.COLOR_SECONDARY, fg="#FFFFFF")
             else:
                 btn.config(bg=config.COLOR_SIDEBAR, fg=config.COLOR_SIDEBAR_TEXT)
 
@@ -1312,11 +1420,13 @@ class AdminDashboard(tk.Tk):
         self.highlight_nav("SUBSTITUTION")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="⚡ Single-Click Non-Overlapping Substitution Allocation", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 10))
+        lbl_title = tk.Label(self.content_frame, text="⚡ Intelligent Non-Overlapping Substitution Allocation", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
+        lbl_title.pack(anchor=tk.W, pady=(0, 4))
+        lbl_sub_head = tk.Label(self.content_frame, text="CBSE Compliance • Workload Balancing • Single-Click Automated Duty Assignment", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
+        lbl_sub_head.pack(anchor=tk.W, pady=(0, 10))
 
-        top_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=15, pady=12)
-        top_card.pack(fill=tk.X, pady=(0, 15))
+        top_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=12)
+        top_card.pack(fill=tk.X, pady=(0, 10))
 
         lbl_d = tk.Label(top_card, text="Substitution Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
         lbl_d.grid(row=0, column=0, padx=5, sticky="w")
@@ -1334,17 +1444,45 @@ class AdminDashboard(tk.Tk):
         self.cmb_sub_absent_teacher.set("All Absent Teachers")
         self.cmb_sub_absent_teacher.grid(row=0, column=3, padx=5, sticky="w")
 
-        btn_find_slots = Button(top_card, text="View Affected Slots", font=config.FONT_BODY, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.load_affected_periods_for_sub)
+        btn_find_slots = Button(top_card, text="🔍 View Affected Slots", font=config.FONT_BODY, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.load_affected_periods_for_sub)
         btn_find_slots.grid(row=0, column=4, padx=6, ipady=3)
 
-        # ⚡ 1-CLICK ALL SUBSTITUTIONS BUTTON
+        # ⚡ 1-CLICK ALL SUBSTITUTIONS BUTTON (High-Tech Loading Modal)
         btn_auto_all = Button(top_card, text="⚡ 1-CLICK ALL SUBSTITUTIONS", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.automate_all_substitutions)
         btn_auto_all.grid(row=0, column=5, padx=8, ipady=4)
+
+        # Live KPI Operational Summary Ribbon
+        self.sub_kpi_frame = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        self.sub_kpi_frame.pack(fill=tk.X, pady=(0, 10))
+
+        def create_kpi(parent, title, icon, bg_col, fg_col, border_col):
+            card = tk.Frame(parent, bg=bg_col, bd=1, relief=tk.SOLID, highlightbackground=border_col, highlightthickness=1, padx=12, pady=7)
+            top_r = tk.Frame(card, bg=bg_col)
+            top_r.pack(fill=tk.X)
+            lbl_ic = tk.Label(top_r, text=icon, font=(config.FONT_FAMILY, 9), bg=bg_col)
+            lbl_ic.pack(side=tk.LEFT)
+            lbl_t = tk.Label(top_r, text=f" {title}", font=(config.FONT_FAMILY, 8, "bold"), fg=fg_col, bg=bg_col)
+            lbl_t.pack(side=tk.LEFT)
+            lbl_val = tk.Label(card, text="0", font=(config.FONT_FAMILY, 14, "bold"), fg=fg_col, bg=bg_col)
+            lbl_val.pack(anchor=tk.W, pady=(2, 0))
+            return card, lbl_val
+
+        k1, self.lbl_kpi_absent = create_kpi(self.sub_kpi_frame, "ABSENT TODAY", "🛑", "#FFFBEB", "#92400E", "#FDE68A")
+        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+
+        k2, self.lbl_kpi_affected = create_kpi(self.sub_kpi_frame, "AFFECTED SLOTS", "⚡", "#EFF6FF", "#1D4ED8", "#BFDBFE")
+        k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
+
+        k3, self.lbl_kpi_confirmed = create_kpi(self.sub_kpi_frame, "CONFIRMED SUBS", "🟢", "#ECFDF5", "#065F46", "#A7F3D0")
+        k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
+
+        k4, self.lbl_kpi_pending = create_kpi(self.sub_kpi_frame, "PENDING SLOTS", "🕒", "#FEF2F2", "#991B1B", "#FECACA")
+        k4.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
 
         paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
         paned.pack(fill=tk.BOTH, expand=True)
 
-        left_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=10, pady=10)
+        left_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         paned.add(left_frame, width=390)
 
         lbl_slots_head = tk.Label(left_frame, text="Affected Class Periods", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
@@ -1380,7 +1518,7 @@ class AdminDashboard(tk.Tk):
         self.slots_tree.pack(fill=tk.BOTH, expand=True)
         self.slots_tree.bind("<<TreeviewSelect>>", self.on_affected_period_select)
 
-        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE, padx=12, pady=10)
+        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=12, pady=10)
         paned.add(right_frame)
 
         self.lbl_selected_slot_info = tk.Label(
@@ -1436,6 +1574,11 @@ class AdminDashboard(tk.Tk):
         if t_sel == "All Absent Teachers" or not t_sel:
             absent_leaves = leave.get_all_leaves(sdate)
             if not absent_leaves:
+                if hasattr(self, "lbl_kpi_absent"):
+                    self.lbl_kpi_absent.config(text="0")
+                    self.lbl_kpi_affected.config(text="0")
+                    self.lbl_kpi_confirmed.config(text="0")
+                    self.lbl_kpi_pending.config(text="0")
                 messagebox.showinfo("No Absent Teachers", f"No teachers marked on leave for {sdate}.", parent=self)
                 return
             all_affected = []
@@ -1447,17 +1590,23 @@ class AdminDashboard(tk.Tk):
             affected = leave.get_affected_periods(tid, sdate)
 
         if not affected:
+            if hasattr(self, "lbl_kpi_affected"):
+                self.lbl_kpi_affected.config(text="0")
+                self.lbl_kpi_confirmed.config(text="0")
+                self.lbl_kpi_pending.config(text="0")
             messagebox.showinfo("No Slots", f"No scheduled classes found requiring substitution on {sdate}.", parent=self)
             return
 
         # Sort affected slots by Priority First: Priority Class (1) -> Normal (0), then Period ASC
         affected.sort(key=lambda s: (-s.get("priority_weight", 0), s["period"], s["class_name"]))
 
+        confirmed_cnt = 0
         for slot in affected:
             existing = substitution.is_class_slot_substituted(sdate, slot["period"], slot["class_name"], slot["division"], absent_teacher_id=slot["teacher_id"], subject=slot["subject"])
             if existing:
                 status_text = f"✔ Substituted ({existing['substitute_teacher_name']})"
                 tag_status = "substituted"
+                confirmed_cnt += 1
             else:
                 status_text = "⚠️ Unassigned"
                 tag_status = "pending"
@@ -1472,6 +1621,16 @@ class AdminDashboard(tk.Tk):
                 slot["subject"],
                 status_text
             ), tags=(slot["teacher_id"], slot["timetable_id"], tag_status, "REQUESTED" if has_pri_req else "NORMAL"))
+
+        # Update KPI Summary Ribbon
+        if hasattr(self, "lbl_kpi_absent"):
+            absent_cnt = len(leave.get_all_leaves(sdate)) if (t_sel == "All Absent Teachers" or not t_sel) else 1
+            total_aff = len(affected)
+            pending_cnt = max(0, total_aff - confirmed_cnt)
+            self.lbl_kpi_absent.config(text=str(absent_cnt))
+            self.lbl_kpi_affected.config(text=str(total_aff))
+            self.lbl_kpi_confirmed.config(text=str(confirmed_cnt))
+            self.lbl_kpi_pending.config(text=str(pending_cnt))
 
     def on_affected_period_select(self, event):
         sel = self.slots_tree.selection()
@@ -1687,25 +1846,30 @@ class AdminDashboard(tk.Tk):
             messagebox.showerror("Error", msg, parent=self)
 
     def automate_all_substitutions(self):
-        """Single-click automated substitution arrangement for all affected slots."""
+        """Single-click automated substitution arrangement with live progress modal and animation."""
         sdate = self.ent_sub_date.get().strip()
         t_sel = self.cmb_sub_absent_teacher.get()
         target_tid = None if t_sel == "All Absent Teachers" else t_sel.split(" - ")[0]
 
-        assigned, skipped, unassigned, summary_list = substitution.auto_assign_all_substitutions_for_date(
+        # Check if any teachers on leave first
+        if not target_tid:
+            leaves = leave.get_all_leaves(sdate)
+            if not leaves:
+                messagebox.showinfo(
+                    "No Absent Teachers",
+                    f"No teachers are marked on leave for {sdate}.\n\nPlease mark leave in the 'Mark Leave' tab first.",
+                    parent=self
+                )
+                return
+
+        # Launch the modern live progress and loading modal
+        AutoSubstitutionProgressDialog(
+            parent=self,
             sub_date_str=sdate,
             target_absent_teacher_id=target_tid,
-            assigned_by=self.user_info["username"]
+            assigned_by=self.user_info.get("username", "ADMIN"),
+            on_complete_callback=self.load_affected_periods_for_sub
         )
-
-        summary_msg = f"⚡ Single-Click Substitution Allocation Complete ({sdate}):\n\n"
-        summary_msg += f"• Total Confirmed Non-Overlapping Substitutions: {assigned}\n"
-        if unassigned > 0:
-            summary_msg += f"• Slots Without Free Teachers: {unassigned}\n"
-        summary_msg += "\nDetails:\n" + "\n".join(summary_list)
-
-        messagebox.showinfo("1-Click Allocation Complete", summary_msg, parent=self)
-        self.load_affected_periods_for_sub()
 
     def skip_slot(self):
         for row in self.cand_tree.get_children():

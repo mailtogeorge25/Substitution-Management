@@ -30,31 +30,45 @@ class LoginScreen(tk.Tk):
         config.setup_adaptive_window(self, 460, 520, min_width=380, min_height=420, allow_resize=True)
 
     def create_widgets(self):
-        # Header Banner Frame
-        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=95)
+        # Header Banner Frame (Deep Navy Slate)
+        header_frame = tk.Frame(self, bg=config.COLOR_PRIMARY, height=105)
         header_frame.pack(fill=tk.X)
         header_frame.pack_propagate(False)
 
+        top_brand = tk.Frame(header_frame, bg=config.COLOR_PRIMARY)
+        top_brand.pack(pady=(16, 2))
+
+        lbl_crest = tk.Label(
+            top_brand,
+            text="🏫 GSCS",
+            font=(FONT_FAMILY, 9, "bold"),
+            fg="#38BDF8",
+            bg="#1E293B",
+            padx=8,
+            pady=2
+        )
+        lbl_crest.pack(side=tk.LEFT, padx=(0, 6))
+
         lbl_school = tk.Label(
-            header_frame, 
+            top_brand, 
             text=SCHOOL_NAME,
             font=(FONT_FAMILY, 11, "bold"),
-            fg=config.COLOR_SIDEBAR_TEXT,
+            fg="#FFFFFF",
             bg=config.COLOR_PRIMARY
         )
-        lbl_school.pack(pady=(14, 2))
+        lbl_school.pack(side=tk.LEFT)
 
         lbl_title = tk.Label(
             header_frame,
-            text="Staff Management & Substitution System",
-            font=(FONT_FAMILY, 13, "bold"),
-            fg=config.COLOR_SECONDARY,
+            text="Staff Management & Automated Substitution Suite",
+            font=(FONT_FAMILY, 10),
+            fg="#94A3B8",
             bg=config.COLOR_PRIMARY
         )
-        lbl_title.pack(pady=(0, 10))
+        lbl_title.pack(pady=(2, 10))
 
-        # Main Card Frame
-        card_frame = tk.Frame(self, bg=config.COLOR_CARD_BG, bd=1, relief=tk.RIDGE)
+        # Main Card Frame (Modern Flat Card)
+        card_frame = tk.Frame(self, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1)
         card_frame.pack(padx=25, pady=12, fill=tk.BOTH, expand=True)
 
         lbl_login_head = tk.Label(
@@ -64,7 +78,7 @@ class LoginScreen(tk.Tk):
             fg=config.COLOR_TEXT_MAIN,
             bg=config.COLOR_CARD_BG
         )
-        lbl_login_head.pack(pady=(12, 10))
+        lbl_login_head.pack(pady=(14, 10))
 
         # Username Field with visible placeholder
         lbl_user = tk.Label(card_frame, text="Username / Teacher ID:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG)
@@ -95,11 +109,11 @@ class LoginScreen(tk.Tk):
         # Login Button
         btn_login = Button(
             card_frame,
-            text="LOGIN",
-            font=(config.FONT_FAMILY, 11, "bold"),
+            text="🔐 SIGN IN",
+            font=(config.FONT_FAMILY, 10, "bold"),
             bg=config.COLOR_SECONDARY,
             fg="white",
-            activebackground="#2563EB",
+            activebackground="#1D4ED8",
             activeforeground="white",
             bd=0,
             cursor="hand2",

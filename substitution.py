@@ -244,17 +244,20 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
         return True, "Substitution confirmed successfully."
     return False, f"Database error: {result}"
 
-def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_id=None, assigned_by="1_CLICK_AUTO_SYSTEM"):
+def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_id=None, assigned_by="1_CLICK_AUTO_SYSTEM", progress_callback=None):
     """
     Single-click automated substitution engine.
     Finds all absent teachers and affected slots for sub_date_str, evaluates candidate priority
     with strict non-overlapping constraints, and confirms optimal substitutions in a single operation.
+    Optionally reports real-time progress via progress_callback(current_idx, total_slots, slot_info, action_status, message, stats_dict).
     """
     if target_absent_teacher_id:
         absent_teachers = [{"teacher_id": target_absent_teacher_id}]
     else:
         absent_leaves = leave.get_all_leaves(sub_date_str)
         if not absent_leaves:
+            if progress_callback:
+                progress_callback(0, 0, None, "COMPLETE", "No teachers marked on leave for this date.", {"assigned": 0, "skipped": 0, "unassigned": 0})
             return 0, 0, 0, ["No teachers marked on leave for this date."]
         absent_teachers = [{"teacher_id": l["teacher_id"]} for l in absent_leaves]
 
@@ -277,8 +280,12 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
 
     # Order affected slots by Period ASC, Class ASC
     all_affected_slots.sort(key=lambda s: (s["period"], s["class_name"], s["division"]))
+    total_slots = len(all_affected_slots)
 
-    for slot in all_affected_slots:
+    if progress_callback:
+        progress_callback(0, total_slots, None, "START", f"Detected {total_slots} affected period slots to evaluate.", {"assigned": 0, "skipped": 0, "unassigned": 0})
+
+    for idx, slot in enumerate(all_affected_slots, start=1):
         absent_tid = slot["teacher_id"]
         period = slot["period"]
         cname = slot["class_name"]
@@ -291,9 +298,10 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
         existing_sub = is_class_slot_substituted(sub_date_str, period, cname, div, absent_teacher_id=absent_tid, subject=subject)
         if existing_sub:
             skipped_count += 1
-            summary_details.append(
-                f"⏭ Period {period} (Class {cname}-{div} {subject}): Already substituted by {existing_sub['substitute_teacher_name']} (Skipped - cannot be substituted again)."
-            )
+            msg_skip = f"⏭ Period {period} (Class {cname}-{div} {subject}): Already substituted by {existing_sub['substitute_teacher_name']} (Protected)."
+            summary_details.append(msg_skip)
+            if progress_callback:
+                progress_callback(idx, total_slots, slot, "SKIPPED", msg_skip, {"assigned": assigned_count, "skipped": skipped_count, "unassigned": unassigned_count})
             continue
 
         # Rule Check 2: Check daily limit per class if enabled
@@ -302,9 +310,10 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
             today_subs = get_class_substitutions_today(sub_date_str, cname, div)
             if len(today_subs) >= max_daily:
                 skipped_count += 1
-                summary_details.append(
-                    f"⏭ Period {period} (Class {cname}-{div}): Class reached daily limit (Already substituted in Period {today_subs[0]['period']} by {today_subs[0]['substitute_teacher_name']})."
-                )
+                msg_limit = f"⏭ Period {period} (Class {cname}-{div}): Class reached daily limit (Already substituted in Period {today_subs[0]['period']})."
+                summary_details.append(msg_limit)
+                if progress_callback:
+                    progress_callback(idx, total_slots, slot, "SKIPPED", msg_limit, {"assigned": assigned_count, "skipped": skipped_count, "unassigned": unassigned_count})
                 continue
 
         # Query non-overlapping candidate teachers
@@ -319,7 +328,10 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
 
         if not candidates:
             unassigned_count += 1
-            summary_details.append(f"❌ Period {period} (Class {cname}-{div} {subject}): No available non-overlapping free teacher.")
+            msg_none = f"❌ Period {period} (Class {cname}-{div} {subject}): No available non-overlapping free teacher."
+            summary_details.append(msg_none)
+            if progress_callback:
+                progress_callback(idx, total_slots, slot, "UNASSIGNED", msg_none, {"assigned": assigned_count, "skipped": skipped_count, "unassigned": unassigned_count})
             continue
 
         # Pick top-ranked non-overlapping candidate
@@ -344,12 +356,19 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
         pri_badge = " [⭐ Priority Request Filled]" if is_pri_req else ""
         if success:
             assigned_count += 1
-            summary_details.append(
-                f"✔ Period {period} (Class {cname}-{div} {subject}){pri_badge}: Assigned {best_cand['name']} [{best_cand['priority']}]"
-            )
+            msg_ok = f"✔ Period {period} (Class {cname}-{div} {subject}){pri_badge}: Assigned {best_cand['name']} [{best_cand['priority']}]"
+            summary_details.append(msg_ok)
+            if progress_callback:
+                progress_callback(idx, total_slots, slot, "ASSIGNED", msg_ok, {"assigned": assigned_count, "skipped": skipped_count, "unassigned": unassigned_count})
         else:
             unassigned_count += 1
-            summary_details.append(f"⚠️ Period {period} (Class {cname}-{div}): Failed ({msg})")
+            msg_err = f"⚠️ Period {period} (Class {cname}-{div}): Failed ({msg})"
+            summary_details.append(msg_err)
+            if progress_callback:
+                progress_callback(idx, total_slots, slot, "ERROR", msg_err, {"assigned": assigned_count, "skipped": skipped_count, "unassigned": unassigned_count})
+
+    if progress_callback:
+        progress_callback(total_slots, total_slots, None, "COMPLETE", "1-Click Auto Allocation Complete.", {"assigned": assigned_count, "skipped": skipped_count, "unassigned": unassigned_count})
 
     return assigned_count, skipped_count, unassigned_count, summary_details
 
