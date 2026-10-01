@@ -1372,8 +1372,41 @@ class AdminDashboard(tk.Tk):
         self.cmb_leave_type.set(config.LEAVE_TYPES[0])
         self.cmb_leave_type.pack(fill=tk.X, pady=(0, 10))
 
+        # Half Day Toggle Row
+        half_day_row = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
+        half_day_row.pack(fill=tk.X, pady=(0, 2))
+        self.var_half_day = tk.BooleanVar(value=False)
+
+        def on_half_day_toggle(*_):
+            if self.var_half_day.get():
+                session_row.pack(fill=tk.X, pady=(0, 10))
+            else:
+                session_row.pack_forget()
+
+        chk_half = tk.Checkbutton(
+            half_day_row,
+            text="Half Day Leave?",
+            variable=self.var_half_day,
+            font=config.FONT_BODY_BOLD,
+            bg=config.COLOR_CARD_BG,
+            fg=config.COLOR_TEXT_MAIN,
+            activebackground=config.COLOR_CARD_BG,
+            selectcolor=config.COLOR_CARD_BG,
+            command=on_half_day_toggle,
+            cursor="hand2"
+        )
+        chk_half.pack(side=tk.LEFT)
+
+        # Session selector row (hidden by default)
+        session_row = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
+        lbl_sess = tk.Label(session_row, text="Half Day Session:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
+        lbl_sess.pack(anchor=tk.W, pady=(0, 2))
+        self.cmb_half_session = ttk.Combobox(session_row, values=config.HALF_DAY_SESSIONS, font=config.FONT_BODY, state="readonly")
+        self.cmb_half_session.set(config.HALF_DAY_SESSIONS[0])
+        self.cmb_half_session.pack(fill=tk.X)
+
         lbl_r = tk.Label(form_frame, text="Reason:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_r.pack(anchor=tk.W, pady=(4, 0))
+        lbl_r.pack(anchor=tk.W, pady=(10, 0))
         self.ent_leave_reason = PlaceholderEntry(form_frame, placeholder="e.g. Personal Leave, Medical...", font=config.FONT_BODY)
         self.ent_leave_reason.insert(0, "Personal Leave")
         self.ent_leave_reason.pack(fill=tk.X, pady=(0, 15))
@@ -1390,6 +1423,7 @@ class AdminDashboard(tk.Tk):
             command=self.process_mark_leave
         )
         btn_mark.pack(fill=tk.X, ipady=6)
+
 
         right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
         paned.add(right_frame)
@@ -1470,11 +1504,22 @@ class AdminDashboard(tk.Tk):
         ltype = self.cmb_leave_type.get()
         reason = self.ent_leave_reason.get().strip() or "On Leave"
 
-        success, msg, affected = leave.mark_teacher_leave(tid, ldate, ltype, reason)
+        # Resolve half-day session (None = full day)
+        half_day_session = None
+        if self.var_half_day.get():
+            sess_val = self.cmb_half_session.get()
+            if not sess_val:
+                messagebox.showwarning("Input Error", "Please select a half day session (Morning or Afternoon).", parent=self)
+                return
+            # Extract "Morning" or "Afternoon" from display string e.g. "Morning (Periods 1–4)"
+            half_day_session = sess_val.split(" ")[0]
+
+        success, msg, affected = leave.mark_teacher_leave(tid, ldate, ltype, reason, half_day_session)
         if success:
+            session_label = f" ({half_day_session} Half Day)" if half_day_session else " (Full Day)"
             messagebox.showinfo(
                 "Leave Marked",
-                f"Leave marked successfully for {t_sel}.\n\n"
+                f"Leave marked successfully for {t_sel}{session_label}.\n\n"
                 f"Affected classes ({len(affected)}) can be viewed and allocated in the '⚡ Auto Substitution' panel.\n\n"
                 f"💡 Note: If marked by mistake, you can select it from Leave History and click '↩ Undo / Cancel Selected Leave'.",
                 parent=self
@@ -1482,6 +1527,7 @@ class AdminDashboard(tk.Tk):
             self.load_leave_tree()
         else:
             messagebox.showerror("Error", msg, parent=self)
+
 
     def process_undo_leave(self):
         sel = self.leave_tree.selection()
@@ -1541,14 +1587,22 @@ class AdminDashboard(tk.Tk):
         for l in all_leaves:
             st = l["status"]
             disp_st = "● APPROVED" if st == "APPROVED" else f"● {st}"
+            reason_raw = l["reason"] or ""
+            # Detect half-day indicator stored in reason field and append badge to type column
+            disp_type = l["leave_type"]
+            if reason_raw.startswith("[Morning Half Day]"):
+                disp_type += "  ½ AM"
+            elif reason_raw.startswith("[Afternoon Half Day]"):
+                disp_type += "  ½ PM"
             self.leave_tree.insert("", tk.END, values=(
                 l["leave_id"],
                 f"{l['teacher_id']} - {l['teacher_name']}",
                 str(l["leave_date"]),
-                l["leave_type"],
-                l["reason"],
+                disp_type,
+                reason_raw,
                 disp_st
             ), tags=("approved_pill",))
+
 
     # =========================================================================
     # 4. AUTOMATIC SUBSTITUTION SYSTEM MODULE (1-CLICK ALLOCATION ENGINE)

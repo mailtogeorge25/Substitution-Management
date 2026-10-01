@@ -1,9 +1,10 @@
 import datetime
 import database
 
-def mark_teacher_leave(teacher_id, leave_date_str, leave_type="Casual Leave", reason="Absent"):
+def mark_teacher_leave(teacher_id, leave_date_str, leave_type="Casual Leave", reason="Absent", half_day_session=None):
     """
     Mark a teacher absent on a given date.
+    half_day_session: None = full day, 'Morning' = periods 1-4 only, 'Afternoon' = periods 5-8 only.
     Cancels any existing substitution duties assigned to this teacher on this date so an absent teacher is NEVER assigned any class.
     Returns status + list of affected regular periods.
     """
@@ -15,11 +16,16 @@ def mark_teacher_leave(teacher_id, leave_date_str, leave_type="Casual Leave", re
     if existing:
         return False, f"Teacher {teacher_id} is already marked on leave on {leave_date_str}.", []
 
+    # Build reason string to include half-day info
+    stored_reason = reason
+    if half_day_session:
+        stored_reason = f"[{half_day_session} Half Day] {reason}"
+
     sql = """
         INSERT INTO leave_records (teacher_id, leave_date, leave_type, reason, status)
         VALUES (%s, %s, %s, %s, 'APPROVED')
     """
-    success, result = database.execute_query(sql, (teacher_id, leave_date_str, leave_type, reason))
+    success, result = database.execute_query(sql, (teacher_id, leave_date_str, leave_type, stored_reason))
     if not success:
         return False, f"Database error: {result}", []
 
@@ -30,11 +36,14 @@ def mark_teacher_leave(teacher_id, leave_date_str, leave_type="Casual Leave", re
     )
 
     # Get affected regular timetable slots that now require substitution
-    affected_slots = get_affected_periods(teacher_id, leave_date_str)
+    affected_slots = get_affected_periods(teacher_id, leave_date_str, half_day_session)
     return True, f"Leave marked successfully. {len(affected_slots)} class period(s) affected.", affected_slots
 
-def get_affected_periods(teacher_id, leave_date_str):
-    """Find all scheduled class periods affected by a teacher's absence on a given date, enriched with teacher substitution priorities."""
+def get_affected_periods(teacher_id, leave_date_str, half_day_session=None):
+    """
+    Find all scheduled class periods affected by a teacher's absence on a given date.
+    half_day_session: None = all periods, 'Morning' = periods 1-4, 'Afternoon' = periods 5-8.
+    """
     try:
         dt = datetime.datetime.strptime(leave_date_str, "%Y-%m-%d")
         day_name = dt.strftime("%A")
@@ -49,6 +58,12 @@ def get_affected_periods(teacher_id, leave_date_str):
         ORDER BY t.period ASC
     """
     slots = database.fetch_all(sql, (teacher_id, day_name))
+
+    # Filter periods based on half-day session
+    if half_day_session == "Morning":
+        slots = [s for s in slots if s["period"] <= 4]
+    elif half_day_session == "Afternoon":
+        slots = [s for s in slots if s["period"] >= 5]
 
     for s in slots:
         # Check if any other active teacher has designated this class as their priority class

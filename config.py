@@ -645,6 +645,7 @@ PREVENT_RE_SUBSTITUTION_OF_SLOT = True
 MAX_SUBS_PER_CLASS_PER_DAY = None
 
 LEAVE_TYPES = ["Casual Leave", "Sick Leave", "Earned Leave", "Duty Leave", "Other"]
+HALF_DAY_SESSIONS = ["Morning (Periods 1–4)", "Afternoon (Periods 5–8)"]
 
 # DatePicker Widget Export
 from datepicker import DatePickerEntry, CalendarPopup
