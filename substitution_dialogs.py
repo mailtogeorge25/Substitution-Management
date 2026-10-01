@@ -6,6 +6,7 @@ Includes the multi-step animated loading screen for automated substitutions.
 import tkinter as tk
 from tkinter import ttk, messagebox
 import threading
+import queue
 import time
 import datetime
 import config
@@ -47,6 +48,7 @@ class AutoSubstitutionProgressDialog(tk.Toplevel):
         self.stats = {"assigned": 0, "skipped": 0, "unassigned": 0}
         self.total_slots = 0
         self.summary_list = []
+        self._queue = queue.Queue()   # thread-safe channel: worker → main thread
 
         self._build_ui()
         self._start_worker()
@@ -225,15 +227,40 @@ class AutoSubstitutionProgressDialog(tk.Toplevel):
     def _start_worker(self):
         worker_thread = threading.Thread(target=self._run_engine, daemon=True)
         worker_thread.start()
+        # Main thread polls the queue every 50 ms — safe on ALL platforms
+        self.after(50, self._poll_queue)
+
+    def _poll_queue(self):
+        """Drain the update queue on the main thread. Never touches Tkinter from a worker."""
+        try:
+            while True:
+                msg = self._queue.get_nowait()
+                kind = msg[0]
+                if kind == "progress":
+                    _, step_num, total_steps, slot_info, action_status, detail_msg, stats_dict = msg
+                    self._update_progress_ui(step_num, total_steps, slot_info, action_status, detail_msg, stats_dict)
+                elif kind == "done":
+                    _, assigned, skipped, unassigned, summary = msg
+                    self.summary_list = summary
+                    self._finalize_ui(assigned, skipped, unassigned)
+                    return   # stop polling once complete
+                elif kind == "error":
+                    _, err_msg = msg
+                    self._handle_error(err_msg)
+                    return
+        except queue.Empty:
+            pass
+        # Keep polling while still running
+        if self.is_running and self.winfo_exists():
+            self.after(50, self._poll_queue)
 
     def _run_engine(self):
+        """Background worker — NEVER calls Tkinter directly. All updates go via self._queue."""
         def progress_callback(step_num, total_steps, slot_info, action_status, detail_msg, stats_dict):
-            # Dispatch safely to main GUI thread
-            self.after(0, self._update_progress_ui, step_num, total_steps, slot_info, action_status, detail_msg, stats_dict)
+            self._queue.put(("progress", step_num, total_steps, slot_info, action_status, detail_msg, stats_dict))
             # Brief sleep so the user can visually track each slot resolving
             time.sleep(0.08)
 
-        # Run the auto substitution engine
         try:
             assigned, skipped, unassigned, summary = substitution.auto_assign_all_substitutions_for_date(
                 sub_date_str=self.sub_date_str,
@@ -241,10 +268,10 @@ class AutoSubstitutionProgressDialog(tk.Toplevel):
                 assigned_by=self.assigned_by,
                 progress_callback=progress_callback
             )
-            self.summary_list = summary
-            self.after(0, self._finalize_ui, assigned, skipped, unassigned)
+            self._queue.put(("done", assigned, skipped, unassigned, summary))
         except Exception as e:
-            self.after(0, self._handle_error, str(e))
+            self._queue.put(("error", str(e)))
+
 
     def _update_progress_ui(self, step_num, total_steps, slot_info, action_status, detail_msg, stats_dict):
         if not self.winfo_exists():
