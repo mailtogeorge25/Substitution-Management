@@ -201,26 +201,17 @@ class LoginScreen(config.BaseWindow):
             body = ctk.CTkFrame(self, fg_color="transparent")
             body.pack(fill="both", expand=True)
 
-            # --- RIGHT SIDE: School Campus Photograph (~35% of screen) ---
-            photo_candidates = [
-                os.path.join(base_dir, "assets", "ref_school_photo_rounded.png"),
-                os.path.join(base_dir, "assets", "school_photo_rounded.png"),
-                os.path.join(base_dir, "assets", "ref_school_photo.png"),
-                os.path.join(base_dir, "assets", "school_photo.jpg"),
-            ]
-            photo_file = next((p for p in photo_candidates if os.path.exists(p)), None)
-            if HAS_PIL and photo_file:
-                try:
-                    bld_img = ctk.CTkImage(Image.open(photo_file), size=(344, 516))
-                    lbl_bld = ctk.CTkLabel(body, image=bld_img, text="", corner_radius=20)
-                    lbl_bld.place(relx=1.0, rely=0.5, anchor="e", x=0)
-                except Exception:
-                    pass
+            # Centered container holding Left Feature Highlights & Center Login Card
+            center_box = ctk.CTkFrame(body, fg_color="transparent")
+            center_box.place(relx=0.5, rely=0.5, anchor="center")
 
             # --- LEFT SIDE: 4 Feature Highlights ---
-            left_col = ctk.CTkFrame(body, fg_color="transparent", width=285, height=520)
-            left_col.place(x=15, y=10)
+            left_col = ctk.CTkFrame(center_box, fg_color="transparent", width=310, height=490)
+            left_col.pack(side="left", padx=(0, 40))
             left_col.pack_propagate(False)
+
+            features_inner = ctk.CTkFrame(left_col, fg_color="transparent")
+            features_inner.pack(expand=True, fill="x")
 
             features = [
                 (os.path.join(base_dir, "assets", "badge_calendar.png"), "Easy Substitution", "Manage teacher absences\nand substitutions effortlessly."),
@@ -230,13 +221,13 @@ class LoginScreen(config.BaseWindow):
             ]
 
             for badge_img_path, title, desc in features:
-                row = ctk.CTkFrame(left_col, fg_color="transparent")
-                row.pack(fill="x", pady=9)
+                row = ctk.CTkFrame(features_inner, fg_color="transparent")
+                row.pack(fill="x", pady=12)
 
                 if HAS_PIL and os.path.exists(badge_img_path):
                     try:
                         b_img = ctk.CTkImage(Image.open(badge_img_path), size=(44, 44))
-                        ctk.CTkLabel(row, image=b_img, text="").pack(side="left", padx=(0, 10))
+                        ctk.CTkLabel(row, image=b_img, text="").pack(side="left", padx=(0, 12))
                     except Exception:
                         pass
 
@@ -258,27 +249,17 @@ class LoginScreen(config.BaseWindow):
                     justify="left"
                 ).pack(anchor="w")
 
-            # Decorative botanical leaf / curved accent in bottom-left
-            deco_path = os.path.join(base_dir, "assets", "deco_wave_leaf.png")
-            if HAS_PIL and os.path.exists(deco_path):
-                try:
-                    deco_img = ctk.CTkImage(Image.open(deco_path), size=(130, 150))
-                    lbl_deco = ctk.CTkLabel(left_col, image=deco_img, text="")
-                    lbl_deco.pack(side="bottom", anchor="sw", padx=0, pady=0)
-                except Exception:
-                    pass
-
             # --- CENTER: White Floating Login Card ---
             card = ctk.CTkFrame(
-                body,
+                center_box,
                 fg_color=COLOR_WHITE,
                 corner_radius=20,
                 border_width=1,
                 border_color=COLOR_CARD_BORDER,
-                width=380,
+                width=390,
                 height=490
             )
-            card.place(relx=0.5, rely=0.5, anchor="center")
+            card.pack(side="left")
             card.pack_propagate(False)
 
             # School Emblem in Card
