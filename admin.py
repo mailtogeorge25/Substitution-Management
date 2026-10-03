@@ -92,8 +92,8 @@ class AdminDashboard(config.BaseWindow):
         # Right User & Logout Block
         btn_logout = Button(
             header_frame,
-            text="🚪 Logout",
-            font=(config.FONT_FAMILY, 9, "bold"),
+            text="Logout",
+            font=config.FONT_BODY_BOLD,
             bg="#FEF2F2",
             fg=config.COLOR_DANGER,
             activebackground=config.COLOR_DANGER,
@@ -318,7 +318,7 @@ class AdminDashboard(config.BaseWindow):
         # Action Buttons Hierarchy: Primary Solid Blue (+ Add Staff), Outline Slate (Update), Soft Red (Delete)
         btn_add = Button(
             btn_frame,
-            text="➕ Add Staff",
+            text="+ Add Staff",
             font=config.FONT_BODY_BOLD,
             bg=config.COLOR_SECONDARY,
             fg="#FFFFFF",
@@ -333,8 +333,8 @@ class AdminDashboard(config.BaseWindow):
 
         btn_update = Button(
             btn_frame,
-            text="✏️ Update",
-            font=config.FONT_BODY,
+            text="Update",
+            font=config.FONT_BODY_BOLD,
             bg="#F1F5F9",
             fg=config.COLOR_TEXT_MAIN,
             activebackground="#E2E8F0",
@@ -351,7 +351,7 @@ class AdminDashboard(config.BaseWindow):
 
         btn_delete = Button(
             btn_frame,
-            text="🗑️ Delete",
+            text="Delete",
             font=config.FONT_BODY_BOLD,
             bg="#FEF2F2",
             fg=config.COLOR_DANGER,
@@ -369,13 +369,16 @@ class AdminDashboard(config.BaseWindow):
 
         btn_clear = Button(
             form_frame,
-            text="🧹 Clear Form",
+            text="Clear Form",
             font=config.FONT_SMALL,
-            bg=config.COLOR_CARD_BG,
+            bg="#F8FAFC",
             fg=config.COLOR_TEXT_MUTED,
-            activebackground="#F8FAFC",
+            activebackground="#E2E8F0",
             activeforeground=config.COLOR_TEXT_MAIN,
-            bd=0,
+            bd=1,
+            relief="solid",
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
             cursor="hand2",
             command=self.clear_teacher_form
         )

@@ -452,6 +452,9 @@ if HAS_CUSTOMTKINTER:
             cnf = cnf or {}
             for k, v in cnf.items():
                 kw.setdefault(k, v)
+            kw.setdefault("width", 0)
+            kw.setdefault("corner_radius", 6)
+            kw.setdefault("cursor", "hand2")
             self._translate_kwargs(kw)
             super().__init__(master, **kw)
 
@@ -472,13 +475,6 @@ if HAS_CUSTOMTKINTER:
                 bd_val = kw.pop("bd", None) or kw.pop("borderwidth", None)
                 if bd_val and int(bd_val) > 0 and "border_width" not in kw:
                     kw["border_width"] = int(bd_val)
-
-            kw.setdefault("corner_radius", 6)
-            kw.setdefault("cursor", "hand2")
-            if "fg_color" not in kw:
-                kw["fg_color"] = COLOR_SECONDARY
-            if "text_color" not in kw:
-                kw["text_color"] = "#FFFFFF"
 
             unsupported = [k for k in kw if k not in self.SUPPORTED_KWARGS]
             for k in unsupported:
