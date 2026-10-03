@@ -78,3 +78,84 @@ def generate_staff_directory_report():
     """Fetches full teacher directory for reporting."""
     sql = "SELECT teacher_id, name, subject, status FROM teachers ORDER BY teacher_id ASC"
     return database.fetch_all(sql)
+
+def generate_range_report_text(start_date_str, end_date_str, label="Report"):
+    """
+    Generate a full-text substitution + leave summary report for any date range.
+    Works for daily (start==end), weekly (7 days), or monthly ranges.
+    """
+    subs  = substitution.get_substitutions_by_date_range(start_date_str, end_date_str)
+    leaves = substitution.get_leave_summary_by_range(start_date_str, end_date_str)
+
+    W = 100
+    hdr  = "=" * W + "\n"
+    hdr += f"   {config.SCHOOL_NAME}\n"
+    hdr += f"   {label}\n"
+    hdr += f"   Period : {start_date_str}  →  {end_date_str}\n"
+    hdr += f"   Generated : {datetime.datetime.now().strftime('%d %b %Y  %H:%M:%S')}\n"
+    hdr += "=" * W + "\n\n"
+
+    # ── LEAVE SUMMARY ───────────────────────────────────────────────────────
+    hdr += "LEAVE / ABSENCE SUMMARY\n"
+    hdr += "-" * W + "\n"
+    if not leaves:
+        hdr += "  No leave records found for this period.\n"
+    else:
+        hdr += f"  {'Date':<12} {'Teacher ID':<12} {'Teacher Name':<22} {'Type':<18} {'Reason'}\n"
+        hdr += "  " + "-" * (W - 2) + "\n"
+        for l in leaves:
+            reason = (l.get("reason") or "").replace("\n", " ")[:38]
+            hdr += f"  {str(l['leave_date']):<12} {l['teacher_id']:<12} {l['teacher_name']:<22} {l['leave_type']:<18} {reason}\n"
+    hdr += f"\n  Total Absences Recorded : {len(leaves)}\n\n"
+
+    # ── SUBSTITUTION LOG ────────────────────────────────────────────────────
+    hdr += "SUBSTITUTION LOG\n"
+    hdr += "-" * W + "\n"
+    if not subs:
+        hdr += "  No substitutions recorded for this period.\n"
+    else:
+        hdr += f"  {'Date':<12} {'Per':<4} {'Class':<8} {'Subject':<16} {'Absent Teacher':<22} {'Substitute Teacher':<22} Note\n"
+        hdr += "  " + "-" * (W - 2) + "\n"
+        current_date = None
+        for s in subs:
+            row_date = str(s["sub_date"])
+            if row_date != current_date:
+                current_date = row_date
+                hdr += f"\n  ── {row_date} ──\n"
+            class_str   = f"{s['class_name']}-{s['division']}"
+            subject_str = (s["subject"] or "")[:15]
+            absent_str  = (s["absent_teacher_name"] or "")[:21]
+            sub_str     = (s["substitute_teacher_name"] or "")[:21]
+            note_str    = (s.get("reason_assigned") or "")[:28]
+            hdr += f"  {'':<12} {s['period']:<4} {class_str:<8} {subject_str:<16} {absent_str:<22} {sub_str:<22} {note_str}\n"
+
+    days_with_subs = len(set(str(s["sub_date"]) for s in subs))
+    teachers_involved = len(set(s["substitute_teacher_id"] for s in subs))
+    hdr += f"\n  Total Substitutions   : {len(subs)}\n"
+    hdr += f"  Days with Activity    : {days_with_subs}\n"
+    hdr += f"  Teachers Involved     : {teachers_involved}\n\n"
+    hdr += "=" * W + "\n"
+    return hdr
+
+def export_range_report_csv(start_date_str, end_date_str, filepath):
+    """Export the date-range substitution + leave data to a combined CSV."""
+    import csv as csv_mod
+    subs   = substitution.get_substitutions_by_date_range(start_date_str, end_date_str)
+    leaves = substitution.get_leave_summary_by_range(start_date_str, end_date_str)
+    try:
+        with open(filepath, "w", newline="", encoding="utf-8") as f:
+            writer = csv_mod.writer(f)
+            writer.writerow(["SECTION", "Date", "Teacher ID", "Teacher Name", "Type / Subject",
+                             "Class", "Period", "Absent Teacher", "Substitute Teacher", "Reason / Note"])
+            for l in leaves:
+                writer.writerow(["LEAVE", str(l["leave_date"]), l["teacher_id"], l["teacher_name"],
+                                 l["leave_type"], "", "", "", "", l.get("reason", "")])
+            for s in subs:
+                writer.writerow(["SUBSTITUTION", str(s["sub_date"]), s["substitute_teacher_id"],
+                                 s["substitute_teacher_name"], s["subject"],
+                                 f"{s['class_name']}-{s['division']}", s["period"],
+                                 s["absent_teacher_name"], s["substitute_teacher_name"],
+                                 s.get("reason_assigned", "")])
+        return True, f"CSV report saved successfully to {filepath}"
+    except Exception as e:
+        return False, f"Failed to save CSV: {e}"

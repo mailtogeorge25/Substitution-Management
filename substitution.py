@@ -387,6 +387,33 @@ def get_substitutions_by_date(sub_date_str):
     """
     return database.fetch_all(sql, (sub_date_str,))
 
+def get_substitutions_by_date_range(start_date_str, end_date_str):
+    """Retrieve all confirmed substitutions between two dates (inclusive). Used for weekly/monthly reports."""
+    sql = """
+        SELECT s.*,
+               t_abs.name as absent_teacher_name,
+               t_sub.name as substitute_teacher_name,
+               t_sub.subject as substitute_subject
+        FROM substitutions s
+        JOIN teachers t_abs ON s.absent_teacher_id = t_abs.teacher_id
+        JOIN teachers t_sub ON s.substitute_teacher_id = t_sub.teacher_id
+        WHERE s.sub_date BETWEEN %s AND %s AND s.status = 'CONFIRMED'
+        ORDER BY s.sub_date ASC, s.period ASC, s.class_name ASC
+    """
+    return database.fetch_all(sql, (start_date_str, end_date_str))
+
+def get_leave_summary_by_range(start_date_str, end_date_str):
+    """Count leaves and list absent teachers in a date range. Used for weekly/monthly reports."""
+    sql = """
+        SELECT l.leave_date, tr.name as teacher_name, tr.teacher_id,
+               l.leave_type, l.reason, l.status
+        FROM leave_records l
+        JOIN teachers tr ON l.teacher_id = tr.teacher_id
+        WHERE l.leave_date BETWEEN %s AND %s
+        ORDER BY l.leave_date ASC, tr.name ASC
+    """
+    return database.fetch_all(sql, (start_date_str, end_date_str))
+
 def get_substitutions_by_teacher(teacher_id, sub_date_str):
     """Retrieve substitution duties assigned to a specific teacher on a date."""
     sql = """

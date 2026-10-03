@@ -1,5 +1,6 @@
 import datetime
 import database
+import config
 
 def mark_teacher_leave(teacher_id, leave_date_str, leave_type="Casual Leave", reason="Absent", half_day_session=None):
     """
@@ -61,9 +62,9 @@ def get_affected_periods(teacher_id, leave_date_str, half_day_session=None):
 
     # Filter periods based on half-day session
     if half_day_session == "Morning":
-        slots = [s for s in slots if s["period"] <= 4]
+        slots = [s for s in slots if s["period"] <= config.MORNING_LAST_PERIOD]
     elif half_day_session == "Afternoon":
-        slots = [s for s in slots if s["period"] >= 5]
+        slots = [s for s in slots if s["period"] >= config.AFTERNOON_FIRST_PERIOD]
 
     for s in slots:
         # Check if any other active teacher has designated this class as their priority class

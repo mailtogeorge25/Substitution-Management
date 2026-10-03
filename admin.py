@@ -2017,6 +2017,60 @@ class AdminDashboard(tk.Tk):
         scrollbar_cx.pack(side=tk.BOTTOM, fill=tk.X)
         self.cand_tree.pack(fill=tk.BOTH, expand=True)
 
+        # Auto-load silently on tab open so KPI cards always reflect current data
+        self.after(50, self._silent_load_substitution_data)
+
+    def _silent_load_substitution_data(self):
+        """Load substitution data silently on tab open — no popups, just update KPIs and table."""
+        try:
+            sdate = self.ent_sub_date.get().strip()
+            absent_leaves = leave.get_all_leaves(sdate)
+            absent_cnt = len(absent_leaves)
+
+            all_affected = []
+            for l in absent_leaves:
+                all_affected.extend(leave.get_affected_periods(l["teacher_id"], sdate))
+
+            confirmed_cnt = 0
+            for slot in all_affected:
+                existing = substitution.is_class_slot_substituted(
+                    sdate, slot["period"], slot["class_name"],
+                    slot["division"], absent_teacher_id=slot["teacher_id"], subject=slot["subject"]
+                )
+                if existing:
+                    confirmed_cnt += 1
+
+            total_aff = len(all_affected)
+            pending_cnt = max(0, total_aff - confirmed_cnt)
+
+            if hasattr(self, "lbl_kpi_absent"):
+                self.lbl_kpi_absent.config(text=str(absent_cnt))
+                self.lbl_kpi_affected.config(text=str(total_aff))
+                self.lbl_kpi_confirmed.config(text=str(confirmed_cnt))
+                self.lbl_kpi_pending.config(text=str(pending_cnt))
+
+            # Also populate the slots table silently if there are leaves
+            if absent_leaves:
+                for row in self.slots_tree.get_children():
+                    self.slots_tree.delete(row)
+                all_affected.sort(key=lambda s: (-s.get("priority_weight", 0), s["period"], s["class_name"]))
+                for slot in all_affected:
+                    existing = substitution.is_class_slot_substituted(
+                        sdate, slot["period"], slot["class_name"],
+                        slot["division"], absent_teacher_id=slot["teacher_id"], subject=slot["subject"]
+                    )
+                    status_text = f"✔ Substituted ({existing['substitute_teacher_name']})" if existing else "⚠️ Unassigned"
+                    tag_status = "substituted" if existing else "pending"
+                    has_pri_req = slot.get("has_priority_request", False)
+                    pri_badge = "⭐ REQUESTED" if has_pri_req else "-"
+                    self.slots_tree.insert("", tk.END, values=(
+                        pri_badge, slot["period"],
+                        f"{slot['class_name']}-{slot['division']}",
+                        slot["subject"], status_text
+                    ), tags=(slot["teacher_id"], slot["timetable_id"], tag_status, "REQUESTED" if has_pri_req else "NORMAL"))
+        except Exception:
+            pass  # Silent fail — don't crash if DB not ready yet
+
     def load_affected_periods_for_sub(self):
         t_sel = self.cmb_sub_absent_teacher.get()
         sdate = self.ent_sub_date.get().strip()
@@ -2330,106 +2384,225 @@ class AdminDashboard(tk.Tk):
         self.lbl_selected_slot_info.config(text="Slot skipped by administrator.")
 
     # =========================================================================
-    # 5. DAILY SUBSTITUTION REPORTS MODULE
+    # 5. REPORTS MODULE — Daily / Weekly / Monthly
     # =========================================================================
     def show_reports_tab(self):
         self.highlight_nav("REPORTS")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="📊 Daily Substitution & Staff Reports", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
+        lbl_title = tk.Label(self.content_frame, text="📊 Staff & Substitution Reports", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
         lbl_title.pack(anchor=tk.W, pady=(0, 2))
-        lbl_sub = tk.Label(self.content_frame, text="Generate official CBSE daily substitution logs, staff duty rosters, and audit reports", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
+        lbl_sub = tk.Label(self.content_frame, text="Generate Daily, Weekly, and Monthly substitution logs and leave summaries", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
         lbl_sub.pack(anchor=tk.W, pady=(0, 10))
 
-        top_card = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=12)
-        top_card.pack(fill=tk.X, pady=(0, 12))
+        # --- Report Type Selector (segmented pill) ---
+        seg_frame = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        seg_frame.pack(anchor=tk.W, pady=(0, 10))
 
-        lbl_d = tk.Label(top_card, text="Report Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_d.pack(side=tk.LEFT, padx=5)
+        self._rpt_mode = tk.StringVar(value="daily")
 
-        self.ent_rpt_date = DatePickerEntry(top_card, font=config.FONT_BODY, width=12, on_date_change=lambda d: self.load_report_text())
-        today_val = datetime.date.today().strftime("%Y-%m-%d")
-        self.ent_rpt_date.insert(0, today_val)
-        self.ent_rpt_date.pack(side=tk.LEFT, padx=5)
+        def make_seg_btn(parent, label, value):
+            btn = tk.Button(
+                parent, text=label,
+                font=(config.FONT_FAMILY, 9, "bold"),
+                bd=0, cursor="hand2", padx=18, pady=5,
+                command=lambda v=value: self._switch_report_mode(v)
+            )
+            btn.pack(side=tk.LEFT, padx=(0, 2))
+            return btn
 
-        def set_rpt_date(d_offset):
-            tgt = (datetime.date.today() + datetime.timedelta(days=d_offset)).strftime("%Y-%m-%d")
+        self._rpt_btn_daily   = make_seg_btn(seg_frame, "📅 Daily",   "daily")
+        self._rpt_btn_weekly  = make_seg_btn(seg_frame, "📆 Weekly",  "weekly")
+        self._rpt_btn_monthly = make_seg_btn(seg_frame, "🗓️ Monthly", "monthly")
+
+        # --- Date Controls Panel ---
+        self._rpt_ctrl_frame = tk.Frame(self.content_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID,
+                                        highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1,
+                                        padx=14, pady=10)
+        self._rpt_ctrl_frame.pack(fill=tk.X, pady=(0, 10))
+
+        # Daily controls
+        self._rpt_daily_bar = tk.Frame(self._rpt_ctrl_frame, bg=config.COLOR_CARD_BG)
+        tk.Label(self._rpt_daily_bar, text="Date:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT, padx=(0, 4))
+        self.ent_rpt_date = DatePickerEntry(self._rpt_daily_bar, font=config.FONT_BODY, width=12,
+                                             on_date_change=lambda d: self.load_report_text())
+        self.ent_rpt_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
+        self.ent_rpt_date.pack(side=tk.LEFT, padx=(0, 8))
+        def _set_daily_date(offset):
             self.ent_rpt_date.delete(0, tk.END)
-            self.ent_rpt_date.insert(0, tgt)
+            self.ent_rpt_date.insert(0, (datetime.date.today() + datetime.timedelta(days=offset)).strftime("%Y-%m-%d"))
             self.load_report_text()
+        Button(self._rpt_daily_bar, text="Today",     font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: _set_daily_date(0)).pack(side=tk.LEFT, padx=2)
+        Button(self._rpt_daily_bar, text="Yesterday", font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: _set_daily_date(-1)).pack(side=tk.LEFT, padx=2)
+        self._rpt_daily_bar.pack(side=tk.LEFT)
 
-        btn_today = Button(top_card, text="Today", font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: set_rpt_date(0))
-        btn_today.pack(side=tk.LEFT, padx=2)
+        # Weekly controls
+        self._rpt_weekly_bar = tk.Frame(self._rpt_ctrl_frame, bg=config.COLOR_CARD_BG)
+        tk.Label(self._rpt_weekly_bar, text="Week Start (Mon):", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT, padx=(0, 4))
+        self.ent_rpt_week_start = DatePickerEntry(self._rpt_weekly_bar, font=config.FONT_BODY, width=12,
+                                                   on_date_change=lambda d: self.load_report_text())
+        today = datetime.date.today()
+        week_start = today - datetime.timedelta(days=today.weekday())
+        self.ent_rpt_week_start.insert(0, week_start.strftime("%Y-%m-%d"))
+        self.ent_rpt_week_start.pack(side=tk.LEFT, padx=(0, 8))
+        def _set_this_week():
+            t = datetime.date.today()
+            ws = t - datetime.timedelta(days=t.weekday())
+            self.ent_rpt_week_start.delete(0, tk.END)
+            self.ent_rpt_week_start.insert(0, ws.strftime("%Y-%m-%d"))
+            self.load_report_text()
+        def _set_last_week():
+            t = datetime.date.today()
+            ws = t - datetime.timedelta(days=t.weekday() + 7)
+            self.ent_rpt_week_start.delete(0, tk.END)
+            self.ent_rpt_week_start.insert(0, ws.strftime("%Y-%m-%d"))
+            self.load_report_text()
+        Button(self._rpt_weekly_bar, text="This Week", font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=_set_this_week).pack(side=tk.LEFT, padx=2)
+        Button(self._rpt_weekly_bar, text="Last Week", font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=_set_last_week).pack(side=tk.LEFT, padx=2)
 
-        btn_tmrw = Button(top_card, text="Tomorrow", font=(config.FONT_FAMILY, 8, "bold"), bg="#E2E8F0", fg="#334155", bd=0, cursor="hand2", command=lambda: set_rpt_date(1))
-        btn_tmrw.pack(side=tk.LEFT, padx=2)
+        # Monthly controls
+        self._rpt_monthly_bar = tk.Frame(self._rpt_ctrl_frame, bg=config.COLOR_CARD_BG)
+        tk.Label(self._rpt_monthly_bar, text="Month:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT, padx=(0, 4))
+        months = [f"{y}-{m:02d}" for y in range(datetime.date.today().year - 1, datetime.date.today().year + 1)
+                  for m in range(1, 13)]
+        self.cmb_rpt_month = ttk.Combobox(self._rpt_monthly_bar, values=months, font=config.FONT_BODY,
+                                           state="readonly", width=10)
+        self.cmb_rpt_month.set(datetime.date.today().strftime("%Y-%m"))
+        self.cmb_rpt_month.pack(side=tk.LEFT, padx=(0, 8))
+        self.cmb_rpt_month.bind("<<ComboboxSelected>>", lambda e: self.load_report_text())
 
-        btn_load_rpt = Button(top_card, text="🔄 Generate", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=self.load_report_text)
-        btn_load_rpt.pack(side=tk.LEFT, padx=10)
+        # Common Generate + Export buttons (always visible on right)
+        btn_row = tk.Frame(self._rpt_ctrl_frame, bg=config.COLOR_CARD_BG)
+        btn_row.pack(side=tk.RIGHT)
+        Button(btn_row, text="🔄 Generate", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white",
+               bd=0, cursor="hand2", padx=10, command=self.load_report_text).pack(side=tk.LEFT, padx=4, ipady=4)
+        Button(btn_row, text="📊 Export CSV", font=config.FONT_BODY_BOLD, bg=config.COLOR_PRIMARY, fg="white",
+               bd=0, cursor="hand2", padx=10, command=self.save_report_csv).pack(side=tk.LEFT, padx=4, ipady=4)
+        Button(btn_row, text="💾 Save Text", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white",
+               bd=0, cursor="hand2", padx=10, command=self.save_report_txt).pack(side=tk.LEFT, padx=4, ipady=4)
 
-        btn_save_csv = Button(top_card, text="📊 Export CSV", font=config.FONT_BODY_BOLD, bg=config.COLOR_PRIMARY, fg="white", bd=0, command=self.save_report_csv)
-        btn_save_csv.pack(side=tk.RIGHT, padx=5)
+        # KPI summary row (updated per report)
+        self._rpt_kpi_row = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        self._rpt_kpi_row.pack(fill=tk.X, pady=(0, 8))
+        self._rpt_kpi_cards = {}
+        for key, label, icon, color in [
+            ("absences", "ABSENCES",      "🛑", "#EF4444"),
+            ("subs",     "SUBSTITUTIONS", "✔",  "#10B981"),
+            ("days",     "DAYS COVERED",  "📅", "#2563EB"),
+            ("teachers", "TEACHERS INVOLVED", "👨‍🏫", "#F59E0B"),
+        ]:
+            card_f, lbl_v = config.create_stat_card(self._rpt_kpi_row, label, "—", icon, accent_color=color)
+            card_f.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
+            self._rpt_kpi_cards[key] = lbl_v
 
-        btn_save_txt = Button(top_card, text="💾 Save Text", font=config.FONT_BODY_BOLD, bg=config.COLOR_ACCENT, fg="white", bd=0, command=self.save_report_txt)
-        btn_save_txt.pack(side=tk.RIGHT, padx=5)
-
-        text_frame = tk.Frame(self.content_frame, bg="#0F172A", bd=1, relief=tk.SOLID, highlightbackground="#1E293B", highlightthickness=1, padx=14, pady=14)
+        # Report preview console
+        text_frame = tk.Frame(self.content_frame, bg="#0F172A", bd=1, relief=tk.SOLID,
+                              highlightbackground="#1E293B", highlightthickness=1, padx=14, pady=14)
         text_frame.pack(fill=tk.BOTH, expand=True)
-
-        self.txt_report = tk.Text(
-            text_frame,
-            font=config.FONT_MONO,
-            bg="#0F172A",
-            fg="#E2E8F0",
-            insertbackground="#FFFFFF",
-            wrap=tk.NONE,
-            bd=0,
-            padx=8,
-            pady=8
-        )
-        scrollbar_y = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=self.txt_report.yview)
-        scrollbar_x = ttk.Scrollbar(text_frame, orient=tk.HORIZONTAL, command=self.txt_report.xview)
-        self.txt_report.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
-
-        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
-        scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
+        self.txt_report = tk.Text(text_frame, font=config.FONT_MONO, bg="#0F172A", fg="#E2E8F0",
+                                   insertbackground="#FFFFFF", wrap=tk.NONE, bd=0, padx=8, pady=8)
+        scrollbar_ry = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=self.txt_report.yview)
+        scrollbar_rx = ttk.Scrollbar(text_frame, orient=tk.HORIZONTAL, command=self.txt_report.xview)
+        self.txt_report.configure(yscrollcommand=scrollbar_ry.set, xscrollcommand=scrollbar_rx.set)
+        scrollbar_ry.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_rx.pack(side=tk.BOTTOM, fill=tk.X)
         self.txt_report.pack(fill=tk.BOTH, expand=True)
 
+        # Initialise with daily view active
+        self._switch_report_mode("daily")
+
+    def _switch_report_mode(self, mode):
+        self._rpt_mode.set(mode)
+        # Highlight active button
+        for btn, val in [(self._rpt_btn_daily, "daily"), (self._rpt_btn_weekly, "weekly"), (self._rpt_btn_monthly, "monthly")]:
+            if val == mode:
+                btn.config(bg=config.COLOR_SECONDARY, fg="white")
+            else:
+                btn.config(bg="#E2E8F0", fg="#334155")
+        # Show/hide date controls
+        self._rpt_daily_bar.pack_forget()
+        self._rpt_weekly_bar.pack_forget()
+        self._rpt_monthly_bar.pack_forget()
+        if mode == "daily":
+            self._rpt_daily_bar.pack(side=tk.LEFT)
+        elif mode == "weekly":
+            self._rpt_weekly_bar.pack(side=tk.LEFT)
+        else:
+            self._rpt_monthly_bar.pack(side=tk.LEFT)
         self.load_report_text()
 
+    def _get_report_date_range(self):
+        """Return (start_str, end_str, label) for current report mode."""
+        mode = self._rpt_mode.get()
+        if mode == "daily":
+            d = self.ent_rpt_date.get().strip()
+            return d, d, f"Daily Report — {d}"
+        elif mode == "weekly":
+            ws_str = self.ent_rpt_week_start.get().strip()
+            try:
+                ws = datetime.datetime.strptime(ws_str, "%Y-%m-%d").date()
+                we = ws + datetime.timedelta(days=6)
+                return ws.strftime("%Y-%m-%d"), we.strftime("%Y-%m-%d"), f"Weekly Report — {ws.strftime('%d %b')} to {we.strftime('%d %b %Y')}"
+            except ValueError:
+                return ws_str, ws_str, f"Weekly Report"
+        else:  # monthly
+            ym = self.cmb_rpt_month.get()
+            try:
+                import calendar
+                year, month = int(ym[:4]), int(ym[5:7])
+                last_day = calendar.monthrange(year, month)[1]
+                return f"{ym}-01", f"{ym}-{last_day:02d}", f"Monthly Report — {datetime.date(year, month, 1).strftime('%B %Y')}"
+            except Exception:
+                return f"{ym}-01", f"{ym}-30", f"Monthly Report"
+
     def load_report_text(self):
-        rdate = self.ent_rpt_date.get().strip()
-        report_content = reports.generate_daily_substitution_report_text(rdate)
+        start_str, end_str, label = self._get_report_date_range()
+        report_text = reports.generate_range_report_text(start_str, end_str, label)
         self.txt_report.delete("1.0", tk.END)
-        self.txt_report.insert(tk.END, report_content)
+        self.txt_report.insert(tk.END, report_text)
+        # Update KPI cards
+        subs = substitution.get_substitutions_by_date_range(start_str, end_str)
+        leaves = substitution.get_leave_summary_by_range(start_str, end_str)
+        days_with_subs = len(set(str(s["sub_date"]) for s in subs))
+        teachers_involved = len(set(s["substitute_teacher_id"] for s in subs))
+        if hasattr(self, "_rpt_kpi_cards"):
+            self._rpt_kpi_cards["absences"].config(text=str(len(leaves)))
+            self._rpt_kpi_cards["subs"].config(text=str(len(subs)))
+            self._rpt_kpi_cards["days"].config(text=str(days_with_subs))
+            self._rpt_kpi_cards["teachers"].config(text=str(teachers_involved))
 
     def save_report_txt(self):
-        rdate = self.ent_rpt_date.get().strip()
+        start_str, end_str, label = self._get_report_date_range()
+        mode = self._rpt_mode.get()
+        safe_label = label.replace(" ", "_").replace("—", "").replace("/", "-").strip("_")
         filepath = filedialog.asksaveasfilename(
             defaultextension=".txt",
             filetypes=[("Text Files", "*.txt"), ("All Files", "*.*")],
-            initialfile=f"Substitution_Report_{rdate}.txt",
-            title="Save Daily Substitution Report"
+            initialfile=f"Report_{safe_label}.txt",
+            title="Save Report as Text"
         )
         if filepath:
-            success, msg = reports.export_substitution_report_txt(rdate, filepath)
-            if success:
-                messagebox.showinfo("Saved", msg, parent=self)
-            else:
-                messagebox.showerror("Error", msg, parent=self)
+            try:
+                report_text = reports.generate_range_report_text(start_str, end_str, label)
+                with open(filepath, "w", encoding="utf-8") as f:
+                    f.write(report_text)
+                messagebox.showinfo("Saved", f"Report saved to:\n{filepath}", parent=self)
+            except Exception as e:
+                messagebox.showerror("Error", str(e), parent=self)
 
     def save_report_csv(self):
-        rdate = self.ent_rpt_date.get().strip()
+        start_str, end_str, label = self._get_report_date_range()
+        safe_label = label.replace(" ", "_").replace("—", "").replace("/", "-").strip("_")
         filepath = filedialog.asksaveasfilename(
             defaultextension=".csv",
             filetypes=[("CSV Files", "*.csv"), ("All Files", "*.*")],
-            initialfile=f"Substitution_Report_{rdate}.csv",
-            title="Export CSV Substitution Data"
+            initialfile=f"Report_{safe_label}.csv",
+            title="Export Report as CSV"
         )
         if filepath:
-            success, msg = reports.export_substitution_report_csv(rdate, filepath)
+            success, msg = reports.export_range_report_csv(start_str, end_str, filepath)
             if success:
-                messagebox.showinfo("Saved", msg, parent=self)
+                messagebox.showinfo("Exported", msg, parent=self)
             else:
                 messagebox.showerror("Error", msg, parent=self)
 
