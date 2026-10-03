@@ -10,7 +10,7 @@ import substitution
 import reports
 from substitution_dialogs import AutoSubstitutionProgressDialog
 
-class AdminDashboard(tk.Tk):
+class AdminDashboard(config.BaseWindow):
     def __init__(self, user_info, on_logout):
         super().__init__()
         setup_ttk_styles(self)

@@ -37,6 +37,16 @@ import platform
 import tkinter as tk
 from tkinter import ttk
 
+# CustomTkinter Modern UI & High-DPI Auto-Scaling Engine
+try:
+    import customtkinter as ctk
+    HAS_CUSTOMTKINTER = True
+    ctk.set_appearance_mode("Light")
+    ctk.set_default_color_theme("blue")
+except ImportError:
+    ctk = None
+    HAS_CUSTOMTKINTER = False
+
 IS_MAC = platform.system() == "Darwin"
 IS_WINDOWS = platform.system() == "Windows"
 
@@ -349,8 +359,151 @@ class ModernButton(tk.Button):
 
     config = configure
 
-# Cross-platform Button (Ensures full bg/fg color rendering on macOS & Windows)
-if IS_MAC:
+if HAS_CUSTOMTKINTER:
+    class BaseWindow(ctk.CTk):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            try:
+                self.configure(fg_color=COLOR_BG_LIGHT)
+            except Exception:
+                pass
+
+        def configure(self, *args, **kwargs):
+            if "bg" in kwargs:
+                kwargs["fg_color"] = kwargs.pop("bg")
+            if "background" in kwargs:
+                kwargs["fg_color"] = kwargs.pop("background")
+            return super().configure(*args, **kwargs)
+
+        config = configure
+
+    class BaseToplevel(ctk.CTkToplevel):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            try:
+                self.configure(fg_color=COLOR_BG_LIGHT)
+            except Exception:
+                pass
+
+        def configure(self, *args, **kwargs):
+            if "bg" in kwargs:
+                kwargs["fg_color"] = kwargs.pop("bg")
+            if "background" in kwargs:
+                kwargs["fg_color"] = kwargs.pop("background")
+            return super().configure(*args, **kwargs)
+
+        config = configure
+
+    class ModernCTkLabel(ctk.CTkLabel):
+        SUPPORTED_KWARGS = {
+            "master", "width", "height", "corner_radius", "bg_color", "fg_color",
+            "text_color", "text_color_disabled", "text", "font", "image", "compound",
+            "anchor", "wraplength"
+        }
+        def __init__(self, master=None, **kwargs):
+            self._translate_kwargs(kwargs)
+            super().__init__(master, **kwargs)
+
+        def _translate_kwargs(self, kw):
+            if "fg" in kw: kw["text_color"] = kw.pop("fg")
+            if "foreground" in kw: kw["text_color"] = kw.pop("foreground")
+            if "bg" in kw: kw["fg_color"] = kw.pop("bg")
+            if "background" in kw: kw["fg_color"] = kw.pop("background")
+            unsupported = [k for k in kw if k not in self.SUPPORTED_KWARGS]
+            for k in unsupported: kw.pop(k, None)
+
+        def configure(self, require_redraw=False, **kwargs):
+            self._translate_kwargs(kwargs)
+            return super().configure(require_redraw=require_redraw, **kwargs)
+
+        def config(self, *args, **kwargs):
+            return self.configure(**kwargs)
+
+    class ModernCTkFrame(ctk.CTkFrame):
+        SUPPORTED_KWARGS = {
+            "master", "width", "height", "corner_radius", "border_width",
+            "bg_color", "fg_color", "border_color"
+        }
+        def __init__(self, master=None, **kwargs):
+            self._translate_kwargs(kwargs)
+            super().__init__(master, **kwargs)
+
+        def _translate_kwargs(self, kw):
+            if "bg" in kw: kw["fg_color"] = kw.pop("bg")
+            if "background" in kw: kw["fg_color"] = kw.pop("background")
+            if "highlightbackground" in kw: kw["border_color"] = kw.pop("highlightbackground")
+            if "highlightthickness" in kw: kw["border_width"] = kw.pop("highlightthickness")
+            unsupported = [k for k in kw if k not in self.SUPPORTED_KWARGS]
+            for k in unsupported: kw.pop(k, None)
+
+        def configure(self, require_redraw=False, **kwargs):
+            self._translate_kwargs(kwargs)
+            return super().configure(require_redraw=require_redraw, **kwargs)
+
+        config = configure
+
+    class ModernCTkButton(ctk.CTkButton):
+        SUPPORTED_KWARGS = {
+            "master", "width", "height", "corner_radius", "border_width", "border_spacing",
+            "bg_color", "fg_color", "hover_color", "border_color", "text_color", "text_color_disabled",
+            "text", "font", "image", "compound", "anchor", "hover", "state", "command", "cursor"
+        }
+        def __init__(self, master=None, cnf=None, **kw):
+            cnf = cnf or {}
+            for k, v in cnf.items():
+                kw.setdefault(k, v)
+            self._translate_kwargs(kw)
+            super().__init__(master, **kw)
+
+        def _translate_kwargs(self, kw):
+            if "bg" in kw: kw["fg_color"] = kw.pop("bg")
+            if "background" in kw: kw["fg_color"] = kw.pop("background")
+            if "fg" in kw: kw["text_color"] = kw.pop("fg")
+            if "foreground" in kw: kw["text_color"] = kw.pop("foreground")
+            if "activebackground" in kw: kw["hover_color"] = kw.pop("activebackground")
+            if "highlightbackground" in kw and "border_color" not in kw:
+                kw["border_color"] = kw.pop("highlightbackground")
+            if "highlightcolor" in kw and "border_color" not in kw:
+                kw["border_color"] = kw.pop("highlightcolor")
+            if "highlightthickness" in kw:
+                hw = kw.pop("highlightthickness")
+                if hw: kw["border_width"] = hw
+            if "bd" in kw or "borderwidth" in kw:
+                bd_val = kw.pop("bd", None) or kw.pop("borderwidth", None)
+                if bd_val and int(bd_val) > 0 and "border_width" not in kw:
+                    kw["border_width"] = int(bd_val)
+
+            kw.setdefault("corner_radius", 6)
+            kw.setdefault("cursor", "hand2")
+            if "fg_color" not in kw:
+                kw["fg_color"] = COLOR_SECONDARY
+            if "text_color" not in kw:
+                kw["text_color"] = "#FFFFFF"
+
+            unsupported = [k for k in kw if k not in self.SUPPORTED_KWARGS]
+            for k in unsupported:
+                kw.pop(k, None)
+
+        def configure(self, require_redraw=False, **kw):
+            self._translate_kwargs(kw)
+            return super().configure(require_redraw=require_redraw, **kw)
+
+        config = configure
+
+    Button = ModernCTkButton
+elif IS_MAC:
+    class BaseWindow(tk.Tk):
+        pass
+
+    class BaseToplevel(tk.Toplevel):
+        pass
+
+    class ModernCTkLabel(tk.Label):
+        pass
+
+    class ModernCTkFrame(tk.Frame):
+        pass
+
     try:
         import tkmacosx
         class Button(tkmacosx.Button):
@@ -361,6 +514,18 @@ if IS_MAC:
     except ImportError:
         Button = ModernButton
 else:
+    class BaseWindow(tk.Tk):
+        pass
+
+    class BaseToplevel(tk.Toplevel):
+        pass
+
+    class ModernCTkLabel(tk.Label):
+        pass
+
+    class ModernCTkFrame(tk.Frame):
+        pass
+
     Button = ModernButton
 
 
@@ -451,49 +616,86 @@ def create_stat_card(parent, title, value="0", icon="", accent_color=None):
     and a large prominent metric (24pt, bold, #0F172A).
     """
     accent = accent_color or COLOR_SECONDARY
-    card = tk.Frame(
-        parent,
-        bg=COLOR_CARD_BG,
-        bd=1,
-        relief=tk.SOLID,
-        highlightbackground=COLOR_CARD_BORDER,
-        highlightthickness=1
-    )
-    
-    # Colored Top Accent Stripe (3px) giving high-end SaaS card appearance
-    top_bar = tk.Frame(card, bg=accent, height=3)
-    top_bar.pack(fill=tk.X, side=tk.TOP)
-    
-    content_box = tk.Frame(card, bg=COLOR_CARD_BG, padx=16, pady=12)
-    content_box.pack(fill=tk.BOTH, expand=True)
+    if HAS_CUSTOMTKINTER:
+        card = ModernCTkFrame(
+            parent,
+            fg_color=COLOR_CARD_BG,
+            border_width=1,
+            border_color=COLOR_CARD_BORDER,
+            corner_radius=12
+        )
+        top_bar = ModernCTkFrame(card, fg_color=accent, height=3, corner_radius=0)
+        top_bar.pack(fill="x", side="top")
 
-    top_r = tk.Frame(content_box, bg=COLOR_CARD_BG)
-    top_r.pack(fill=tk.X)
-    
-    if icon:
-        lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=COLOR_CARD_BG)
-        lbl_ic.pack(side=tk.LEFT, padx=(0, 5))
-        
-    lbl_title = tk.Label(
-        top_r,
-        text=title.upper(),
-        font=FONT_KPI_LABEL,
-        fg=COLOR_TEXT_MUTED,
-        bg=COLOR_CARD_BG
-    )
-    lbl_title.pack(side=tk.LEFT)
-    
-    val_fg = accent_color or COLOR_TEXT_MAIN
-    lbl_val = tk.Label(
-        content_box,
-        text=str(value),
-        font=(FONT_FAMILY, 24, "bold"),
-        fg=val_fg,
-        bg=COLOR_CARD_BG
-    )
-    lbl_val.pack(anchor=tk.W, pady=(4, 0))
-    
-    return card, lbl_val
+        content_box = ModernCTkFrame(card, fg_color=COLOR_CARD_BG, corner_radius=0)
+        content_box.pack(fill="both", expand=True, padx=16, pady=12)
+
+        top_r = ModernCTkFrame(content_box, fg_color=COLOR_CARD_BG, corner_radius=0)
+        top_r.pack(fill="x")
+
+        if icon:
+            lbl_ic = ModernCTkLabel(top_r, text=icon, font=ctk.CTkFont(family=FONT_FAMILY, size=11), text_color=COLOR_TEXT_MAIN)
+            lbl_ic.pack(side="left", padx=(0, 6))
+
+        lbl_title = ModernCTkLabel(
+            top_r,
+            text=title.upper(),
+            font=ctk.CTkFont(family=FONT_FAMILY, size=9, weight="bold"),
+            text_color=COLOR_TEXT_MUTED
+        )
+        lbl_title.pack(side="left")
+
+        val_fg = accent_color or COLOR_TEXT_MAIN
+        lbl_val = ModernCTkLabel(
+            content_box,
+            text=str(value),
+            font=ctk.CTkFont(family=FONT_FAMILY, size=24, weight="bold"),
+            text_color=val_fg
+        )
+        lbl_val.pack(anchor="w", pady=(4, 0))
+        return card, lbl_val
+    else:
+        card = tk.Frame(
+            parent,
+            bg=COLOR_CARD_BG,
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground=COLOR_CARD_BORDER,
+            highlightthickness=1
+        )
+        top_bar = tk.Frame(card, bg=accent, height=3)
+        top_bar.pack(fill=tk.X, side=tk.TOP)
+
+        content_box = tk.Frame(card, bg=COLOR_CARD_BG, padx=16, pady=12)
+        content_box.pack(fill=tk.BOTH, expand=True)
+
+        top_r = tk.Frame(content_box, bg=COLOR_CARD_BG)
+        top_r.pack(fill=tk.X)
+
+        if icon:
+            lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=COLOR_CARD_BG)
+            lbl_ic.pack(side=tk.LEFT, padx=(0, 5))
+
+        lbl_title = tk.Label(
+            top_r,
+            text=title.upper(),
+            font=FONT_KPI_LABEL,
+            fg=COLOR_TEXT_MUTED,
+            bg=COLOR_CARD_BG
+        )
+        lbl_title.pack(side=tk.LEFT)
+
+        val_fg = accent_color or COLOR_TEXT_MAIN
+        lbl_val = tk.Label(
+            content_box,
+            text=str(value),
+            font=(FONT_FAMILY, 24, "bold"),
+            fg=val_fg,
+            bg=COLOR_CARD_BG
+        )
+        lbl_val.pack(anchor=tk.W, pady=(4, 0))
+
+        return card, lbl_val
 
 
 def create_metric_chip(parent, title, value="0", icon="", bg_col=None, fg_col=None, border_col=None):
@@ -501,17 +703,32 @@ def create_metric_chip(parent, title, value="0", icon="", bg_col=None, fg_col=No
     b_bg = bg_col or COLOR_BADGE_BLUE_BG
     b_fg = fg_col or COLOR_BADGE_BLUE_FG
     b_border = border_col or COLOR_CARD_BORDER
-    card = tk.Frame(parent, bg=b_bg, bd=1, relief=tk.SOLID, highlightbackground=b_border, highlightthickness=1, padx=14, pady=10)
-    top_r = tk.Frame(card, bg=b_bg)
-    top_r.pack(fill=tk.X)
-    if icon:
-        lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=b_bg)
-        lbl_ic.pack(side=tk.LEFT, padx=(0, 4))
-    lbl_t = tk.Label(top_r, text=title.upper(), font=FONT_KPI_LABEL, fg=COLOR_TEXT_MUTED if not fg_col else b_fg, bg=b_bg)
-    lbl_t.pack(side=tk.LEFT)
-    lbl_val = tk.Label(card, text=str(value), font=FONT_KPI_NUM, fg=b_fg, bg=b_bg)
-    lbl_val.pack(anchor=tk.W, pady=(2, 0))
-    return card, lbl_val
+    if HAS_CUSTOMTKINTER:
+        card = ModernCTkFrame(parent, fg_color=b_bg, border_width=1, border_color=b_border, corner_radius=12)
+        content_box = ModernCTkFrame(card, fg_color=b_bg, corner_radius=0)
+        content_box.pack(fill="both", expand=True, padx=14, pady=10)
+        top_r = ModernCTkFrame(content_box, fg_color=b_bg, corner_radius=0)
+        top_r.pack(fill="x")
+        if icon:
+            lbl_ic = ModernCTkLabel(top_r, text=icon, font=ctk.CTkFont(family=FONT_FAMILY, size=11), text_color=b_fg)
+            lbl_ic.pack(side="left", padx=(0, 4))
+        lbl_t = ModernCTkLabel(top_r, text=title.upper(), font=ctk.CTkFont(family=FONT_FAMILY, size=9, weight="bold"), text_color=COLOR_TEXT_MUTED if not fg_col else b_fg)
+        lbl_t.pack(side="left")
+        lbl_val = ModernCTkLabel(content_box, text=str(value), font=ctk.CTkFont(family=FONT_FAMILY, size=22, weight="bold"), text_color=b_fg)
+        lbl_val.pack(anchor="w", pady=(2, 0))
+        return card, lbl_val
+    else:
+        card = tk.Frame(parent, bg=b_bg, bd=1, relief=tk.SOLID, highlightbackground=b_border, highlightthickness=1, padx=14, pady=10)
+        top_r = tk.Frame(card, bg=b_bg)
+        top_r.pack(fill=tk.X)
+        if icon:
+            lbl_ic = tk.Label(top_r, text=icon, font=(FONT_FAMILY, 9), bg=b_bg)
+            lbl_ic.pack(side=tk.LEFT, padx=(0, 4))
+        lbl_t = tk.Label(top_r, text=title.upper(), font=FONT_KPI_LABEL, fg=COLOR_TEXT_MUTED if not fg_col else b_fg, bg=b_bg)
+        lbl_t.pack(side=tk.LEFT)
+        lbl_val = tk.Label(card, text=str(value), font=FONT_KPI_NUM, fg=b_fg, bg=b_bg)
+        lbl_val.pack(anchor=tk.W, pady=(2, 0))
+        return card, lbl_val
 
 def setup_ttk_styles(root=None):
     """

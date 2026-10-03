@@ -8,7 +8,7 @@ import timetable
 import substitution
 import leave
 
-class TeacherDashboard(tk.Tk):
+class TeacherDashboard(config.BaseWindow):
     def __init__(self, user_info, on_logout):
         super().__init__()
         setup_ttk_styles(self)

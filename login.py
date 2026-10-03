@@ -4,7 +4,7 @@ import config
 from config import Button, setup_ttk_styles, PlaceholderEntry, SCHOOL_NAME, FONT_FAMILY
 import database
 
-class LoginScreen(tk.Tk):
+class LoginScreen(config.BaseWindow):
     def __init__(self, on_login_success_callback):
         super().__init__()
         setup_ttk_styles(self)
@@ -38,27 +38,37 @@ class LoginScreen(tk.Tk):
         center_wrapper = tk.Frame(self, bg=canvas_bg)
         center_wrapper.place(relx=0.5, rely=0.5, anchor="center")
 
-        # Soft shadow simulation layer (1px offset subtle border)
-        shadow_frame = tk.Frame(
-            center_wrapper,
-            bg="#E2E8F0",
-            bd=1,
-            relief=tk.SOLID
-        )
-        shadow_frame.pack(padx=8, pady=8)
+        if config.HAS_CUSTOMTKINTER:
+            card = config.ModernCTkFrame(
+                center_wrapper,
+                fg_color="#FFFFFF",
+                corner_radius=14,
+                border_width=1,
+                border_color="#E2E8F0"
+            )
+            card.pack(padx=16, pady=16, ipadx=10, ipady=8)
+        else:
+            # Soft shadow simulation layer (1px offset subtle border)
+            shadow_frame = tk.Frame(
+                center_wrapper,
+                bg="#E2E8F0",
+                bd=1,
+                relief=tk.SOLID
+            )
+            shadow_frame.pack(padx=8, pady=8)
 
-        # Main Elevated Authentication Card (Clean White, 1px border, 400px width)
-        card = tk.Frame(
-            shadow_frame,
-            bg="#FFFFFF",
-            bd=1,
-            relief=tk.SOLID,
-            highlightbackground="#E2E8F0",
-            highlightthickness=1,
-            padx=28,
-            pady=26
-        )
-        card.pack()
+            # Main Elevated Authentication Card (Clean White, 1px border, 400px width)
+            card = tk.Frame(
+                shadow_frame,
+                bg="#FFFFFF",
+                bd=1,
+                relief=tk.SOLID,
+                highlightbackground="#E2E8F0",
+                highlightthickness=1,
+                padx=28,
+                pady=26
+            )
+            card.pack()
 
         # 1. School Brand Badge Pill (Top Center)
         brand_row = tk.Frame(card, bg="#FFFFFF")
@@ -281,7 +291,7 @@ class LoginScreen(tk.Tk):
 
     def open_db_settings_dialog(self):
         """Open DB configuration popup."""
-        dlg = tk.Toplevel(self)
+        dlg = config.BaseToplevel(self)
         dlg.title("MySQL Connection Settings")
         dlg.configure(bg=config.COLOR_BG_LIGHT)
         dlg.transient(self)

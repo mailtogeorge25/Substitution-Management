@@ -9,7 +9,7 @@ import leave
 import substitution
 import reports
 
-class HODDashboard(tk.Tk):
+class HODDashboard(config.BaseWindow):
     def __init__(self, user_info, on_logout):
         super().__init__()
         setup_ttk_styles(self)
