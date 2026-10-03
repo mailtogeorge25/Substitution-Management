@@ -1,7 +1,16 @@
 import datetime
+import random
 import config
 import database
 import leave
+
+def is_physical_education_teacher(subject_str):
+    """Check if teacher's subject represents Physical Education / PET / Sports."""
+    if not subject_str:
+        return False
+    s = subject_str.strip().lower()
+    return any(k in s for k in ["physical education", "p.e", "pet", "sports", "games"]) or s == "pt"
+
 
 def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_name, division, subject):
     """
@@ -82,8 +91,19 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             score += 50
             reasons.append(f"Teaches {tsubject}")
 
+        # Rule PE: Physical Education Universal Substitution
+        # Physical Education teachers can substitute all classes across all grades (PT/Sports/Activity)
+        # with dynamic randomized priority boost ensuring fair, randomized distribution across classes and grades.
+        is_pe_teacher = is_physical_education_teacher(tsubject)
+        if is_pe_teacher and getattr(config, "ENABLE_PE_UNIVERSAL_SUBSTITUTION", True):
+            min_b = getattr(config, "PE_RANDOM_MIN_BOOST", 40)
+            max_b = getattr(config, "PE_RANDOM_MAX_BOOST", 110)
+            pe_boost = random.randint(min_b, max_b)
+            score += pe_boost
+            reasons.append(f"🏅 Physical Education (Universal Substitution to All Classes, roll: +{pe_boost})")
+
         # Rule 3: Other Free Teacher
-        if not is_same_class and not is_same_subject and not is_priority_request:
+        if not is_same_class and not is_same_subject and not is_priority_request and not is_pe_teacher:
             score += 10
             reasons.append(f"Free in Period {period}")
 
@@ -102,6 +122,8 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             priority = "⭐ Priority Choice"
         elif is_same_class:
             priority = "High"
+        elif is_pe_teacher:
+            priority = "PE / Sports (Universal)"
         elif is_same_subject:
             priority = "Medium"
         else:
@@ -117,11 +139,13 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             "priority": priority,
             "reason": reason_str,
             "subs_today": subs_today,
-            "is_priority_request": is_priority_request
+            "is_priority_request": is_priority_request,
+            "is_pe_teacher": is_pe_teacher,
+            "tie_breaker": random.random()
         })
 
-    # Sort candidates by score DESC, then subs_today ASC, then name ASC
-    candidates.sort(key=lambda x: (-x["score"], x["subs_today"], x["name"]))
+    # Sort candidates by score DESC, then subs_today ASC, then random tie-breaker, then name ASC
+    candidates.sort(key=lambda x: (-x["score"], x["subs_today"], x.get("tie_breaker", 0), x["name"]))
 
     return candidates
 
@@ -338,7 +362,8 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
         best_cand = candidates[0]
 
         is_pri_req = best_cand.get("is_priority_request", False)
-        pri_note = "[⭐ TEACHER PRIORITY REQUEST] " if is_pri_req else ""
+        is_pe = best_cand.get("is_pe_teacher", False)
+        pri_note = "[⭐ TEACHER PRIORITY REQUEST] " if is_pri_req else ("[🏅 PE ACTIVITY] " if is_pe else "")
         assignment_reason = f"1-Click Auto {pri_note}({best_cand['priority']}): {best_cand['reason']}".strip()
 
         success, msg = confirm_substitution(
@@ -353,7 +378,7 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
             assigned_by=assigned_by
         )
 
-        pri_badge = " [⭐ Priority Request Filled]" if is_pri_req else ""
+        pri_badge = " [⭐ Priority Request Filled]" if is_pri_req else (" [🏅 PE Universal Substitution]" if is_pe else "")
         if success:
             assigned_count += 1
             msg_ok = f"✔ Period {period} (Class {cname}-{div} {subject}){pri_badge}: Assigned {best_cand['name']} [{best_cand['priority']}]"

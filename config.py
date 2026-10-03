@@ -649,5 +649,13 @@ HALF_DAY_SESSIONS = ["Morning (Periods 1–5)", "Afternoon (Periods 6–9)"]
 MORNING_LAST_PERIOD  = 5   # periods 1-5 are morning
 AFTERNOON_FIRST_PERIOD = 6 # periods 6-9 are afternoon
 
+# Physical Education (PE / Sports) Universal Substitution Policy
+# When enabled, Physical Education teachers are universally eligible to substitute ANY class
+# across all grades (Primary, Middle, High School, and Class 12) for PT/Sports/Activity.
+# A dynamic randomized boost ensures PE teachers are distributed randomly across classes.
+ENABLE_PE_UNIVERSAL_SUBSTITUTION = True
+PE_RANDOM_MIN_BOOST = 40
+PE_RANDOM_MAX_BOOST = 110
+
 # DatePicker Widget Export
 from datepicker import DatePickerEntry, CalendarPopup
