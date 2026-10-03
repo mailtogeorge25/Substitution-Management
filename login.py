@@ -2,11 +2,11 @@ import os
 import tkinter as tk
 from tkinter import ttk, messagebox
 import config
-from config import setup_ttk_styles, SCHOOL_NAME, FONT_FAMILY, COLOR_PRIMARY, COLOR_SECONDARY, COLOR_TEXT_MAIN, COLOR_TEXT_MUTED
+from config import setup_ttk_styles, SCHOOL_NAME, FONT_FAMILY
 import database
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageDraw
     HAS_PIL = True
 except ImportError:
     HAS_PIL = False
@@ -14,25 +14,34 @@ except ImportError:
 if config.HAS_CUSTOMTKINTER:
     import customtkinter as ctk
 
+# Color Palette specified by design requirements
+COLOR_NAV_BG = "#1E4F91"       # Deep Navy Header (#1E4F91 / #164A8A)
+COLOR_CANVAS_BG = "#F4F9FF"    # Very light blue background (#F4F9FF)
+COLOR_PRIMARY_BLUE = "#1769E0" # Primary CTA Blue (#1769E0)
+COLOR_TEXT_MAIN = "#12315B"    # Dark text / Navy (#12315B)
+COLOR_TEXT_MUTED = "#607A9A"   # Muted secondary text (#607A9A)
+COLOR_CARD_BORDER = "#DCE6F2"  # Subtle card border tone
+COLOR_WHITE = "#FFFFFF"
+
 class LoginScreen(config.BaseWindow):
     def __init__(self, on_login_success_callback):
         super().__init__()
         setup_ttk_styles(self)
-        self.title(f"{SCHOOL_NAME} - Substitution Management System")
+        self.title("Good Shepherd's Central School - Substitution Management System")
         self.on_login_success = on_login_success_callback
 
-        # Set appearance to clean airy canvas
+        # Set main background
         if config.HAS_CUSTOMTKINTER:
-            self.configure(fg_color="#EDF4FD")
+            self.configure(fg_color=COLOR_CANVAS_BG)
         else:
-            self.configure(bg="#EDF4FD")
+            self.configure(bg=COLOR_CANVAS_BG)
 
-        # Responsive adaptive sizing (16:10 ratio like modern laptops)
+        # Responsive adaptive sizing: fits 1080x660, 1366x768, 1920x1080
         config.setup_adaptive_window(
             self,
-            base_width=1040,
-            base_height=650,
-            min_width=920,
+            base_width=1080,
+            base_height=660,
+            min_width=940,
             min_height=580,
             allow_resize=True,
             auto_maximize_compact=False
@@ -44,26 +53,70 @@ class LoginScreen(config.BaseWindow):
         self.show_password_var = False
         self.role_pills = {}
 
+        # Prepare rounded photo asset if PIL is available
+        self._ensure_rounded_photo()
+
         # Build UI Components
         self.create_widgets()
 
+    def _ensure_rounded_photo(self):
+        """Generates a polished anti-aliased rounded school photo if missing."""
+        if not HAS_PIL:
+            return
+        base_dir = os.path.dirname(__file__)
+        rounded_path = os.path.join(base_dir, "assets", "school_photo_rounded.png")
+        if os.path.exists(rounded_path):
+            return
+
+        # Check source photo candidates
+        src_candidates = [
+            os.path.join(base_dir, "assets", "school_photo.jpg"),
+            os.path.join(base_dir, "assets", "school_building.jpg"),
+        ]
+        src_path = next((p for p in src_candidates if os.path.exists(p)), None)
+        if not src_path:
+            return
+
+        try:
+            im = Image.open(src_path).convert("RGBA")
+            target_w, target_h = 360, 480
+            src_w, src_h = im.size
+            scale = max(target_w / src_w, target_h / src_h)
+            new_w, new_h = int(src_w * scale), int(src_h * scale)
+            im = im.resize((new_w, new_h), Image.Resampling.LANCZOS)
+            left = (new_w - target_w) // 2
+            top = (new_h - target_h) // 2
+            im = im.crop((left, top, left + target_w, top + target_h))
+
+            mask = Image.new("L", (target_w, target_h), 0)
+            draw = ImageDraw.Draw(mask)
+            draw.rounded_rectangle((0, 0, target_w, target_h), radius=20, fill=255)
+
+            rounded = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
+            rounded.paste(im, (0, 0), mask=mask)
+            rounded.save(rounded_path, format="PNG")
+        except Exception:
+            pass
+
     def center_window(self):
-        config.setup_adaptive_window(self, 1040, 650, min_width=920, min_height=580, allow_resize=True)
+        config.setup_adaptive_window(self, 1080, 660, min_width=940, min_height=580, allow_resize=True)
 
     def create_widgets(self):
+        base_dir = os.path.dirname(__file__)
+
         # ─────────────────────────────────────────────────────────────
-        # 1. TOP NAVIGATION BAR (Deep Royal Blue #1E3A8A)
+        # 1. TOP HEADER: Dark Royal-Blue (#1E4F91 / #164A8A)
         # ─────────────────────────────────────────────────────────────
         if config.HAS_CUSTOMTKINTER:
-            top_bar = ctk.CTkFrame(self, fg_color="#1E3A8A", height=56, corner_radius=0)
+            top_bar = ctk.CTkFrame(self, fg_color=COLOR_NAV_BG, height=56, corner_radius=0)
             top_bar.pack(fill="x", side="top")
             top_bar.pack_propagate(False)
 
-            # Left Brand in top bar
+            # Left side: Logo + Text
             left_nav = ctk.CTkFrame(top_bar, fg_color="transparent")
-            left_nav.pack(side="left", padx=20, pady=6)
+            left_nav.pack(side="left", padx=24, pady=6)
 
-            logo_path = os.path.join(os.path.dirname(__file__), "assets", "school_logo_white.png")
+            logo_path = os.path.join(base_dir, "assets", "school_logo_white.png")
             if HAS_PIL and os.path.exists(logo_path):
                 try:
                     logo_img = ctk.CTkImage(Image.open(logo_path), size=(36, 28))
@@ -91,19 +144,19 @@ class LoginScreen(config.BaseWindow):
             )
             lbl_h2.pack(anchor="w")
 
-            # Right Tagline in top bar
+            # Right side: Tagline
             tagline = ctk.CTkLabel(
                 top_bar,
                 text="Better Planning  •  Smoother Classes  •  Brighter Futures",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=11, slant="italic"),
                 text_color="#DBEAFE"
             )
-            tagline.pack(side="right", padx=24)
+            tagline.pack(side="right", padx=28)
 
             # ─────────────────────────────────────────────────────────────
-            # 2. BOTTOM FOOTER BAR (Clean Light Slate #EDF4FD)
+            # 2. BOTTOM FOOTER BAR
             # ─────────────────────────────────────────────────────────────
-            footer = ctk.CTkFrame(self, fg_color="#EDF4FD", height=38, corner_radius=0)
+            footer = ctk.CTkFrame(self, fg_color=COLOR_CANVAS_BG, height=38, corner_radius=0)
             footer.pack(fill="x", side="bottom")
             footer.pack_propagate(False)
 
@@ -111,31 +164,31 @@ class LoginScreen(config.BaseWindow):
                 footer,
                 text="🏛  Good Shepherd's Central School    |    E D U C A T I O N   •   C H A R A C T E R   •   E X C E L L E N C E",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=8, weight="bold"),
-                text_color="#64748B"
+                text_color=COLOR_TEXT_MUTED
             )
             foot_lbl.pack(pady=8)
 
             # ─────────────────────────────────────────────────────────────
-            # 3. MAIN BODY CONTAINER (3 Columns: Features | Card | Campus)
+            # 3. MAIN BODY AREA (3 Columns)
             # ─────────────────────────────────────────────────────────────
             body = ctk.CTkFrame(self, fg_color="transparent")
-            body.pack(fill="both", expand=True, padx=20, pady=6)
+            body.pack(fill="both", expand=True, padx=16, pady=6)
 
-            # --- LEFT COLUMN: Feature Highlights ---
-            left_col = ctk.CTkFrame(body, fg_color="transparent", width=250)
-            left_col.pack(side="left", fill="y", padx=(10, 15), pady=16)
+            # --- LEFT SIDE: 4 Feature Highlights ---
+            left_col = ctk.CTkFrame(body, fg_color="transparent", width=260)
+            left_col.pack(side="left", fill="y", padx=(10, 10), pady=12)
             left_col.pack_propagate(False)
 
             features = [
-                ("📅", "#DBEAFE", "#2563EB", "Easy Substitution", "Manage teacher absences\nand substitutions effortlessly."),
-                ("👥", "#D1FAE5", "#059669", "Role Based Access", "Secure login for Admin,\nTeachers and Staff."),
-                ("🕒", "#EDE9FE", "#7C3AED", "Real Time Updates", "Get instant notifications\nand updates."),
-                ("🛡️", "#FEE2E2", "#DC2626", "Reliable & Secure", "Your data, always protected.")
+                ("📅", "#E6F0FD", COLOR_PRIMARY_BLUE, "Easy Substitution", "Manage teacher absences\nand substitutions effortlessly."),
+                ("👥", "#E6F8F0", "#059669", "Role Based Access", "Secure login for Admin,\nTeachers and Staff."),
+                ("🕒", "#F0ECFC", "#7C3AED", "Real Time Updates", "Get instant notifications\nand updates."),
+                ("🛡️", "#FDE8E8", "#DC2626", "Reliable & Secure", "Your data, always protected.")
             ]
 
             for icon, bg_col, fg_col, title, desc in features:
                 row = ctk.CTkFrame(left_col, fg_color="transparent")
-                row.pack(fill="x", pady=12)
+                row.pack(fill="x", pady=10)
 
                 badge = ctk.CTkFrame(row, fg_color=bg_col, width=38, height=38, corner_radius=19)
                 badge.pack(side="left", padx=(0, 10))
@@ -151,31 +204,41 @@ class LoginScreen(config.BaseWindow):
                     tb,
                     text=title,
                     font=ctk.CTkFont(family=FONT_FAMILY, size=11, weight="bold"),
-                    text_color="#0F172A"
+                    text_color=COLOR_TEXT_MAIN
                 ).pack(anchor="w")
 
                 ctk.CTkLabel(
                     tb,
                     text=desc,
                     font=ctk.CTkFont(family=FONT_FAMILY, size=8),
-                    text_color="#64748B",
+                    text_color=COLOR_TEXT_MUTED,
                     justify="left"
                 ).pack(anchor="w")
 
-            # --- CENTER COLUMN: Elevated White Login Card ---
+            # Decorative botanical leaf / curved accent in bottom-left
+            deco_path = os.path.join(base_dir, "assets", "deco_wave_leaf.png")
+            if HAS_PIL and os.path.exists(deco_path):
+                try:
+                    deco_img = ctk.CTkImage(Image.open(deco_path), size=(110, 120))
+                    lbl_deco = ctk.CTkLabel(left_col, image=deco_img, text="")
+                    lbl_deco.pack(side="bottom", anchor="sw", padx=0, pady=0)
+                except Exception:
+                    pass
+
+            # --- CENTER: White Floating Login Card ---
             card = ctk.CTkFrame(
                 body,
-                fg_color="#FFFFFF",
-                corner_radius=18,
+                fg_color=COLOR_WHITE,
+                corner_radius=20,
                 border_width=1,
-                border_color="#E2E8F0",
+                border_color=COLOR_CARD_BORDER,
                 width=420
             )
-            card.pack(side="left", fill="y", padx=15, pady=6)
+            card.pack(side="left", fill="y", padx=15, pady=4)
             card.pack_propagate(False)
 
             # School Emblem in Card
-            emblem_path = os.path.join(os.path.dirname(__file__), "assets", "school_emblem_blue.png")
+            emblem_path = os.path.join(base_dir, "assets", "school_emblem_blue.png")
             if HAS_PIL and os.path.exists(emblem_path):
                 try:
                     emblem_img = ctk.CTkImage(Image.open(emblem_path), size=(44, 38))
@@ -188,35 +251,35 @@ class LoginScreen(config.BaseWindow):
                 card,
                 text="GOOD SHEPHERD'S",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=12, weight="bold"),
-                text_color="#1E3A8A"
+                text_color=COLOR_NAV_BG
             ).pack()
 
             ctk.CTkLabel(
                 card,
                 text="CENTRAL SCHOOL",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=12, weight="bold"),
-                text_color="#1E3A8A"
+                text_color=COLOR_NAV_BG
             ).pack()
 
             ctk.CTkLabel(
                 card,
                 text="S U B S T I T U T I O N   M A N A G E M E N T   S Y S T E M",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=7, weight="bold"),
-                text_color="#3B82F6"
+                text_color=COLOR_PRIMARY_BLUE
             ).pack(pady=(1, 6))
 
             ctk.CTkLabel(
                 card,
                 text="Welcome Back!",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=16, weight="bold"),
-                text_color="#0F172A"
+                text_color=COLOR_TEXT_MAIN
             ).pack(pady=(0, 1))
 
             ctk.CTkLabel(
                 card,
                 text="Sign in to your account to continue",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=8),
-                text_color="#64748B"
+                text_color=COLOR_TEXT_MUTED
             ).pack(pady=(0, 8))
 
             # Role Selector Pill: [ Admin | Teacher | Principal ]
@@ -241,9 +304,9 @@ class LoginScreen(config.BaseWindow):
                 self.selected_role_var.set(role_code)
                 for r_code, btn in self.role_pills.items():
                     if r_code == role_code:
-                        btn.configure(fg_color="#2563EB", text_color="#FFFFFF")
+                        btn.configure(fg_color=COLOR_PRIMARY_BLUE, text_color=COLOR_WHITE)
                     else:
-                        btn.configure(fg_color="transparent", text_color="#64748B")
+                        btn.configure(fg_color="transparent", text_color=COLOR_TEXT_MUTED)
 
                 if role_code == "TEACHER":
                     self.ent_user.configure(placeholder_text="👤  e.g. T026 or username")
@@ -256,9 +319,9 @@ class LoginScreen(config.BaseWindow):
                     pill_container,
                     text=label_txt,
                     font=ctk.CTkFont(family=FONT_FAMILY, size=9, weight="bold" if is_active else "normal"),
-                    fg_color="#2563EB" if is_active else "transparent",
-                    text_color="#FFFFFF" if is_active else "#64748B",
-                    hover_color="#1D4ED8" if is_active else "#E2E8F0",
+                    fg_color=COLOR_PRIMARY_BLUE if is_active else "transparent",
+                    text_color=COLOR_WHITE if is_active else COLOR_TEXT_MUTED,
+                    hover_color="#1256BC" if is_active else "#E2E8F0",
                     corner_radius=6,
                     height=26,
                     width=0,
@@ -279,8 +342,8 @@ class LoginScreen(config.BaseWindow):
                 corner_radius=8,
                 border_width=1,
                 border_color="#CBD5E1",
-                fg_color="#FFFFFF",
-                text_color="#0F172A"
+                fg_color=COLOR_WHITE,
+                text_color=COLOR_TEXT_MAIN
             )
             self.ent_user.pack(fill="x", pady=(0, 8))
             self.ent_user.focus()
@@ -298,8 +361,8 @@ class LoginScreen(config.BaseWindow):
                 corner_radius=8,
                 border_width=1,
                 border_color="#CBD5E1",
-                fg_color="#FFFFFF",
-                text_color="#0F172A"
+                fg_color=COLOR_WHITE,
+                text_color=COLOR_TEXT_MAIN
             )
             self.ent_pass.pack(side="left", fill="x", expand=True)
 
@@ -321,12 +384,12 @@ class LoginScreen(config.BaseWindow):
                 corner_radius=8,
                 fg_color="#F1F5F9",
                 hover_color="#E2E8F0",
-                text_color="#64748B",
+                text_color=COLOR_TEXT_MUTED,
                 command=toggle_password_visibility
             )
             btn_eye.pack(side="right", padx=(4, 0))
 
-            # Remember me & Forgot password row
+            # Remember me & Forgot Password row
             opts_row = ctk.CTkFrame(form_box, fg_color="transparent")
             opts_row.pack(fill="x", pady=(2, 10))
 
@@ -335,13 +398,13 @@ class LoginScreen(config.BaseWindow):
                 text="Remember me",
                 variable=self.remember_me_var,
                 font=ctk.CTkFont(family=FONT_FAMILY, size=9),
-                text_color="#64748B",
+                text_color=COLOR_TEXT_MUTED,
                 checkbox_width=16,
                 checkbox_height=16,
                 corner_radius=4,
                 border_width=1,
                 border_color="#CBD5E1",
-                fg_color="#2563EB"
+                fg_color=COLOR_PRIMARY_BLUE
             )
             chk_remember.pack(side="left")
 
@@ -356,8 +419,8 @@ class LoginScreen(config.BaseWindow):
                 opts_row,
                 text="Forgot Password?",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=9),
-                text_color="#2563EB",
-                hover_color="#FFFFFF",
+                text_color=COLOR_PRIMARY_BLUE,
+                hover_color=COLOR_WHITE,
                 fg_color="transparent",
                 width=0,
                 height=18,
@@ -365,25 +428,25 @@ class LoginScreen(config.BaseWindow):
             )
             btn_forgot.pack(side="right")
 
-            # Sign In Button
+            # Sign In Button (Uses existing authentication)
             btn_login = ctk.CTkButton(
                 form_box,
                 text="→  Sign In",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=11, weight="bold"),
                 height=38,
                 corner_radius=8,
-                fg_color="#2563EB",
-                hover_color="#1D4ED8",
-                text_color="#FFFFFF",
+                fg_color=COLOR_PRIMARY_BLUE,
+                hover_color="#1256BC",
+                text_color=COLOR_WHITE,
                 command=self.handle_login
             )
             btn_login.pack(fill="x", pady=(0, 8))
 
-            # Bind Enter key to submit
+            # Enter key triggers login
             self.ent_user.bind("<Return>", lambda e: self.handle_login())
             self.ent_pass.bind("<Return>", lambda e: self.handle_login())
 
-            # Subtle OR Divider
+            # Divider: ────────────  OR  ────────────
             div_row = ctk.CTkFrame(form_box, fg_color="transparent")
             div_row.pack(fill="x", pady=(2, 8))
 
@@ -391,54 +454,64 @@ class LoginScreen(config.BaseWindow):
             ctk.CTkLabel(div_row, text="OR", font=ctk.CTkFont(family=FONT_FAMILY, size=7, weight="bold"), text_color="#94A3B8").pack(side="left", padx=8)
             ctk.CTkFrame(div_row, fg_color="#E2E8F0", height=1).pack(side="left", fill="x", expand=True)
 
-            # Database Settings Button
+            # MySQL Database Settings Button (Uses existing functionality)
             btn_db = ctk.CTkButton(
                 form_box,
                 text="🗄  MySQL Database Settings",
                 font=ctk.CTkFont(family=FONT_FAMILY, size=9, weight="bold"),
                 height=32,
                 corner_radius=8,
-                fg_color="#FFFFFF",
+                fg_color=COLOR_WHITE,
                 hover_color="#F8FAFC",
-                text_color="#2563EB",
+                text_color=COLOR_PRIMARY_BLUE,
                 border_width=1,
                 border_color="#CBD5E1",
                 command=self.open_db_settings_dialog
             )
             btn_db.pack(fill="x", pady=(0, 6))
 
-            # --- RIGHT COLUMN: School Campus Building Photo ---
-            right_col = ctk.CTkFrame(body, fg_color="transparent", width=310)
-            right_col.pack(side="right", fill="both", expand=True, padx=(10, 5), pady=6)
+            # --- RIGHT SIDE: School Campus Photograph (~35% of screen) ---
+            right_col = ctk.CTkFrame(body, fg_color="transparent", width=360)
+            right_col.pack(side="right", fill="both", expand=True, padx=(5, 10), pady=4)
 
-            building_path = os.path.join(os.path.dirname(__file__), "assets", "school_building.jpg")
-            if HAS_PIL and os.path.exists(building_path):
+            # Load school photo (prefers rounded version if available)
+            photo_candidates = [
+                os.path.join(base_dir, "assets", "school_photo_rounded.png"),
+                os.path.join(base_dir, "assets", "school_photo.jpg"),
+                os.path.join(base_dir, "assets", "school_building.jpg"),
+            ]
+            photo_file = next((p for p in photo_candidates if os.path.exists(p)), None)
+
+            if HAS_PIL and photo_file:
                 try:
-                    bld_img = ctk.CTkImage(Image.open(building_path), size=(300, 480))
-                    lbl_bld = ctk.CTkLabel(right_col, image=bld_img, text="", corner_radius=16)
+                    bld_img = ctk.CTkImage(Image.open(photo_file), size=(360, 480))
+                    lbl_bld = ctk.CTkLabel(right_col, image=bld_img, text="", corner_radius=20)
                     lbl_bld.pack(expand=True)
                 except Exception:
                     pass
 
         else:
             # Fallback for standard Tkinter if CustomTkinter is absent
-            center_wrapper = tk.Frame(self, bg="#EDF4FD")
+            center_wrapper = tk.Frame(self, bg=COLOR_CANVAS_BG)
             center_wrapper.place(relx=0.5, rely=0.5, anchor="center")
 
-            card = tk.Frame(center_wrapper, bg="#FFFFFF", bd=1, relief=tk.SOLID, padx=28, pady=24)
+            card = tk.Frame(center_wrapper, bg=COLOR_WHITE, bd=1, relief=tk.SOLID, padx=28, pady=24)
             card.pack()
 
-            tk.Label(card, text="GOOD SHEPHERD'S CENTRAL SCHOOL", font=config.FONT_HEADER, fg=COLOR_PRIMARY, bg="#FFFFFF").pack()
-            tk.Label(card, text="Welcome Back!", font=config.FONT_TITLE, fg=COLOR_PRIMARY, bg="#FFFFFF").pack(pady=(8, 2))
+            tk.Label(card, text="GOOD SHEPHERD'S CENTRAL SCHOOL", font=config.FONT_HEADER, fg=COLOR_NAV_BG, bg=COLOR_WHITE).pack()
+            tk.Label(card, text="Welcome Back!", font=config.FONT_TITLE, fg=COLOR_TEXT_MAIN, bg=COLOR_WHITE).pack(pady=(8, 2))
 
             self.ent_user = config.PlaceholderEntry(card, placeholder="Username", font=config.FONT_BODY)
             self.ent_user.pack(fill=tk.X, pady=8)
             self.ent_pass = config.PlaceholderEntry(card, placeholder="Password", is_password=True, font=config.FONT_BODY)
             self.ent_pass.pack(fill=tk.X, pady=8)
 
-            btn_sub = config.Button(card, text="Sign In", bg=COLOR_SECONDARY, fg="white", command=self.handle_login)
+            btn_sub = config.Button(card, text="Sign In", bg=COLOR_PRIMARY_BLUE, fg="white", command=self.handle_login)
             btn_sub.pack(fill=tk.X, pady=10)
 
+    # ─────────────────────────────────────────────────────────────
+    # PRESERVED EXISTING AUTHENTICATION & DATABASE LOGIC
+    # ─────────────────────────────────────────────────────────────
     def handle_login(self):
         username = self.ent_user.get().strip()
         password = self.ent_pass.get().strip()
@@ -501,7 +574,7 @@ class LoginScreen(config.BaseWindow):
 
         cfg = config.get_db_config()
 
-        lbl_head = tk.Label(dlg, text="MySQL Database Settings", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY)
+        lbl_head = tk.Label(dlg, text="MySQL Database Settings", font=config.FONT_HEADER, fg=COLOR_NAV_BG)
         lbl_head.pack(pady=15)
 
         fields = [
@@ -540,5 +613,5 @@ class LoginScreen(config.BaseWindow):
             else:
                 messagebox.showerror("Connection Failed", f"Could not connect to MySQL:\n{msg}", parent=dlg)
 
-        btn_save = config.Button(dlg, text="Save & Test Connection", font=config.FONT_BODY_BOLD, bg=config.COLOR_SECONDARY, fg="white", bd=0, command=save_and_test)
+        btn_save = config.Button(dlg, text="Save & Test Connection", font=config.FONT_BODY_BOLD, bg=COLOR_PRIMARY_BLUE, fg="white", bd=0, command=save_and_test)
         btn_save.pack(pady=20, ipadx=10, ipady=5)
