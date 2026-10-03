@@ -10,5 +10,8 @@ flask>=3.0.0
 # Modern UI Engine with high-DPI scaling and responsive widgets
 customtkinter>=6.0.0
 
+# Image Processing Library for modern high-resolution school campus assets
+Pillow>=10.0.0
+
 # macOS-only button styling library (automatically skipped on Windows and Linux)
 tkmacosx>=1.0.5; sys_platform == 'darwin'
