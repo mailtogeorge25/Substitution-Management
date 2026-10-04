@@ -837,6 +837,26 @@ def setup_ttk_styles(root=None):
 # School Timetable Constants
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 PERIODS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+# Official Bell Schedule Timings (9 Periods & Breaks)
+PERIOD_TIMINGS = {
+    1: "9:10 - 9:50",
+    2: "9:50 - 10:30",
+    3: "10:45 - 11:25",
+    4: "11:25 - 12:05",
+    5: "12:05 - 12:45",
+    6: "1:15 - 1:55",
+    7: "1:55 - 2:35",
+    8: "2:45 - 3:25",
+    9: "3:25 - 4:00"
+}
+
+BREAK_TIMINGS = {
+    "Morning Break": "10:30 - 10:45",
+    "Lunch Break": "12:45 - 1:15",
+    "Afternoon Break": "2:35 - 2:45"
+}
+
 CLASSES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 DIVISIONS = ["A", "B", "C", "SCI", "COM"]
 

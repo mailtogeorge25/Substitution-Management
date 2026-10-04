@@ -595,7 +595,7 @@ class AdminDashboard(config.BaseWindow):
         dlg.transient(self)
         dlg.grab_set()
 
-        config.setup_adaptive_window(dlg, base_width=860, base_height=560, min_width=720, min_height=480, allow_resize=True)
+        config.setup_adaptive_window(dlg, base_width=980, base_height=560, min_width=800, min_height=480, allow_resize=True)
 
         # Header Banner
         top_banner = tk.Frame(dlg, bg="#1E4F91", padx=20, pady=12)
@@ -632,15 +632,16 @@ class AdminDashboard(config.BaseWindow):
         # Header Row
         tk.Label(
             grid_frame, text="Day / Period", font=(config.FONT_FAMILY, 9, "bold"),
-            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, padx=8, pady=6, bd=1, relief=tk.SOLID
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, padx=8, pady=4, bd=1, relief=tk.SOLID
         ).grid(row=0, column=0, sticky="nsew")
 
-        for p in range(1, 9):
+        for p in config.PERIODS:
             grid_frame.columnconfigure(p, weight=1)
-            tk.Label(
-                grid_frame, text=f"Period {p}", font=(config.FONT_FAMILY, 9, "bold"),
-                bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, padx=4, pady=6, bd=1, relief=tk.SOLID
-            ).grid(row=0, column=p, sticky="nsew")
+            p_hdr = tk.Frame(grid_frame, bg="#F1F5F9", bd=1, relief=tk.SOLID, padx=3, pady=3)
+            p_hdr.grid(row=0, column=p, sticky="nsew")
+            tk.Label(p_hdr, text=f"Period {p}", font=(config.FONT_FAMILY, 9, "bold"), bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN).pack()
+            timing = config.PERIOD_TIMINGS.get(p, "")
+            tk.Label(p_hdr, text=timing, font=(config.FONT_FAMILY, 7), bg="#F1F5F9", fg=config.COLOR_TEXT_MUTED).pack()
 
         days = config.DAYS
         total_scheduled = len(slots)
@@ -652,7 +653,7 @@ class AdminDashboard(config.BaseWindow):
                 bg="#F8FAFC", fg=config.COLOR_TEXT_MUTED, padx=8, pady=4, bd=1, relief=tk.SOLID
             ).grid(row=r_idx, column=0, sticky="nsew")
 
-            for p in range(1, 9):
+            for p in config.PERIODS:
                 cell = slot_map.get((day, p))
                 if cell:
                     c_text = f"Class {cell['class_name']}-{cell['division']}\n{cell['subject']}"
@@ -916,16 +917,7 @@ class AdminDashboard(config.BaseWindow):
     # =========================================================================
     # 2. MASTER TIMETABLE MANAGEMENT & DIGITIZATION MODULE
     # =========================================================================
-    PERIOD_TIMINGS = {
-        1: "08:30 - 09:15",
-        2: "09:15 - 10:00",
-        3: "10:15 - 11:00",
-        4: "11:00 - 11:45",
-        5: "11:45 - 12:30",
-        6: "13:15 - 14:00",
-        7: "14:00 - 14:45",
-        8: "14:45 - 15:30",
-    }
+    PERIOD_TIMINGS = config.PERIOD_TIMINGS
 
     SUBJECT_THEMES = {
         "Maths": {"bg": "#FEF3C7", "fg": "#92400E", "border": "#FDE68A"},
@@ -987,7 +979,7 @@ class AdminDashboard(config.BaseWindow):
         k2, self.lbl_kpi_tt_classes = config.create_stat_card(kpi_row, "CLASSES MANAGED", "0", "👥", accent_color="#10B981")
         k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
 
-        k3, _ = config.create_stat_card(kpi_row, "PERIODS PER DAY", "8", "⏳", accent_color="#3B82F6")
+        k3, _ = config.create_stat_card(kpi_row, "PERIODS PER DAY", "9", "⏳", accent_color="#3B82F6")
         k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
 
         k4, self.lbl_kpi_tt_conflicts = config.create_stat_card(kpi_row, "CONFLICT STATUS", "100% Validated", "🛡️", accent_color="#10B981")
@@ -1347,25 +1339,69 @@ class AdminDashboard(config.BaseWindow):
         else:
             active_days = [self.current_tt_day]
 
-        # Table Grid
+        # Table Grid with 9 Periods and 3 Breaks
+        # Mapping:
+        # Col 0: Day
+        # Col 1: P1 (9:10-9:50)
+        # Col 2: P2 (9:50-10:30)
+        # Col 3: Break (10:30-10:45)
+        # Col 4: P3 (10:45-11:25)
+        # Col 5: P4 (11:25-12:05)
+        # Col 6: P5 (12:05-12:45)
+        # Col 7: Lunch Break (12:45-1:15)
+        # Col 8: P6 (1:15-1:55)
+        # Col 9: P7 (1:55-2:35)
+        # Col 10: Break (2:35-2:45)
+        # Col 11: P8 (2:45-3:25)
+        # Col 12: P9 (3:25-4:00)
+        period_col_map = {1: 1, 2: 2, 3: 4, 4: 5, 5: 6, 6: 8, 7: 9, 8: 11, 9: 12}
+        break_cols = {
+            3: {"title": "BREAK", "timing": "10:30 - 10:45", "icon": "☕", "bg": "#F8FAFC", "fg": "#64748B"},
+            7: {"title": "LUNCH", "timing": "12:45 - 1:15", "icon": "🍱", "bg": "#FFFBEB", "fg": "#D97706"},
+            10: {"title": "BREAK", "timing": "2:35 - 2:45", "icon": "☕", "bg": "#F8FAFC", "fg": "#64748B"},
+        }
+
         grid_frame = tk.Frame(grid_outer, bg="#E2E8F0", bd=1, relief=tk.SOLID)
         grid_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Header Row: Day / Period + Periods 1 to 8 with time stamps
-        header_cell = tk.Frame(grid_frame, bg="#1E4F91", bd=1, relief=tk.SOLID, padx=6, pady=6)
+        # Header Row: Day / Period
+        header_cell = tk.Frame(grid_frame, bg="#1E4F91", bd=1, relief=tk.SOLID, padx=6, pady=4)
         header_cell.grid(row=0, column=0, sticky="nsew")
         tk.Label(header_cell, text="Day / Period", font=(config.FONT_FAMILY, 9, "bold"), fg="#FFFFFF", bg="#1E4F91").pack(expand=True)
+        grid_frame.columnconfigure(0, weight=1, minsize=75)
 
-        grid_frame.columnconfigure(0, weight=1, minsize=80)
-
-        for p in range(1, 9):
-            grid_frame.columnconfigure(p, weight=2, minsize=110)
-            p_cell = tk.Frame(grid_frame, bg="#1E4F91", bd=1, relief=tk.SOLID, padx=4, pady=4)
-            p_cell.grid(row=0, column=p, sticky="nsew")
+        # Period Headers
+        for p in config.PERIODS:
+            c_idx = period_col_map[p]
+            grid_frame.columnconfigure(c_idx, weight=2, minsize=96)
+            p_cell = tk.Frame(grid_frame, bg="#1E4F91", bd=1, relief=tk.SOLID, padx=2, pady=4)
+            p_cell.grid(row=0, column=c_idx, sticky="nsew")
 
             tk.Label(p_cell, text=f"Period {p}", font=(config.FONT_FAMILY, 9, "bold"), fg="#FFFFFF", bg="#1E4F91").pack()
             timing = self.PERIOD_TIMINGS.get(p, "")
             tk.Label(p_cell, text=timing, font=(config.FONT_FAMILY, 7), fg="#BFDBFE", bg="#1E4F91").pack()
+
+        # Break Headers
+        for b_col, b_info in break_cols.items():
+            grid_frame.columnconfigure(b_col, weight=0, minsize=42)
+            b_hdr = tk.Frame(grid_frame, bg="#173E73", bd=1, relief=tk.SOLID, padx=2, pady=4)
+            b_hdr.grid(row=0, column=b_col, sticky="nsew")
+            tk.Label(b_hdr, text=b_info["title"], font=(config.FONT_FAMILY, 7, "bold"), fg="#FCD34D" if "LUNCH" in b_info["title"] else "#E0E7FF", bg="#173E73").pack()
+            tk.Label(b_hdr, text=b_info["timing"], font=(config.FONT_FAMILY, 6), fg="#BFDBFE", bg="#173E73").pack()
+
+        # Break Columns spanning all active day rows
+        for b_col, b_info in break_cols.items():
+            b_cell = tk.Frame(grid_frame, bg=b_info["bg"], bd=1, relief=tk.SOLID)
+            b_cell.grid(row=1, column=b_col, rowspan=len(active_days), sticky="nsew")
+            vert_text = "\n".join(b_info["title"])
+            tk.Label(
+                b_cell,
+                text=f"{b_info['icon']}\n\n{vert_text}",
+                font=(config.FONT_FAMILY, 8, "bold"),
+                fg=b_info["fg"],
+                bg=b_info["bg"],
+                justify="center"
+            ).pack(expand=True)
 
         # Day Rows
         for r_idx, day in enumerate(active_days, start=1):
@@ -1377,11 +1413,12 @@ class AdminDashboard(config.BaseWindow):
             tk.Label(day_lbl_cell, text=day[:3].upper(), font=(config.FONT_FAMILY, 10, "bold"), fg=config.COLOR_TEXT_MAIN, bg="#F8FAFC").pack()
             tk.Label(day_lbl_cell, text=day, font=(config.FONT_FAMILY, 7), fg=config.COLOR_TEXT_MUTED, bg="#F8FAFC").pack()
 
-            for p in range(1, 9):
+            for p in config.PERIODS:
+                c_idx = period_col_map[p]
                 cell_data = slot_map.get((day, p))
-                self.create_slot_card_cell(grid_frame, r_idx, p, day, cell_data)
+                self.create_slot_card_cell(grid_frame, r_idx, c_idx, day, p, cell_data)
 
-    def create_slot_card_cell(self, parent, row_idx, col_idx, day, cell_data):
+    def create_slot_card_cell(self, parent, row_idx, col_idx, day, period, cell_data):
         if cell_data:
             subj = cell_data.get("subject", "")
             theme = self.SUBJECT_THEMES.get(subj, self.DEFAULT_SUBJECT_THEME)
@@ -1472,7 +1509,7 @@ class AdminDashboard(config.BaseWindow):
 
             # Clicking free slot pre-fills Add Slot dialog for that Day and Period
             for w in (free_cell, lbl_free):
-                w.bind("<Button-1>", lambda e, d=day, p=col_idx: self.open_add_slot_dialog(default_day=d, default_period=p))
+                w.bind("<Button-1>", lambda e, d=day, p=period: self.open_add_slot_dialog(default_day=d, default_period=p))
 
     # ─────────────────────────────────────────────────────────────
     # Master Table Mode (Data Grid with Search & Bulk Actions)
@@ -1896,7 +1933,7 @@ class AdminDashboard(config.BaseWindow):
 
         # Grid definitions matching paper sheet
         headers = [
-            ("Day", 6), ("P1\n8:10-8:50", 8), ("P2\n8:50-10:30", 8),
+            ("Day", 6), ("P1\n9:10-9:50", 8), ("P2\n9:50-10:30", 8),
             ("☕\nBreak", 4),
             ("P3\n10:45-11:25", 8), ("P4\n11:25-12:05", 8), ("P5\n12:05-12:45", 8),
             ("🍱\nLunch", 5),
@@ -1922,8 +1959,8 @@ class AdminDashboard(config.BaseWindow):
             )
             lbl.grid(row=0, column=col_idx, sticky="nsew", padx=1, pady=1)
 
-        days_list = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
-        day_short = {"Monday": "Mo", "Tuesday": "Tu", "Wednesday": "We", "Thursday": "Th", "Friday": "Fr"}
+        days_list = config.DAYS
+        day_short = {"Monday": "Mo", "Tuesday": "Tu", "Wednesday": "We", "Thursday": "Th", "Friday": "Fr", "Saturday": "Sa"}
         period_col_map = {1: 1, 2: 2, 3: 4, 4: 5, 5: 6, 6: 8, 7: 9, 8: 11, 9: 12}
         break_cols = {3: "Break", 7: "Lunch Break", 10: "Break"}
 
