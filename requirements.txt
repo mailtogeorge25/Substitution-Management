@@ -13,5 +13,11 @@ customtkinter>=6.0.0
 # Image Processing Library for modern high-resolution school campus assets
 Pillow>=10.0.0
 
+# Excel Spreadsheet Exporter (.xlsx) with cell colors, borders, and styled headers
+openpyxl>=3.1.0
+
+# PDF Document Generation Engine (User Manual and official print reports)
+reportlab>=4.0.0
+
 # macOS-only button styling library (automatically skipped on Windows and Linux)
 tkmacosx>=1.0.5; sys_platform == 'darwin'
