@@ -914,231 +914,683 @@ class AdminDashboard(config.BaseWindow):
         self.delete_selected_teacher()
 
     # =========================================================================
-    # 2. TIMETABLE ENTRY MODULE
+    # 2. MASTER TIMETABLE MANAGEMENT & DIGITIZATION MODULE
     # =========================================================================
+    PERIOD_TIMINGS = {
+        1: "08:30 - 09:15",
+        2: "09:15 - 10:00",
+        3: "10:15 - 11:00",
+        4: "11:00 - 11:45",
+        5: "11:45 - 12:30",
+        6: "13:15 - 14:00",
+        7: "14:00 - 14:45",
+        8: "14:45 - 15:30",
+    }
+
+    SUBJECT_THEMES = {
+        "Maths": {"bg": "#FEF3C7", "fg": "#92400E", "border": "#FDE68A"},
+        "Mathematics": {"bg": "#FEF3C7", "fg": "#92400E", "border": "#FDE68A"},
+        "Physics": {"bg": "#E0F2FE", "fg": "#0369A1", "border": "#BAE6FD"},
+        "Chemistry": {"bg": "#FCE7F3", "fg": "#BE185D", "border": "#FBCFE8"},
+        "Biology": {"bg": "#DCFCE7", "fg": "#15803D", "border": "#BBF7D0"},
+        "Science": {"bg": "#E0E7FF", "fg": "#4338CA", "border": "#C7D2FE"},
+        "English": {"bg": "#F3E8FF", "fg": "#6B21A8", "border": "#E9D5FF"},
+        "Hindi": {"bg": "#FFEDD5", "fg": "#C2410C", "border": "#FED7AA"},
+        "Social Science": {"bg": "#ECFDF5", "fg": "#047857", "border": "#A7F3D0"},
+        "Computer Science": {"bg": "#EDE9FE", "fg": "#5B21B6", "border": "#DDD6FE"},
+        "Physical Education": {"bg": "#FEE2E2", "fg": "#B91C1C", "border": "#FECACA"},
+    }
+    DEFAULT_SUBJECT_THEME = {"bg": "#F1F5F9", "fg": "#334155", "border": "#E2E8F0"}
+
     def show_timetable_tab(self):
         self.highlight_nav("TIMETABLE")
         self.clear_content()
 
+        if not hasattr(self, "current_tt_view"):
+            self.current_tt_view = "CLASS"
+        if not hasattr(self, "current_tt_day"):
+            self.current_tt_day = "ALL"
+
+        # ─────────────────────────────────────────────────────────────
+        # Header & Subtitle
+        # ─────────────────────────────────────────────────────────────
         top_bar = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
-        top_bar.pack(fill=tk.X, pady=(0, 10))
+        top_bar.pack(fill=tk.X, pady=(0, 6))
 
-        lbl_title = tk.Label(top_bar, text="Paper Timetable Digitization & Management", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(side=tk.LEFT)
-
-        btn_asc_grid = Button(
+        lbl_title = tk.Label(
             top_bar,
-            text="⚡ aSc Paper Grid Entry (Full Week)",
-            font=config.FONT_BODY_BOLD,
-            bg=config.COLOR_ACCENT,
-            fg="white",
+            text="📅 Master Timetable Management & Digitization",
+            font=config.FONT_TITLE,
+            fg=config.COLOR_TEXT_MAIN,
+            bg=config.COLOR_BG_LIGHT
+        )
+        lbl_title.pack(anchor=tk.W)
+
+        lbl_sub = tk.Label(
+            top_bar,
+            text="Interactive multi-perspective schedule planner, automated conflict validation, and paper timetable digitization",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_BG_LIGHT
+        )
+        lbl_sub.pack(anchor=tk.W, pady=(1, 0))
+
+        # ─────────────────────────────────────────────────────────────
+        # 1. TOP KPI METRIC CARDS
+        # ─────────────────────────────────────────────────────────────
+        kpi_row = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        kpi_row.pack(fill=tk.X, pady=(4, 10))
+
+        k1, self.lbl_kpi_tt_slots = config.create_stat_card(kpi_row, "TOTAL SCHEDULED SLOTS", "0", "📅", accent_color="#1E4F91")
+        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+
+        k2, self.lbl_kpi_tt_classes = config.create_stat_card(kpi_row, "CLASSES MANAGED", "0", "👥", accent_color="#10B981")
+        k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
+
+        k3, _ = config.create_stat_card(kpi_row, "PERIODS PER DAY", "8", "⏳", accent_color="#3B82F6")
+        k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
+
+        k4, self.lbl_kpi_tt_conflicts = config.create_stat_card(kpi_row, "CONFLICT STATUS", "100% Validated", "🛡️", accent_color="#10B981")
+        k4.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
+
+        # ─────────────────────────────────────────────────────────────
+        # 2. TOOLBAR & CONTROLS
+        # ─────────────────────────────────────────────────────────────
+        toolbar_card = config.create_card_frame(self.content_frame, padx=12, pady=10)
+        toolbar_card.pack(fill=tk.X, pady=(0, 10))
+
+        # Line 1: View Switcher Tabs + Action Buttons
+        tb_top_row = tk.Frame(toolbar_card, bg=config.COLOR_CARD_BG)
+        tb_top_row.pack(fill=tk.X, pady=(0, 8))
+
+        # View Switcher Tabs
+        view_tabs_frame = tk.Frame(tb_top_row, bg="#F1F5F9", bd=1, relief=tk.SOLID, highlightbackground="#E2E8F0")
+        view_tabs_frame.pack(side=tk.LEFT)
+
+        self.btn_view_class = Button(
+            view_tabs_frame,
+            text="🗂️ Class View",
+            font=config.FONT_BODY_BOLD if self.current_tt_view == "CLASS" else config.FONT_BODY,
+            bg="#1E4F91" if self.current_tt_view == "CLASS" else "#F1F5F9",
+            fg="#FFFFFF" if self.current_tt_view == "CLASS" else config.COLOR_TEXT_MAIN,
+            activebackground="#1769E0",
+            activeforeground="#FFFFFF",
             bd=0,
             cursor="hand2",
-            padx=14,
+            padx=10,
+            pady=4,
+            command=lambda: self.switch_tt_view("CLASS")
+        )
+        self.btn_view_class.pack(side=tk.LEFT, padx=1, pady=1)
+
+        self.btn_view_teacher = Button(
+            view_tabs_frame,
+            text="👨‍🏫 Teacher View",
+            font=config.FONT_BODY_BOLD if self.current_tt_view == "TEACHER" else config.FONT_BODY,
+            bg="#1E4F91" if self.current_tt_view == "TEACHER" else "#F1F5F9",
+            fg="#FFFFFF" if self.current_tt_view == "TEACHER" else config.COLOR_TEXT_MAIN,
+            activebackground="#1769E0",
+            activeforeground="#FFFFFF",
+            bd=0,
+            cursor="hand2",
+            padx=10,
+            pady=4,
+            command=lambda: self.switch_tt_view("TEACHER")
+        )
+        self.btn_view_teacher.pack(side=tk.LEFT, padx=1, pady=1)
+
+        self.btn_view_master = Button(
+            view_tabs_frame,
+            text="▦ Master Table",
+            font=config.FONT_BODY_BOLD if self.current_tt_view == "MASTER" else config.FONT_BODY,
+            bg="#1E4F91" if self.current_tt_view == "MASTER" else "#F1F5F9",
+            fg="#FFFFFF" if self.current_tt_view == "MASTER" else config.COLOR_TEXT_MAIN,
+            activebackground="#1769E0",
+            activeforeground="#FFFFFF",
+            bd=0,
+            cursor="hand2",
+            padx=10,
+            pady=4,
+            command=lambda: self.switch_tt_view("MASTER")
+        )
+        self.btn_view_master.pack(side=tk.LEFT, padx=1, pady=1)
+
+        # Right Action Buttons: + Add Slot & aSc Paper Grid Entry
+        actions_frame = tk.Frame(tb_top_row, bg=config.COLOR_CARD_BG)
+        actions_frame.pack(side=tk.RIGHT)
+
+        btn_add_slot = Button(
+            actions_frame,
+            text="+ Add Slot",
+            font=config.FONT_BODY_BOLD,
+            bg="#1E4F91",
+            fg="#FFFFFF",
+            activebackground="#1769E0",
+            activeforeground="#FFFFFF",
+            bd=0,
+            cursor="hand2",
+            padx=12,
+            pady=4,
+            command=self.open_add_slot_dialog
+        )
+        btn_add_slot.pack(side=tk.LEFT, padx=4)
+
+        btn_asc = Button(
+            actions_frame,
+            text="⚡ aSc Paper Grid Entry",
+            font=config.FONT_BODY_BOLD,
+            bg="#059669",
+            fg="#FFFFFF",
+            activebackground="#047857",
+            activeforeground="#FFFFFF",
+            bd=0,
+            cursor="hand2",
+            padx=12,
             pady=4,
             command=self.open_asc_grid_dialog
         )
-        btn_asc_grid.pack(side=tk.RIGHT, padx=5)
+        btn_asc.pack(side=tk.LEFT, padx=(4, 0))
 
-        paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
-        paned.pack(fill=tk.BOTH, expand=True)
+        # Line 2: Dynamic Filters based on active view (Class / Teacher / Day selector / Search)
+        tb_filter_row = tk.Frame(toolbar_card, bg=config.COLOR_CARD_BG)
+        tb_filter_row.pack(fill=tk.X)
 
-        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=15)
-        paned.add(form_frame, width=340)
+        # Populate class divisions from DB or fallback
+        class_div_rows = database.fetch_all("SELECT DISTINCT class_name, division FROM timetable ORDER BY CAST(class_name AS UNSIGNED) ASC, division ASC") or []
+        if class_div_rows:
+            self.class_div_options = [f"Class {r['class_name']} - {r['division']}" for r in class_div_rows]
+        else:
+            self.class_div_options = [f"Class {c} - {d}" for c in config.CLASSES for d in config.DIVISIONS[:2]]
 
-        lbl_head = tk.Label(form_frame, text="Enter Paper Timetable Slot", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
-        lbl_head.pack(anchor=tk.W, pady=(0, 15))
+        # Populate teachers list
+        t_rows = database.fetch_all("SELECT teacher_id, name, subject FROM teachers ORDER BY teacher_id ASC") or []
+        self.teacher_options = [f"{t['teacher_id']} - {t['name']} ({t['subject']})" for t in t_rows]
 
-        lbl_t = tk.Label(form_frame, text="Select Teacher:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_t.pack(anchor=tk.W, pady=(4, 0))
+        # Contextual filter selector:
+        self.filter_controls_frame = tk.Frame(tb_filter_row, bg=config.COLOR_CARD_BG)
+        self.filter_controls_frame.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        teachers = database.fetch_all("SELECT teacher_id, name, subject FROM teachers ORDER BY teacher_id ASC")
-        t_values = [f"{t['teacher_id']} - {t['name']} ({t['subject']})" for t in teachers]
-        self.cmb_tt_teacher = ttk.Combobox(form_frame, values=t_values, font=config.FONT_BODY, state="readonly")
-        self.cmb_tt_teacher.pack(fill=tk.X, pady=(0, 10))
+        self.setup_view_filters()
 
-        frm_dp = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
-        frm_dp.pack(fill=tk.X, pady=2)
+        # Day Selector Tabs / Pills
+        day_pills_frame = tk.Frame(tb_filter_row, bg=config.COLOR_CARD_BG)
+        day_pills_frame.pack(side=tk.RIGHT)
 
-        lbl_d = tk.Label(frm_dp, text="Day:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_d.grid(row=0, column=0, sticky="w")
-        self.cmb_tt_day = ttk.Combobox(frm_dp, values=config.DAYS, font=config.FONT_BODY, width=12, state="readonly")
-        self.cmb_tt_day.set("Monday")
-        self.cmb_tt_day.grid(row=1, column=0, sticky="w", padx=(0, 10), pady=(0, 10))
+        tk.Label(day_pills_frame, text="Day Filter:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT, padx=(0, 4))
 
-        lbl_p = tk.Label(frm_dp, text="Period:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_p.grid(row=0, column=1, sticky="w")
-        self.cmb_tt_period = ttk.Combobox(frm_dp, values=config.PERIODS, font=config.FONT_BODY, width=10, state="readonly")
-        self.cmb_tt_period.set("1")
-        self.cmb_tt_period.grid(row=1, column=1, sticky="w", pady=(0, 10))
+        self.day_buttons = {}
+        day_keys = [("All", "ALL"), ("Mon", "Monday"), ("Tue", "Tuesday"), ("Wed", "Wednesday"), ("Thu", "Thursday"), ("Fri", "Friday"), ("Sat", "Saturday")]
+        for lbl_d, d_val in day_keys:
+            is_active = (self.current_tt_day == d_val)
+            btn_d = Button(
+                day_pills_frame,
+                text=lbl_d,
+                font=config.FONT_SMALL,
+                bg="#1E4F91" if is_active else "#F1F5F9",
+                fg="#FFFFFF" if is_active else config.COLOR_TEXT_MAIN,
+                activebackground="#1769E0",
+                activeforeground="#FFFFFF",
+                bd=1,
+                relief="solid",
+                highlightbackground="#CBD5E1",
+                highlightthickness=1,
+                cursor="hand2",
+                padx=6,
+                pady=2,
+                command=lambda dv=d_val: self.switch_tt_day(dv)
+            )
+            btn_d.pack(side=tk.LEFT, padx=1)
+            self.day_buttons[d_val] = btn_d
 
-        frm_cd = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
-        frm_cd.pack(fill=tk.X, pady=2)
+        # ─────────────────────────────────────────────────────────────
+        # 3. INTERACTIVE SCHEDULE MATRIX / DATA CONTAINER
+        # ─────────────────────────────────────────────────────────────
+        self.tt_view_container = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        self.tt_view_container.pack(fill=tk.BOTH, expand=True)
 
-        lbl_c = tk.Label(frm_cd, text="Class:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_c.grid(row=0, column=0, sticky="w")
-        self.cmb_tt_class = ttk.Combobox(frm_cd, values=config.CLASSES, font=config.FONT_BODY, width=12, state="readonly")
-        self.cmb_tt_class.set("8")
-        self.cmb_tt_class.grid(row=1, column=0, sticky="w", padx=(0, 10), pady=(0, 10))
+        self.render_current_tt_view()
+        self.refresh_tt_kpis()
 
-        lbl_div = tk.Label(frm_cd, text="Division / Section:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_div.grid(row=0, column=1, sticky="w")
-        self.cmb_tt_div = ttk.Combobox(frm_cd, values=config.DIVISIONS, font=config.FONT_BODY, width=12, state="readonly")
-        self.cmb_tt_div.set("A")
-        self.cmb_tt_div.grid(row=1, column=1, sticky="w", pady=(0, 10))
+    def setup_view_filters(self):
+        for widget in self.filter_controls_frame.winfo_children():
+            widget.destroy()
 
-        lbl_sub = tk.Label(form_frame, text="Subject Taught:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_sub.pack(anchor=tk.W, pady=(4, 0))
-        self.cmb_tt_subject = ttk.Combobox(form_frame, values=config.SUBJECTS, font=config.FONT_BODY)
-        self.cmb_tt_subject.set("Maths")
-        self.cmb_tt_subject.pack(fill=tk.X, pady=(0, 10))
+        if self.current_tt_view == "CLASS":
+            tk.Label(self.filter_controls_frame, text="Class & Division:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT, padx=(0, 6))
 
-        lbl_room = tk.Label(form_frame, text="Room Number:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_room.pack(anchor=tk.W, pady=(4, 0))
-        self.ent_tt_room = PlaceholderEntry(form_frame, placeholder="e.g. Room 101 or Lab 1", font=config.FONT_BODY)
-        self.ent_tt_room.insert(0, "Room 101")
-        self.ent_tt_room.pack(fill=tk.X, pady=(0, 15))
+            if not hasattr(self, "selected_tt_class_div") or self.selected_tt_class_div not in self.class_div_options:
+                self.selected_tt_class_div = self.class_div_options[0] if self.class_div_options else "Class 10 - A"
 
-        btn_add_tt = Button(
-            form_frame,
-            text="Add Single Timetable Slot",
+            self.cmb_tt_class_selector = ttk.Combobox(
+                self.filter_controls_frame,
+                values=self.class_div_options,
+                state="readonly",
+                font=config.FONT_BODY,
+                width=18
+            )
+            self.cmb_tt_class_selector.set(self.selected_tt_class_div)
+            self.cmb_tt_class_selector.pack(side=tk.LEFT, padx=(0, 15))
+            self.cmb_tt_class_selector.bind("<<ComboboxSelected>>", self.on_class_div_selected)
+
+        elif self.current_tt_view == "TEACHER":
+            tk.Label(self.filter_controls_frame, text="Select Teacher:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT, padx=(0, 6))
+
+            if not hasattr(self, "selected_tt_teacher") or self.selected_tt_teacher not in self.teacher_options:
+                self.selected_tt_teacher = self.teacher_options[0] if self.teacher_options else ""
+
+            self.cmb_tt_teacher_selector = ttk.Combobox(
+                self.filter_controls_frame,
+                values=self.teacher_options,
+                state="readonly",
+                font=config.FONT_BODY,
+                width=30
+            )
+            if self.selected_tt_teacher:
+                self.cmb_tt_teacher_selector.set(self.selected_tt_teacher)
+            self.cmb_tt_teacher_selector.pack(side=tk.LEFT, padx=(0, 15))
+            self.cmb_tt_teacher_selector.bind("<<ComboboxSelected>>", self.on_teacher_selected)
+
+        else:  # MASTER TABLE VIEW
+            tk.Label(self.filter_controls_frame, text="Search Slots:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT, padx=(0, 6))
+            self.ent_tt_search = PlaceholderEntry(
+                self.filter_controls_frame,
+                placeholder="🔍 Search subject, teacher, class or room...",
+                font=config.FONT_BODY,
+                width=32
+            )
+            self.ent_tt_search.pack(side=tk.LEFT, padx=(0, 10))
+            self.ent_tt_search.bind("<KeyRelease>", lambda e: self.load_timetable_tree())
+
+    def on_class_div_selected(self, event=None):
+        self.selected_tt_class_div = self.cmb_tt_class_selector.get()
+        self.render_current_tt_view()
+
+    def on_teacher_selected(self, event=None):
+        self.selected_tt_teacher = self.cmb_tt_teacher_selector.get()
+        self.render_current_tt_view()
+
+    def switch_tt_view(self, mode):
+        self.current_tt_view = mode
+        # Update tab styling
+        for btn, key in [(self.btn_view_class, "CLASS"), (self.btn_view_teacher, "TEACHER"), (self.btn_view_master, "MASTER")]:
+            is_active = (key == mode)
+            btn.configure(
+                font=config.FONT_BODY_BOLD if is_active else config.FONT_BODY,
+                bg="#1E4F91" if is_active else "#F1F5F9",
+                fg="#FFFFFF" if is_active else config.COLOR_TEXT_MAIN
+            )
+        self.setup_view_filters()
+        self.render_current_tt_view()
+
+    def switch_tt_day(self, day_val):
+        self.current_tt_day = day_val
+        for dv, btn in self.day_buttons.items():
+            is_active = (dv == day_val)
+            btn.configure(
+                bg="#1E4F91" if is_active else "#F1F5F9",
+                fg="#FFFFFF" if is_active else config.COLOR_TEXT_MAIN
+            )
+        self.render_current_tt_view()
+
+    def refresh_tt_kpis(self):
+        try:
+            total_slots_row = database.fetch_one("SELECT COUNT(*) as cnt FROM timetable")
+            total_slots = total_slots_row.get("cnt", 0) if isinstance(total_slots_row, dict) else 0
+
+            classes_row = database.fetch_one("SELECT COUNT(DISTINCT CONCAT(class_name, '-', division)) as cnt FROM timetable")
+            classes_cnt = classes_row.get("cnt", 0) if isinstance(classes_row, dict) else 0
+
+            # Check collisions: teacher double-booked in same day & period
+            conflict_row = database.fetch_one("""
+                SELECT COUNT(*) as cnt FROM (
+                    SELECT teacher_id, day, period, COUNT(*) as c
+                    FROM timetable
+                    GROUP BY teacher_id, day, period
+                    HAVING c > 1
+                ) as conflicts
+            """)
+            conflicts = conflict_row.get("cnt", 0) if isinstance(conflict_row, dict) else 0
+
+            if hasattr(self, "lbl_kpi_tt_slots") and self.lbl_kpi_tt_slots:
+                self.lbl_kpi_tt_slots.configure(text=str(total_slots))
+                self.lbl_kpi_tt_classes.configure(text=str(classes_cnt))
+                if conflicts == 0:
+                    self.lbl_kpi_tt_conflicts.configure(text="0 Conflicts • 100% Validated", text_color="#10B981")
+                else:
+                    self.lbl_kpi_tt_conflicts.configure(text=f"⚠️ {conflicts} Collision(s) Detected", text_color="#EF4444")
+        except Exception:
+            pass
+
+    def render_current_tt_view(self):
+        for widget in self.tt_view_container.winfo_children():
+            widget.destroy()
+
+        if self.current_tt_view in ("CLASS", "TEACHER"):
+            self.render_interactive_schedule_matrix()
+        else:
+            self.render_master_table_view()
+
+    # ─────────────────────────────────────────────────────────────
+    # Interactive Weekly Schedule Matrix (8 Periods × 6 Days)
+    # ─────────────────────────────────────────────────────────────
+    def render_interactive_schedule_matrix(self):
+        matrix_card = config.create_card_frame(self.tt_view_container, padx=10, pady=10)
+        matrix_card.pack(fill=tk.BOTH, expand=True)
+
+        # Determine target query
+        slots = []
+        target_info = ""
+
+        if self.current_tt_view == "CLASS":
+            c_str = getattr(self, "selected_tt_class_div", "Class 10 - A")
+            # Parse Class and Div
+            parts = c_str.replace("Class ", "").split(" - ")
+            c_name = parts[0] if len(parts) > 0 else "10"
+            div = parts[1] if len(parts) > 1 else "A"
+            target_info = f"Showing Schedule for Class {c_name}-{div}"
+
+            sql = """
+                SELECT t.*, tr.name as teacher_name
+                FROM timetable t
+                JOIN teachers tr ON t.teacher_id = tr.teacher_id
+                WHERE t.class_name = %s AND t.division = %s
+                ORDER BY FIELD(t.day, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), t.period ASC
+            """
+            slots = database.fetch_all(sql, (c_name, div)) or []
+
+        else:  # TEACHER VIEW
+            t_str = getattr(self, "selected_tt_teacher", "")
+            tid = t_str.split(" - ")[0] if " - " in t_str else ""
+            target_info = f"Showing Schedule for Faculty: {t_str}"
+
+            if tid:
+                sql = """
+                    SELECT t.*, tr.name as teacher_name
+                    FROM timetable t
+                    JOIN teachers tr ON t.teacher_id = tr.teacher_id
+                    WHERE t.teacher_id = %s
+                    ORDER BY FIELD(t.day, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), t.period ASC
+                """
+                slots = database.fetch_all(sql, (tid,)) or []
+
+        slot_map = {}
+        for s in slots:
+            slot_map[(s["day"], s["period"])] = s
+
+        # Top subtitle info bar
+        sub_info_bar = tk.Frame(matrix_card, bg=config.COLOR_CARD_BG)
+        sub_info_bar.pack(fill=tk.X, pady=(0, 8))
+
+        tk.Label(
+            sub_info_bar,
+            text=f"📌 {target_info}   •   Scheduled Load: {len(slots)} Periods",
             font=config.FONT_BODY_BOLD,
-            bg=config.COLOR_SECONDARY,
-            fg="white",
-            activebackground="#1D4ED8",
-            bd=0,
-            cursor="hand2",
-            command=self.save_tt_entry
-        )
-        btn_add_tt.pack(fill=tk.X, ipady=6)
+            fg=config.COLOR_TEXT_MAIN,
+            bg=config.COLOR_CARD_BG
+        ).pack(side=tk.LEFT)
 
-        btn_switch_grid = Button(
-            form_frame,
-            text="⚡ aSc Weekly Paper Grid Mode",
-            font=config.FONT_BODY_BOLD,
-            bg=config.COLOR_ACCENT,
-            fg="white",
-            activebackground="#059669",
-            bd=0,
-            cursor="hand2",
-            command=self.open_asc_grid_dialog
-        )
-        btn_switch_grid.pack(fill=tk.X, ipady=6, pady=(8, 0))
+        tk.Label(
+            sub_info_bar,
+            text="💡 Click an occupied card to Edit/Delete • Click a Free slot to Add",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_CARD_BG
+        ).pack(side=tk.RIGHT)
 
-        right_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
-        paned.add(right_frame)
+        # Scrollable grid container
+        grid_outer = tk.Frame(matrix_card, bg=config.COLOR_CARD_BG)
+        grid_outer.pack(fill=tk.BOTH, expand=True)
 
-        flt_frm = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
-        flt_frm.pack(fill=tk.X, pady=(0, 10))
+        # Days to display
+        if self.current_tt_day == "ALL":
+            active_days = config.DAYS
+        else:
+            active_days = [self.current_tt_day]
 
-        lbl_flt_t = tk.Label(flt_frm, text="Filter Teacher:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_flt_t.pack(side=tk.LEFT, padx=5)
+        # Table Grid
+        grid_frame = tk.Frame(grid_outer, bg="#E2E8F0", bd=1, relief=tk.SOLID)
+        grid_frame.pack(fill=tk.BOTH, expand=True)
 
-        all_t_values = ["All Teachers"] + t_values
-        self.cmb_flt_teacher = ttk.Combobox(flt_frm, values=all_t_values, font=config.FONT_BODY, state="readonly", width=30)
-        self.cmb_flt_teacher.set("All Teachers")
-        self.cmb_flt_teacher.pack(side=tk.LEFT, padx=5)
-        self.cmb_flt_teacher.bind("<<ComboboxSelected>>", lambda e: self.load_timetable_tree())
+        # Header Row: Day / Period + Periods 1 to 8 with time stamps
+        header_cell = tk.Frame(grid_frame, bg="#1E4F91", bd=1, relief=tk.SOLID, padx=6, pady=6)
+        header_cell.grid(row=0, column=0, sticky="nsew")
+        tk.Label(header_cell, text="Day / Period", font=(config.FONT_FAMILY, 9, "bold"), fg="#FFFFFF", bg="#1E4F91").pack(expand=True)
 
-        lbl_flt_d = tk.Label(flt_frm, text="Day:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_flt_d.pack(side=tk.LEFT, padx=(15, 5))
+        grid_frame.columnconfigure(0, weight=1, minsize=80)
 
-        self.cmb_flt_day = ttk.Combobox(flt_frm, values=["All Days"] + config.DAYS, font=config.FONT_BODY, state="readonly", width=12)
-        self.cmb_flt_day.set("All Days")
-        self.cmb_flt_day.pack(side=tk.LEFT, padx=5)
-        self.cmb_flt_day.bind("<<ComboboxSelected>>", lambda e: self.load_timetable_tree())
+        for p in range(1, 9):
+            grid_frame.columnconfigure(p, weight=2, minsize=110)
+            p_cell = tk.Frame(grid_frame, bg="#1E4F91", bd=1, relief=tk.SOLID, padx=4, pady=4)
+            p_cell.grid(row=0, column=p, sticky="nsew")
+
+            tk.Label(p_cell, text=f"Period {p}", font=(config.FONT_FAMILY, 9, "bold"), fg="#FFFFFF", bg="#1E4F91").pack()
+            timing = self.PERIOD_TIMINGS.get(p, "")
+            tk.Label(p_cell, text=timing, font=(config.FONT_FAMILY, 7), fg="#BFDBFE", bg="#1E4F91").pack()
+
+        # Day Rows
+        for r_idx, day in enumerate(active_days, start=1):
+            grid_frame.rowconfigure(r_idx, weight=1, minsize=65)
+
+            day_lbl_cell = tk.Frame(grid_frame, bg="#F8FAFC", bd=1, relief=tk.SOLID, padx=6, pady=4)
+            day_lbl_cell.grid(row=r_idx, column=0, sticky="nsew")
+
+            tk.Label(day_lbl_cell, text=day[:3].upper(), font=(config.FONT_FAMILY, 10, "bold"), fg=config.COLOR_TEXT_MAIN, bg="#F8FAFC").pack()
+            tk.Label(day_lbl_cell, text=day, font=(config.FONT_FAMILY, 7), fg=config.COLOR_TEXT_MUTED, bg="#F8FAFC").pack()
+
+            for p in range(1, 9):
+                cell_data = slot_map.get((day, p))
+                self.create_slot_card_cell(grid_frame, r_idx, p, day, cell_data)
+
+    def create_slot_card_cell(self, parent, row_idx, col_idx, day, cell_data):
+        if cell_data:
+            subj = cell_data.get("subject", "")
+            theme = self.SUBJECT_THEMES.get(subj, self.DEFAULT_SUBJECT_THEME)
+
+            card_cell = tk.Frame(
+                parent,
+                bg=theme["bg"],
+                bd=1,
+                relief=tk.SOLID,
+                highlightbackground=theme["border"],
+                highlightthickness=1,
+                cursor="hand2"
+            )
+            card_cell.grid(row=row_idx, column=col_idx, sticky="nsew", padx=1, pady=1)
+
+            # Left accent bar
+            accent_bar = tk.Frame(card_cell, bg=theme["fg"], width=3)
+            accent_bar.pack(side=tk.LEFT, fill=tk.Y)
+
+            content = tk.Frame(card_cell, bg=theme["bg"], padx=4, pady=3)
+            content.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+            # Subject Heading
+            lbl_subj = tk.Label(
+                content,
+                text=subj,
+                font=(config.FONT_FAMILY, 8, "bold"),
+                fg=theme["fg"],
+                bg=theme["bg"],
+                anchor=tk.W
+            )
+            lbl_subj.pack(fill=tk.X)
+
+            # Sub-title: Teacher in Class View OR Class-Div in Teacher View
+            if self.current_tt_view == "CLASS":
+                t_txt = f"{cell_data.get('teacher_name', '')} • {cell_data.get('teacher_id', '')}"
+            else:
+                t_txt = f"Class {cell_data.get('class_name', '')}-{cell_data.get('division', '')}"
+
+            lbl_detail = tk.Label(
+                content,
+                text=t_txt,
+                font=(config.FONT_FAMILY, 7),
+                fg=config.COLOR_TEXT_MAIN,
+                bg=theme["bg"],
+                anchor=tk.W
+            )
+            lbl_detail.pack(fill=tk.X)
+
+            # Room Pill
+            room_no = cell_data.get("room_no", "Main Bldg")
+            lbl_room = tk.Label(
+                content,
+                text=f"📍 {room_no}",
+                font=(config.FONT_FAMILY, 7),
+                fg=config.COLOR_TEXT_MUTED,
+                bg=theme["bg"],
+                anchor=tk.W
+            )
+            lbl_room.pack(fill=tk.X)
+
+            # Click handler to view details, edit, or delete
+            slot_id = cell_data.get("timetable_id")
+            for w in (card_cell, content, lbl_subj, lbl_detail, lbl_room, accent_bar):
+                w.bind("<Button-1>", lambda e, sid=slot_id: self.open_slot_details_dialog(sid))
+
+        else:
+            # Free slot
+            free_cell = tk.Frame(
+                parent,
+                bg="#FFFFFF",
+                bd=1,
+                relief=tk.SOLID,
+                highlightbackground="#E2E8F0",
+                highlightthickness=1,
+                cursor="hand2"
+            )
+            free_cell.grid(row=row_idx, column=col_idx, sticky="nsew", padx=1, pady=1)
+
+            lbl_free = tk.Label(
+                free_cell,
+                text="- Free -\nClick to Add",
+                font=(config.FONT_FAMILY, 7),
+                fg="#94A3B8",
+                bg="#FFFFFF"
+            )
+            lbl_free.pack(expand=True)
+
+            # Clicking free slot pre-fills Add Slot dialog for that Day and Period
+            for w in (free_cell, lbl_free):
+                w.bind("<Button-1>", lambda e, d=day, p=col_idx: self.open_add_slot_dialog(default_day=d, default_period=p))
+
+    # ─────────────────────────────────────────────────────────────
+    # Master Table Mode (Data Grid with Search & Bulk Actions)
+    # ─────────────────────────────────────────────────────────────
+    def render_master_table_view(self):
+        table_card = config.create_card_frame(self.tt_view_container, padx=10, pady=10)
+        table_card.pack(fill=tk.BOTH, expand=True)
 
         columns = ("id", "teacher", "day", "period", "class", "subject", "room")
-        self.tt_tree = ttk.Treeview(right_frame, columns=columns, show="headings", selectmode="browse")
+        self.tt_tree = ttk.Treeview(table_card, columns=columns, show="headings", selectmode="browse")
 
-        self.tt_tree.heading("id", text="ID")
-        self.tt_tree.heading("teacher", text="Teacher")
-        self.tt_tree.heading("day", text="Day")
-        self.tt_tree.heading("period", text="Period")
-        self.tt_tree.heading("class", text="Class-Div")
-        self.tt_tree.heading("subject", text="Subject")
-        self.tt_tree.heading("room", text="Room")
+        self.tt_tree.heading("id", text="Slot ID", anchor=tk.W)
+        self.tt_tree.heading("teacher", text="Teacher & Staff ID", anchor=tk.W)
+        self.tt_tree.heading("day", text="Day", anchor=tk.W)
+        self.tt_tree.heading("period", text="Period", anchor=tk.CENTER)
+        self.tt_tree.heading("class", text="Class-Division", anchor=tk.W)
+        self.tt_tree.heading("subject", text="Subject", anchor=tk.W)
+        self.tt_tree.heading("room", text="Room / Lab", anchor=tk.W)
 
-        self.tt_tree.column("id", width=40)
-        self.tt_tree.column("teacher", width=150)
-        self.tt_tree.column("day", width=90)
-        self.tt_tree.column("period", width=60)
-        self.tt_tree.column("class", width=80)
-        self.tt_tree.column("subject", width=130)
-        self.tt_tree.column("room", width=90)
+        self.tt_tree.column("id", width=60, anchor=tk.W)
+        self.tt_tree.column("teacher", width=200, anchor=tk.W)
+        self.tt_tree.column("day", width=100, anchor=tk.W)
+        self.tt_tree.column("period", width=70, anchor=tk.CENTER)
+        self.tt_tree.column("class", width=100, anchor=tk.W)
+        self.tt_tree.column("subject", width=160, anchor=tk.W)
+        self.tt_tree.column("room", width=110, anchor=tk.W)
 
-        # Action Bar (Pinned to BOTTOM first so it's guaranteed visible)
-        action_bar_tt = tk.Frame(right_frame, bg=config.COLOR_CARD_BG)
-        action_bar_tt.pack(side=tk.BOTTOM, fill=tk.X, pady=(8, 0))
+        # Bottom Action Bar
+        action_bar_tt = tk.Frame(table_card, bg=config.COLOR_CARD_BG)
+        action_bar_tt.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
 
-        btn_del_all_tt = Button(
+        Button(
+            action_bar_tt,
+            text="🗑️ Delete Selected Slot",
+            font=config.FONT_BODY,
+            bg="#FEF2F2",
+            fg=config.COLOR_DANGER,
+            activebackground=config.COLOR_DANGER,
+            activeforeground="#FFFFFF",
+            bd=1,
+            relief="solid",
+            highlightbackground="#FECACA",
+            highlightthickness=1,
+            cursor="hand2",
+            padx=10,
+            pady=4,
+            command=self.delete_tt_entry
+        ).pack(side=tk.LEFT)
+
+        Button(
             action_bar_tt,
             text="🗑️ Delete All Timetable Slots",
             font=config.FONT_BODY_BOLD,
             bg="#DC2626",
-            fg="white",
+            fg="#FFFFFF",
+            activebackground="#B91C1C",
+            activeforeground="#FFFFFF",
             bd=0,
+            cursor="hand2",
+            padx=12,
+            pady=4,
             command=self.delete_all_tt_entries
-        )
-        btn_del_all_tt.pack(side=tk.LEFT, ipady=5, padx=(0, 10))
+        ).pack(side=tk.RIGHT)
 
-        btn_del_tt = Button(
-            action_bar_tt,
-            text="Delete Selected Slot",
-            font=config.FONT_BODY,
-            bg=config.COLOR_DANGER,
-            fg="white",
-            bd=0,
-            command=self.delete_tt_entry
-        )
-        btn_del_tt.pack(side=tk.RIGHT, ipady=5)
-
-        scrollbar_y = ttk.Scrollbar(right_frame, orient=tk.VERTICAL, command=self.tt_tree.yview)
-        scrollbar_x = ttk.Scrollbar(right_frame, orient=tk.HORIZONTAL, command=self.tt_tree.xview)
+        scrollbar_y = ttk.Scrollbar(table_card, orient=tk.VERTICAL, command=self.tt_tree.yview)
+        scrollbar_x = ttk.Scrollbar(table_card, orient=tk.HORIZONTAL, command=self.tt_tree.xview)
         self.tt_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+
         scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
         scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.tt_tree.pack(fill=tk.BOTH, expand=True)
 
+        self.tt_tree.bind("<Double-1>", lambda e: self.on_table_slot_double_click())
+
         self.load_timetable_tree()
 
-    def save_tt_entry(self):
-        t_sel = self.cmb_tt_teacher.get()
-        if not t_sel:
-            messagebox.showwarning("Input Error", "Please select a teacher.", parent=self)
+    def on_table_slot_double_click(self):
+        sel = self.tt_tree.selection()
+        if not sel:
             return
-        tid = t_sel.split(" - ")[0]
-        day = self.cmb_tt_day.get()
-        period = int(self.cmb_tt_period.get())
-        cname = self.cmb_tt_class.get()
-        div = self.cmb_tt_div.get()
-        subj = self.cmb_tt_subject.get().strip()
-        room = self.ent_tt_room.get().strip() or "Main Building"
-
-        success, msg = timetable.add_timetable_entry(tid, day, period, cname, div, subj, room)
-        if success:
-            messagebox.showinfo("Success", msg, parent=self)
-            self.load_timetable_tree()
-        else:
-            messagebox.showerror("Conflict / Error", msg, parent=self)
+        vals = self.tt_tree.item(sel[0], "values")
+        if vals:
+            self.open_slot_details_dialog(vals[0])
 
     def load_timetable_tree(self):
+        if not hasattr(self, "tt_tree") or not self.tt_tree.winfo_exists():
+            return
+
         for row in self.tt_tree.get_children():
             self.tt_tree.delete(row)
 
-        t_sel = self.cmb_flt_teacher.get()
-        day_sel = self.cmb_flt_day.get()
+        search_q = self.ent_tt_search.get().strip() if hasattr(self, "ent_tt_search") else ""
+        day_filter = self.current_tt_day
 
-        all_tt = timetable.get_all_timetables()
+        sql = """
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+        """
+        conds = []
+        params = []
+
+        if search_q:
+            conds.append("(t.subject LIKE %s OR tr.name LIKE %s OR t.teacher_id LIKE %s OR t.room_no LIKE %s OR CONCAT(t.class_name, '-', t.division) LIKE %s)")
+            params.extend([f"%{search_q}%", f"%{search_q}%", f"%{search_q}%", f"%{search_q}%", f"%{search_q}%"])
+
+        if day_filter != "ALL":
+            conds.append("t.day = %s")
+            params.append(day_filter)
+
+        if conds:
+            sql += f" WHERE {' AND '.join(conds)}"
+
+        sql += " ORDER BY FIELD(t.day, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'), t.period ASC, CAST(t.class_name AS UNSIGNED) ASC"
+
+        all_tt = database.fetch_all(sql, tuple(params) if params else None) or []
 
         for slot in all_tt:
-            if t_sel != "All Teachers":
-                tid = t_sel.split(" - ")[0]
-                if slot["teacher_id"] != tid:
-                    continue
-            if day_sel != "All Days" and slot["day"] != day_sel:
-                continue
-
             self.tt_tree.insert("", tk.END, values=(
                 slot["timetable_id"],
                 f"{slot['teacher_id']} - {slot['teacher_name']}",
@@ -1149,81 +1601,228 @@ class AdminDashboard(config.BaseWindow):
                 slot["room_no"]
             ))
 
+    # ─────────────────────────────────────────────────────────────
+    # Modal Actions: Add Slot, View Details, Edit, Delete
+    # ─────────────────────────────────────────────────────────────
+    def open_add_slot_dialog(self, default_day=None, default_period=None):
+        dlg = config.BaseToplevel(self)
+        dlg.title("Add Timetable Slot")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=460, base_height=520, min_width=400, min_height=460, allow_resize=True)
+
+        head = tk.Frame(dlg, bg="#1E4F91", padx=16, pady=12)
+        head.pack(fill=tk.X)
+        tk.Label(head, text="➕ Add Scheduled Timetable Slot", font=(config.FONT_FAMILY, 12, "bold"), fg="#FFFFFF", bg="#1E4F91").pack(anchor=tk.W)
+
+        body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=24, pady=12)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        # 1. Teacher Selector
+        tk.Label(body, text="Teacher:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
+        cmb_teacher = ttk.Combobox(body, values=self.teacher_options, font=config.FONT_BODY, state="readonly")
+        if self.current_tt_view == "TEACHER" and hasattr(self, "selected_tt_teacher") and self.selected_tt_teacher:
+            cmb_teacher.set(self.selected_tt_teacher)
+        elif self.teacher_options:
+            cmb_teacher.set(self.teacher_options[0])
+        cmb_teacher.pack(fill=tk.X, pady=(0, 6))
+
+        # 2. Day & Period
+        row_dp = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        row_dp.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(row_dp, text="Day:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=0, sticky="w")
+        cmb_day = ttk.Combobox(row_dp, values=config.DAYS, font=config.FONT_BODY, width=12, state="readonly")
+        cmb_day.set(default_day or (self.current_tt_day if self.current_tt_day != "ALL" else "Monday"))
+        cmb_day.grid(row=1, column=0, padx=(0, 10), sticky="w")
+
+        tk.Label(row_dp, text="Period:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=1, sticky="w")
+        cmb_period = ttk.Combobox(row_dp, values=config.PERIODS, font=config.FONT_BODY, width=12, state="readonly")
+        cmb_period.set(str(default_period or 1))
+        cmb_period.grid(row=1, column=1, sticky="w")
+
+        # 3. Class & Division
+        row_cd = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        row_cd.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(row_cd, text="Class:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=0, sticky="w")
+        cmb_class = ttk.Combobox(row_cd, values=config.CLASSES, font=config.FONT_BODY, width=12, state="readonly")
+        default_cls = "10"
+        default_d = "A"
+        if self.current_tt_view == "CLASS" and hasattr(self, "selected_tt_class_div"):
+            parts = self.selected_tt_class_div.replace("Class ", "").split(" - ")
+            if len(parts) >= 2:
+                default_cls, default_d = parts[0], parts[1]
+        cmb_class.set(default_cls)
+        cmb_class.grid(row=1, column=0, padx=(0, 10), sticky="w")
+
+        tk.Label(row_cd, text="Division / Section:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=1, sticky="w")
+        cmb_div = ttk.Combobox(row_cd, values=config.DIVISIONS, font=config.FONT_BODY, width=12, state="readonly")
+        cmb_div.set(default_d)
+        cmb_div.grid(row=1, column=1, sticky="w")
+
+        # 4. Subject
+        tk.Label(body, text="Subject:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
+        cmb_subj = ttk.Combobox(body, values=config.SUBJECTS, font=config.FONT_BODY)
+        cmb_subj.set(config.SUBJECTS[0] if config.SUBJECTS else "Maths")
+        cmb_subj.pack(fill=tk.X, pady=(0, 6))
+
+        # 5. Room
+        tk.Label(body, text="Room / Location:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
+        ent_room = PlaceholderEntry(body, placeholder="e.g. Room 101 or Lab 1", font=config.FONT_BODY)
+        ent_room.insert(0, f"Room {default_cls}01")
+        ent_room.pack(fill=tk.X, pady=(0, 12))
+
+        def save_slot():
+            t_sel = cmb_teacher.get()
+            if not t_sel:
+                messagebox.showwarning("Validation Error", "Please select a teacher.", parent=dlg)
+                return
+            tid = t_sel.split(" - ")[0]
+            d = cmb_day.get()
+            p = int(cmb_period.get())
+            c = cmb_class.get()
+            div = cmb_div.get()
+            s = cmb_subj.get().strip()
+            rm = ent_room.get().strip() or "Main Building"
+
+            success, msg = timetable.add_timetable_entry(tid, d, p, c, div, s, rm)
+            if success:
+                messagebox.showinfo("Success", msg, parent=self)
+                dlg.destroy()
+                self.render_current_tt_view()
+                self.refresh_tt_kpis()
+            else:
+                messagebox.showerror("Conflict / Error", msg, parent=dlg)
+
+        btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        btn_row.pack(fill=tk.X, pady=(6, 0))
+
+        Button(
+            btn_row, text="Add Slot", font=config.FONT_BODY_BOLD,
+            bg="#1E4F91", fg="#FFFFFF", activebackground="#1769E0", activeforeground="#FFFFFF",
+            bd=0, cursor="hand2", padx=14, pady=5, command=save_slot
+        ).pack(side=tk.RIGHT, padx=(6, 0))
+
+        Button(
+            btn_row, text="Cancel", font=config.FONT_BODY,
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, activebackground="#E2E8F0",
+            bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
+            cursor="hand2", padx=10, pady=5, command=dlg.destroy
+        ).pack(side=tk.RIGHT)
+
+    def open_slot_details_dialog(self, slot_id):
+        slot = database.fetch_one("""
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+            WHERE t.timetable_id = %s
+        """, (slot_id,))
+        if not slot:
+            return
+
+        dlg = config.BaseToplevel(self)
+        dlg.title("Timetable Slot Details")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=440, base_height=360, min_width=380, min_height=320, allow_resize=True)
+
+        theme = self.SUBJECT_THEMES.get(slot["subject"], self.DEFAULT_SUBJECT_THEME)
+
+        head = tk.Frame(dlg, bg=theme["bg"], bd=1, relief=tk.SOLID, padx=16, pady=12)
+        head.pack(fill=tk.X)
+
+        tk.Label(head, text=slot["subject"], font=(config.FONT_FAMILY, 14, "bold"), fg=theme["fg"], bg=theme["bg"]).pack(anchor=tk.W)
+        tk.Label(head, text=f"{slot['day']} • Period {slot['period']} ({self.PERIOD_TIMINGS.get(slot['period'], '')})", font=(config.FONT_FAMILY, 9), fg=config.COLOR_TEXT_MUTED, bg=theme["bg"]).pack(anchor=tk.W)
+
+        body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=20, pady=12)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        details = [
+            ("Assigned Teacher:", f"{slot['teacher_name']} ({slot['teacher_id']})"),
+            ("Class & Division:", f"Class {slot['class_name']} - {slot['division']}"),
+            ("Room / Location:", slot["room_no"]),
+            ("Slot ID:", f"#{slot['timetable_id']}")
+        ]
+
+        for lbl_t, val in details:
+            r = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+            r.pack(fill=tk.X, pady=3)
+            tk.Label(r, text=lbl_t, font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT, width=16, anchor=tk.W).pack(side=tk.LEFT)
+            tk.Label(r, text=val, font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT, anchor=tk.W).pack(side=tk.LEFT)
+
+        btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        btn_row.pack(fill=tk.X, pady=(15, 0))
+
+        def delete_slot():
+            if messagebox.askyesno("Confirm Delete", f"Delete timetable slot #{slot_id}?", parent=dlg):
+                success, msg = timetable.delete_timetable_entry(slot_id)
+                if success:
+                    messagebox.showinfo("Success", "Slot removed.", parent=self)
+                    dlg.destroy()
+                    self.render_current_tt_view()
+                    self.refresh_tt_kpis()
+                else:
+                    messagebox.showerror("Error", msg, parent=dlg)
+
+        Button(
+            btn_row, text="🗑️ Delete Slot", font=config.FONT_BODY,
+            bg="#FEF2F2", fg=config.COLOR_DANGER, activebackground=config.COLOR_DANGER, activeforeground="#FFFFFF",
+            bd=1, relief="solid", highlightbackground="#FECACA", highlightthickness=1,
+            cursor="hand2", padx=10, pady=4, command=delete_slot
+        ).pack(side=tk.LEFT)
+
+        Button(
+            btn_row, text="Close", font=config.FONT_BODY,
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, activebackground="#E2E8F0",
+            bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
+            cursor="hand2", padx=12, pady=4, command=dlg.destroy
+        ).pack(side=tk.RIGHT)
+
     def delete_tt_entry(self):
         sel = self.tt_tree.selection()
         if not sel:
             messagebox.showwarning("Selection Error", "Please select a timetable slot to delete.", parent=self)
             return
         tt_id = self.tt_tree.item(sel[0], "values")[0]
-        success, msg = timetable.delete_timetable_entry(tt_id)
-        if success:
-            messagebox.showinfo("Success", msg, parent=self)
-            self.load_timetable_tree()
-        else:
-            messagebox.showerror("Error", msg, parent=self)
+        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete timetable slot #{tt_id}?", parent=self):
+            success, msg = timetable.delete_timetable_entry(tt_id)
+            if success:
+                messagebox.showinfo("Success", msg, parent=self)
+                self.load_timetable_tree()
+                self.refresh_tt_kpis()
+            else:
+                messagebox.showerror("Error", msg, parent=self)
 
     def delete_all_tt_entries(self):
-        t_sel = self.cmb_flt_teacher.get()
-        day_sel = self.cmb_flt_day.get()
-
-        is_filtered = (t_sel != "All Teachers" or day_sel != "All Days")
-
-        tid = t_sel.split(" - ")[0] if t_sel != "All Teachers" else None
-        day = day_sel if day_sel != "All Days" else None
-
         total_in_school_row = database.fetch_one("SELECT COUNT(*) as cnt FROM timetable")
-        total_in_school = total_in_school_row["cnt"] if total_in_school_row else 0
+        total_in_school = total_in_school_row.get("cnt", 0) if isinstance(total_in_school_row, dict) else 0
 
         if total_in_school == 0:
             messagebox.showinfo("Notice", "The timetable is already empty. No entries to delete.", parent=self)
             return
 
-        if is_filtered:
-            conds = []
-            params = []
-            if tid:
-                conds.append("teacher_id = %s")
-                params.append(tid)
-            if day:
-                conds.append("day = %s")
-                params.append(day)
-            filtered_count_row = database.fetch_one(f"SELECT COUNT(*) as cnt FROM timetable WHERE {' AND '.join(conds)}", tuple(params))
-            filtered_count = filtered_count_row["cnt"] if filtered_count_row else 0
+        msg = (
+            f"⚠️ WARNING: DELETE ENTIRE SCHOOL TIMETABLE\n\n"
+            f"You are about to delete ALL {total_in_school} timetable slots across the ENTIRE school!\n\n"
+            f"This action CANNOT be undone.\n\n"
+            f"Are you sure you want to permanently delete all timetable entries?"
+        )
+        if not messagebox.askyesno("⚠️ Delete Entire Timetable", msg, parent=self):
+            return
 
-            if filtered_count == 0:
-                messagebox.showinfo("Notice", "No timetable entries match the current filter.", parent=self)
-                return
+        if not messagebox.askyesno("Final Confirmation", "Please confirm once more: Are you absolutely sure?", parent=self):
+            return
 
-            msg = (
-                f"You currently have filters active:\n"
-                f"• Teacher: {t_sel}\n"
-                f"• Day: {day_sel}\n\n"
-                f"This will delete {filtered_count} matching timetable slot(s).\n"
-                f"(Total timetable slots in school: {total_in_school})\n\n"
-                f"Are you sure you want to delete these {filtered_count} slots?"
-            )
-            if not messagebox.askyesno("Confirm Delete Filtered Timetable", msg, parent=self):
-                return
-            success, res_msg, deleted = timetable.delete_all_timetable_entries(tid, day)
-        else:
-            msg = (
-                f"⚠️ WARNING: DELETE ENTIRE SCHOOL TIMETABLE\n\n"
-                f"You are about to delete ALL {total_in_school} timetable slots across the ENTIRE school!\n\n"
-                f"This will completely clear the master timetable for all teachers, days, and classes.\n"
-                f"This action CANNOT be undone.\n\n"
-                f"Are you sure you want to permanently delete all timetable entries?"
-            )
-            if not messagebox.askyesno("⚠️ Delete Entire Timetable", msg, parent=self):
-                return
-
-            if not messagebox.askyesno("Final Confirmation", "Please confirm once more: Are you absolutely sure you want to wipe ALL timetable records?", parent=self):
-                return
-
-            success, res_msg, deleted = timetable.delete_all_timetable_entries(None, None)
-
+        success, res_msg, deleted = timetable.delete_all_timetable_entries(None, None)
         if success:
             messagebox.showinfo("Timetable Cleared", f"Successfully deleted {deleted} timetable slot(s).", parent=self)
-            self.load_timetable_tree()
+            self.render_current_tt_view()
+            self.refresh_tt_kpis()
         else:
             messagebox.showerror("Error", res_msg, parent=self)
 
