@@ -257,83 +257,113 @@ class AdminDashboard(config.BaseWindow):
             self.on_logout()
 
     # =========================================================================
-    # 1. TEACHER MANAGEMENT MODULE
+    # =========================================================================
+    # 1. TEACHERS DIRECTORY & FACULTY MANAGEMENT MODULE
     # =========================================================================
     def show_teachers_tab(self):
         self.highlight_nav("TEACHERS")
         self.clear_content()
 
-        lbl_title = tk.Label(self.content_frame, text="👨‍🏫 Staff Directory & Faculty Management", font=config.FONT_TITLE, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT)
-        lbl_title.pack(anchor=tk.W, pady=(0, 2))
-        lbl_sub = tk.Label(self.content_frame, text="Maintain teacher records, department assignments, and login credentials", font=config.FONT_SMALL, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT)
-        lbl_sub.pack(anchor=tk.W, pady=(0, 10))
+        # Top Header & Subtitle
+        header_frame = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
+        header_frame.pack(fill=tk.X, pady=(0, 6))
 
-        # Top KPI Metric Cards (Elevated white cards with uppercase muted labels and bold statistics)
+        lbl_title = tk.Label(
+            header_frame,
+            text="👨‍🏫 Teachers Directory & Faculty Management",
+            font=config.FONT_TITLE,
+            fg=config.COLOR_TEXT_MAIN,
+            bg=config.COLOR_BG_LIGHT
+        )
+        lbl_title.pack(anchor=tk.W)
+
+        lbl_sub = tk.Label(
+            header_frame,
+            text="Maintain teacher profiles, department allocations, workload capacity, and weekly timetable schedules",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_BG_LIGHT
+        )
+        lbl_sub.pack(anchor=tk.W, pady=(1, 0))
+
+        # ─────────────────────────────────────────────────────────────
+        # Top KPI Metric Cards: Total Faculty, Present Today, On Leave, Active Substitutions
+        # ─────────────────────────────────────────────────────────────
         kpi_row = tk.Frame(self.content_frame, bg=config.COLOR_BG_LIGHT)
-        kpi_row.pack(fill=tk.X, pady=(0, 10))
+        kpi_row.pack(fill=tk.X, pady=(4, 10))
 
-        t_count = database.fetch_one("SELECT COUNT(*) as c FROM teachers")
-        t_total = t_count["c"] if t_count else 46
+        k1, self.lbl_kpi_total = config.create_stat_card(kpi_row, "TOTAL FACULTY", "0", "👥", accent_color="#1E4F91")
+        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
 
-        k1, _ = config.create_stat_card(kpi_row, "TOTAL STAFF", str(t_total), "👨‍🏫")
-        k1.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 6))
+        k2, self.lbl_kpi_present = config.create_stat_card(kpi_row, "PRESENT TODAY", "0", "✅", accent_color="#10B981")
+        k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
 
-        k2, _ = config.create_stat_card(kpi_row, "DEPARTMENTS", str(len(config.SUBJECTS)), "📚")
-        k2.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=3)
+        k3, self.lbl_kpi_leave = config.create_stat_card(kpi_row, "ON LEAVE", "0", "📋", accent_color="#EF4444")
+        k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
 
-        k3, _ = config.create_stat_card(kpi_row, "SYSTEM STATUS", "Active", "🟢", accent_color="#10B981")
-        k3.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(6, 0))
+        k4, self.lbl_kpi_subs = config.create_stat_card(kpi_row, "ACTIVE SUBS", "0", "🔁", accent_color="#F59E0B")
+        k4.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(5, 0))
 
-        paned = tk.PanedWindow(self.content_frame, bg=config.COLOR_BG_LIGHT, bd=0, sashwidth=5)
-        paned.pack(fill=tk.BOTH, expand=True)
+        # ─────────────────────────────────────────────────────────────
+        # Modern Search & Filter Toolbar
+        # ─────────────────────────────────────────────────────────────
+        toolbar_card = config.create_card_frame(self.content_frame, padx=12, pady=10)
+        toolbar_card.pack(fill=tk.X, pady=(0, 10))
 
-        form_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=15, pady=15)
-        paned.add(form_frame, width=340)
+        tb_inner = tk.Frame(toolbar_card, bg=config.COLOR_CARD_BG)
+        tb_inner.pack(fill=tk.X)
 
-        lbl_form_head = tk.Label(form_frame, text="Add / Edit Staff Member", font=config.FONT_HEADER, fg=config.COLOR_PRIMARY, bg=config.COLOR_CARD_BG)
-        lbl_form_head.pack(anchor=tk.W, pady=(0, 10))
+        # Left controls: Search Input & Department Dropdown Filter
+        left_filters = tk.Frame(tb_inner, bg=config.COLOR_CARD_BG)
+        left_filters.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        fields = [
-            ("Teacher ID:", "tid", "e.g. T016"),
-            ("Full Name:", "name", "e.g. Mr. Sharma"),
-            ("Username:", "uname", "e.g. sharma"),
-            ("Password:", "pass", "e.g. pass123"),
-            ("Primary Subject:", "subject", None)
-        ]
+        self.ent_teacher_search = PlaceholderEntry(
+            left_filters,
+            placeholder="🔍 Search teachers by name or Staff ID...",
+            font=config.FONT_BODY,
+            width=32
+        )
+        self.ent_teacher_search.pack(side=tk.LEFT, padx=(0, 8))
+        self.ent_teacher_search.bind("<KeyRelease>", lambda e: self.load_teachers_tree())
 
-        self.teacher_entries = {}
-        for label_text, key, placeholder in fields:
-            lbl = tk.Label(form_frame, text=label_text, font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-            lbl.pack(anchor=tk.W, pady=(3, 0))
-            if key == "subject":
-                ent = ttk.Combobox(form_frame, values=config.SUBJECTS, font=config.FONT_BODY)
-            else:
-                ent = PlaceholderEntry(form_frame, placeholder=placeholder or "", is_password=(key == "pass"), font=config.FONT_BODY)
-            ent.pack(fill=tk.X, pady=(0, 5))
-            self.teacher_entries[key] = ent
+        lbl_dept = tk.Label(left_filters, text="Department:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_CARD_BG)
+        lbl_dept.pack(side=tk.LEFT, padx=(4, 4))
 
-        btn_frame = tk.Frame(form_frame, bg=config.COLOR_CARD_BG)
-        btn_frame.pack(fill=tk.X, pady=(10, 4))
+        dept_values = ["All Departments"] + list(config.SUBJECTS)
+        self.cmb_teacher_dept = ttk.Combobox(
+            left_filters,
+            values=dept_values,
+            state="readonly",
+            font=config.FONT_BODY,
+            width=18
+        )
+        self.cmb_teacher_dept.set("All Departments")
+        self.cmb_teacher_dept.pack(side=tk.LEFT, padx=(0, 8))
+        self.cmb_teacher_dept.bind("<<ComboboxSelected>>", lambda e: self.load_teachers_tree())
 
-        # Action Buttons Hierarchy: Primary Solid Blue (+ Add Staff), Outline Slate (Update), Soft Red (Delete)
+        # Right Action Buttons: + Add Teacher (Primary), View Timetable, Edit, Delete, Refresh
+        right_actions = tk.Frame(tb_inner, bg=config.COLOR_CARD_BG)
+        right_actions.pack(side=tk.RIGHT)
+
         btn_add = Button(
-            btn_frame,
-            text="+ Add Staff",
+            right_actions,
+            text="+ Add Teacher",
             font=config.FONT_BODY_BOLD,
-            bg=config.COLOR_SECONDARY,
+            bg="#1E4F91",
             fg="#FFFFFF",
-            activebackground="#1D4ED8",
+            activebackground="#1769E0",
             activeforeground="#FFFFFF",
             bd=0,
             cursor="hand2",
-            padx=4,
-            command=self.add_teacher
+            padx=10,
+            pady=4,
+            command=self.open_add_teacher_dialog
         )
-        btn_add.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+        btn_add.pack(side=tk.LEFT, padx=3)
 
-        btn_update = Button(
-            btn_frame,
-            text="Update",
+        btn_view_tt = Button(
+            right_actions,
+            text="📅 View Timetable",
             font=config.FONT_BODY_BOLD,
             bg="#F1F5F9",
             fg=config.COLOR_TEXT_MAIN,
@@ -344,15 +374,35 @@ class AdminDashboard(config.BaseWindow):
             highlightbackground="#CBD5E1",
             highlightthickness=1,
             cursor="hand2",
-            padx=4,
-            command=self.update_teacher
+            padx=8,
+            pady=4,
+            command=self.view_selected_teacher_timetable
         )
-        btn_update.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+        btn_view_tt.pack(side=tk.LEFT, padx=3)
 
-        btn_delete = Button(
-            btn_frame,
-            text="Delete",
-            font=config.FONT_BODY_BOLD,
+        btn_edit = Button(
+            right_actions,
+            text="✏️ Edit",
+            font=config.FONT_BODY,
+            bg="#F8FAFC",
+            fg=config.COLOR_TEXT_MAIN,
+            activebackground="#E2E8F0",
+            activeforeground=config.COLOR_TEXT_MAIN,
+            bd=1,
+            relief="solid",
+            highlightbackground="#E2E8F0",
+            highlightthickness=1,
+            cursor="hand2",
+            padx=8,
+            pady=4,
+            command=self.open_edit_selected_teacher_dialog
+        )
+        btn_edit.pack(side=tk.LEFT, padx=3)
+
+        btn_del = Button(
+            right_actions,
+            text="🗑️ Delete",
+            font=config.FONT_BODY,
             bg="#FEF2F2",
             fg=config.COLOR_DANGER,
             activebackground=config.COLOR_DANGER,
@@ -362,15 +412,16 @@ class AdminDashboard(config.BaseWindow):
             highlightbackground="#FECACA",
             highlightthickness=1,
             cursor="hand2",
-            padx=4,
-            command=self.delete_teacher
+            padx=8,
+            pady=4,
+            command=self.delete_selected_teacher
         )
-        btn_delete.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+        btn_del.pack(side=tk.LEFT, padx=3)
 
-        btn_clear = Button(
-            form_frame,
-            text="Clear Form",
-            font=config.FONT_SMALL,
+        btn_ref = Button(
+            right_actions,
+            text="🔄",
+            font=config.FONT_BODY_BOLD,
             bg="#F8FAFC",
             fg=config.COLOR_TEXT_MUTED,
             activebackground="#E2E8F0",
@@ -380,157 +431,487 @@ class AdminDashboard(config.BaseWindow):
             highlightbackground="#E2E8F0",
             highlightthickness=1,
             cursor="hand2",
-            command=self.clear_teacher_form
+            padx=6,
+            pady=4,
+            command=self.load_teachers_tree
         )
-        btn_clear.pack(fill=tk.X, pady=2)
+        btn_ref.pack(side=tk.LEFT, padx=(3, 0))
 
-        table_frame = tk.Frame(paned, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=10)
-        paned.add(table_frame)
+        # ─────────────────────────────────────────────────────────────
+        # Responsive Data Table / Faculty Grid
+        # ─────────────────────────────────────────────────────────────
+        table_card = config.create_card_frame(self.content_frame, padx=10, pady=10)
+        table_card.pack(fill=tk.BOTH, expand=True)
 
-        search_frm = tk.Frame(table_frame, bg=config.COLOR_CARD_BG)
-        search_frm.pack(fill=tk.X, pady=(0, 10))
+        columns = ("id", "name", "subject", "workload", "status")
+        self.teachers_tree = ttk.Treeview(table_card, columns=columns, show="headings", selectmode="browse")
 
-        lbl_s = tk.Label(search_frm, text="Search Teachers:", font=config.FONT_BODY_BOLD, bg=config.COLOR_CARD_BG)
-        lbl_s.pack(side=tk.LEFT, padx=5)
+        self.teachers_tree.heading("id", text="Staff ID", anchor=tk.W)
+        self.teachers_tree.heading("name", text="Full Name", anchor=tk.W)
+        self.teachers_tree.heading("subject", text="Department / Subject", anchor=tk.W)
+        self.teachers_tree.heading("workload", text="Weekly Load", anchor=tk.CENTER)
+        self.teachers_tree.heading("status", text="Status", anchor=tk.CENTER)
 
-        self.ent_teacher_search = PlaceholderEntry(search_frm, placeholder="🔍 Search teacher by name or subject...", font=config.FONT_BODY)
-        self.ent_teacher_search.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
-        self.ent_teacher_search.bind("<KeyRelease>", lambda e: self.load_teachers_tree())
+        self.teachers_tree.column("id", width=100, anchor=tk.W)
+        self.teachers_tree.column("name", width=230, anchor=tk.W)
+        self.teachers_tree.column("subject", width=180, anchor=tk.W)
+        self.teachers_tree.column("workload", width=150, anchor=tk.CENTER)
+        self.teachers_tree.column("status", width=130, anchor=tk.CENTER)
 
-        columns = ("id", "name", "subject", "username", "status")
-        self.teachers_tree = ttk.Treeview(table_frame, columns=columns, show="headings", selectmode="browse")
-        
-        self.teachers_tree.heading("id", text="Teacher ID")
-        self.teachers_tree.heading("name", text="Teacher Name")
-        self.teachers_tree.heading("subject", text="Subject")
-        self.teachers_tree.heading("username", text="Username")
-        self.teachers_tree.heading("status", text="Status")
+        # Status Tag Badges
+        self.teachers_tree.tag_configure("available_pill", foreground="#059669")
+        self.teachers_tree.tag_configure("assigned_sub_pill", foreground="#D97706")
+        self.teachers_tree.tag_configure("on_leave_pill", foreground="#DC2626")
 
-        self.teachers_tree.column("id", width=90)
-        self.teachers_tree.column("name", width=180)
-        self.teachers_tree.column("subject", width=140)
-        self.teachers_tree.column("username", width=120)
-        self.teachers_tree.column("status", width=80)
-
-        # Emerald Badge Pill for Active Teachers
-        self.teachers_tree.tag_configure("active_pill", foreground="#059669")
-        self.teachers_tree.tag_configure("inactive_pill", foreground="#DC2626")
-
-        scrollbar_y = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.teachers_tree.yview)
-        scrollbar_x = ttk.Scrollbar(table_frame, orient=tk.HORIZONTAL, command=self.teachers_tree.xview)
+        scrollbar_y = ttk.Scrollbar(table_card, orient=tk.VERTICAL, command=self.teachers_tree.yview)
+        scrollbar_x = ttk.Scrollbar(table_card, orient=tk.HORIZONTAL, command=self.teachers_tree.xview)
         self.teachers_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
+
         scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
         scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
         self.teachers_tree.pack(fill=tk.BOTH, expand=True)
 
-        self.teachers_tree.bind("<<TreeviewSelect>>", self.on_teacher_select)
+        # Double-click or Return to view timetable
+        self.teachers_tree.bind("<Double-1>", lambda e: self.view_selected_teacher_timetable())
+        self.teachers_tree.bind("<Return>", lambda e: self.view_selected_teacher_timetable())
 
+        # Footer Hint
+        hint_lbl = tk.Label(
+            self.content_frame,
+            text="💡 Tip: Double-click any teacher row to view their full weekly timetable schedule.",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_BG_LIGHT
+        )
+        hint_lbl.pack(anchor=tk.W, pady=(6, 0))
+
+        # Initial Load
         self.load_teachers_tree()
 
     def load_teachers_tree(self):
         for row in self.teachers_tree.get_children():
             self.teachers_tree.delete(row)
 
+        import datetime
+        today_str = datetime.date.today().strftime("%Y-%m-%d")
+
+        # 1. Update KPI Cards
+        t_total_row = database.fetch_one("SELECT COUNT(*) as cnt FROM teachers")
+        t_total = t_total_row.get("cnt", 0) if isinstance(t_total_row, dict) else 0
+
+        leave_row = database.fetch_one("SELECT COUNT(DISTINCT teacher_id) as cnt FROM leave_records WHERE leave_date=%s", (today_str,))
+        on_leave = leave_row.get("cnt", 0) if isinstance(leave_row, dict) else 0
+        present_today = max(0, t_total - on_leave)
+
+        sub_row = database.fetch_one("SELECT COUNT(*) as cnt FROM substitutions WHERE sub_date=%s", (today_str,))
+        active_subs = sub_row.get("cnt", 0) if isinstance(sub_row, dict) else 0
+
+        if hasattr(self, "lbl_kpi_total") and self.lbl_kpi_total:
+            try:
+                self.lbl_kpi_total.configure(text=str(t_total))
+                self.lbl_kpi_present.configure(text=str(present_today))
+                self.lbl_kpi_leave.configure(text=str(on_leave))
+                self.lbl_kpi_subs.configure(text=str(active_subs))
+            except Exception:
+                pass
+
+        # 2. Query Workloads & Status Sets
+        workloads = {}
+        wl_rows = database.fetch_all("SELECT teacher_id, COUNT(*) as cnt FROM timetable GROUP BY teacher_id") or []
+        for r in wl_rows:
+            if isinstance(r, dict) and "teacher_id" in r:
+                workloads[r["teacher_id"]] = r.get("cnt", 0)
+
+        leave_set = set()
+        l_rows = database.fetch_all("SELECT DISTINCT teacher_id FROM leave_records WHERE leave_date=%s", (today_str,)) or []
+        for r in l_rows:
+            if isinstance(r, dict) and "teacher_id" in r:
+                leave_set.add(r["teacher_id"])
+
+        sub_set = set()
+        s_rows = database.fetch_all("SELECT DISTINCT substitute_teacher_id FROM substitutions WHERE sub_date=%s", (today_str,)) or []
+        for r in s_rows:
+            if isinstance(r, dict) and "substitute_teacher_id" in r:
+                sub_set.add(r["substitute_teacher_id"])
+
+        # 3. Filtered Query
         search_query = self.ent_teacher_search.get().strip() if hasattr(self, "ent_teacher_search") else ""
+        selected_dept = self.cmb_teacher_dept.get() if hasattr(self, "cmb_teacher_dept") else "All Departments"
+
+        conds = []
+        params = []
+
         if search_query:
-            sql = "SELECT * FROM teachers WHERE name LIKE %s OR teacher_id LIKE %s OR subject LIKE %s ORDER BY teacher_id ASC"
-            p = (f"%{search_query}%", f"%{search_query}%", f"%{search_query}%")
-            rows = database.fetch_all(sql, p)
+            conds.append("(name LIKE %s OR teacher_id LIKE %s OR username LIKE %s OR subject LIKE %s)")
+            params.extend([f"%{search_query}%", f"%{search_query}%", f"%{search_query}%", f"%{search_query}%"])
+
+        if selected_dept and selected_dept != "All Departments":
+            conds.append("subject = %s")
+            params.append(selected_dept)
+
+        if conds:
+            sql = f"SELECT * FROM teachers WHERE {' AND '.join(conds)} ORDER BY teacher_id ASC"
+            rows = database.fetch_all(sql, tuple(params))
         else:
             rows = database.fetch_all("SELECT * FROM teachers ORDER BY teacher_id ASC")
 
-        for r in rows:
-            st = r["status"]
-            disp_st = "● ACTIVE" if st == "ACTIVE" else f"● {st}"
-            tag_name = "active_pill" if st == "ACTIVE" else "inactive_pill"
+        for r in (rows or []):
+            tid = r["teacher_id"]
+            name = r["name"]
+            subj = r["subject"]
+            periods = workloads.get(tid, 0)
+            load_txt = f"{periods}/28 Periods"
+
+            if tid in leave_set:
+                disp_st = "● On Leave"
+                tag_name = "on_leave_pill"
+            elif tid in sub_set:
+                disp_st = "● Assigned Sub"
+                tag_name = "assigned_sub_pill"
+            else:
+                disp_st = "● Available"
+                tag_name = "available_pill"
+
             self.teachers_tree.insert("", tk.END, values=(
-                r["teacher_id"], r["name"], r["subject"], r["username"], disp_st
+                tid, name, subj, load_txt, disp_st
             ), tags=(tag_name,))
 
-    def on_teacher_select(self, event):
+    def view_selected_teacher_timetable(self):
         selected = self.teachers_tree.selection()
         if not selected:
+            messagebox.showinfo("Select Teacher", "Please select a teacher from the table to view their timetable.", parent=self)
             return
+
         vals = self.teachers_tree.item(selected[0], "values")
-        t = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (vals[0],))
-        if t:
-            self.teacher_entries["tid"].delete(0, tk.END)
-            self.teacher_entries["tid"].insert(0, t["teacher_id"])
-            self.teacher_entries["name"].delete(0, tk.END)
-            self.teacher_entries["name"].insert(0, t["name"])
-            self.teacher_entries["uname"].delete(0, tk.END)
-            self.teacher_entries["uname"].insert(0, t["username"])
-            self.teacher_entries["pass"].delete(0, tk.END)
-            self.teacher_entries["pass"].insert(0, t["password"])
-            self.teacher_entries["subject"].set(t["subject"])
+        tid = vals[0]
+        name = vals[1]
+        subj = vals[2]
+        self.open_teacher_timetable_modal(tid, name, subj)
 
-    def clear_teacher_form(self):
-        for k, ent in self.teacher_entries.items():
-            if isinstance(ent, ttk.Combobox):
-                ent.set("")
+    def open_teacher_timetable_modal(self, teacher_id, teacher_name, subject):
+        dlg = config.BaseToplevel(self)
+        dlg.title(f"Weekly Timetable — {teacher_name} ({teacher_id})")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=860, base_height=560, min_width=720, min_height=480, allow_resize=True)
+
+        # Header Banner
+        top_banner = tk.Frame(dlg, bg="#1E4F91", padx=20, pady=12)
+        top_banner.pack(fill=tk.X)
+
+        tk.Label(
+            top_banner,
+            text=f"📅 Weekly Timetable: {teacher_name}",
+            font=(config.FONT_FAMILY, 14, "bold"),
+            fg="#FFFFFF",
+            bg="#1E4F91"
+        ).pack(anchor=tk.W)
+
+        tk.Label(
+            top_banner,
+            text=f"Staff ID: {teacher_id}   •   Department / Subject: {subject}",
+            font=(config.FONT_FAMILY, 10),
+            fg="#BFDBFE",
+            bg="#1E4F91"
+        ).pack(anchor=tk.W, pady=(2, 0))
+
+        # Body Grid
+        content = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=16, pady=12)
+        content.pack(fill=tk.BOTH, expand=True)
+
+        slots = timetable.get_teacher_timetable(teacher_id) or []
+        slot_map = {}
+        for s in slots:
+            slot_map[(s["day"], s["period"])] = s
+
+        grid_frame = tk.Frame(content, bg=config.COLOR_CARD_BORDER, bd=1, relief=tk.SOLID)
+        grid_frame.pack(fill=tk.BOTH, expand=True)
+
+        # Header Row
+        tk.Label(
+            grid_frame, text="Day / Period", font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, padx=8, pady=6, bd=1, relief=tk.SOLID
+        ).grid(row=0, column=0, sticky="nsew")
+
+        for p in range(1, 9):
+            grid_frame.columnconfigure(p, weight=1)
+            tk.Label(
+                grid_frame, text=f"Period {p}", font=(config.FONT_FAMILY, 9, "bold"),
+                bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, padx=4, pady=6, bd=1, relief=tk.SOLID
+            ).grid(row=0, column=p, sticky="nsew")
+
+        days = config.DAYS
+        total_scheduled = len(slots)
+
+        for r_idx, day in enumerate(days, start=1):
+            grid_frame.rowconfigure(r_idx, weight=1)
+            tk.Label(
+                grid_frame, text=day[:3].upper(), font=(config.FONT_FAMILY, 9, "bold"),
+                bg="#F8FAFC", fg=config.COLOR_TEXT_MUTED, padx=8, pady=4, bd=1, relief=tk.SOLID
+            ).grid(row=r_idx, column=0, sticky="nsew")
+
+            for p in range(1, 9):
+                cell = slot_map.get((day, p))
+                if cell:
+                    c_text = f"Class {cell['class_name']}-{cell['division']}\n{cell['subject']}"
+                    lbl_cell = tk.Label(
+                        grid_frame,
+                        text=c_text,
+                        font=(config.FONT_FAMILY, 8, "bold"),
+                        bg="#EFF6FF",
+                        fg="#1D4ED8",
+                        padx=3,
+                        pady=3,
+                        bd=1,
+                        relief=tk.SOLID
+                    )
+                else:
+                    lbl_cell = tk.Label(
+                        grid_frame,
+                        text="- Free -",
+                        font=(config.FONT_FAMILY, 8),
+                        bg="#FFFFFF",
+                        fg="#94A3B8",
+                        padx=3,
+                        pady=3,
+                        bd=1,
+                        relief=tk.SOLID
+                    )
+                lbl_cell.grid(row=r_idx, column=p, sticky="nsew")
+
+        # Bottom Bar
+        foot = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=16, pady=10)
+        foot.pack(fill=tk.X)
+
+        tk.Label(
+            foot,
+            text=f"Total Weekly Load: {total_scheduled} Periods / 28 Standard Capacity",
+            font=(config.FONT_FAMILY, 10, "bold"),
+            fg="#10B981" if total_scheduled <= 28 else "#EF4444",
+            bg=config.COLOR_BG_LIGHT
+        ).pack(side=tk.LEFT)
+
+        Button(
+            foot,
+            text="Close Window",
+            font=config.FONT_BODY_BOLD,
+            bg="#1E4F91",
+            fg="#FFFFFF",
+            activebackground="#1769E0",
+            activeforeground="#FFFFFF",
+            bd=0,
+            cursor="hand2",
+            padx=12,
+            pady=4,
+            command=dlg.destroy
+        ).pack(side=tk.RIGHT)
+
+    def open_add_teacher_dialog(self):
+        dlg = config.BaseToplevel(self)
+        dlg.title("Add New Faculty Member")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=440, base_height=490, min_width=380, min_height=430, allow_resize=True)
+
+        head = tk.Frame(dlg, bg="#1E4F91", padx=16, pady=12)
+        head.pack(fill=tk.X)
+        tk.Label(head, text="➕ Register New Faculty Member", font=(config.FONT_FAMILY, 12, "bold"), fg="#FFFFFF", bg="#1E4F91").pack(anchor=tk.W)
+
+        body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=24, pady=14)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        fields = [
+            ("Teacher ID:", "tid", "e.g. T048"),
+            ("Full Name:", "name", "e.g. Dr. Robert Vance"),
+            ("Username:", "uname", "e.g. rvance"),
+            ("Password:", "pass", "e.g. pass123"),
+            ("Primary Subject / Department:", "subject", None)
+        ]
+
+        entries = {}
+        for lbl_txt, key, placeholder in fields:
+            tk.Label(body, text=lbl_txt, font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(4, 1))
+            if key == "subject":
+                ent = ttk.Combobox(body, values=config.SUBJECTS, font=config.FONT_BODY)
+                if config.SUBJECTS:
+                    ent.set(config.SUBJECTS[0])
             else:
-                ent.delete(0, tk.END)
+                ent = PlaceholderEntry(body, placeholder=placeholder or "", is_password=(key == "pass"), font=config.FONT_BODY)
+            ent.pack(fill=tk.X, pady=(0, 6))
+            entries[key] = ent
 
-    def add_teacher(self):
-        tid = self.teacher_entries["tid"].get().strip()
-        name = self.teacher_entries["name"].get().strip()
-        uname = self.teacher_entries["uname"].get().strip()
-        pwd = self.teacher_entries["pass"].get().strip()
-        subj = self.teacher_entries["subject"].get().strip()
+        def save_teacher():
+            tid = entries["tid"].get().strip()
+            name = entries["name"].get().strip()
+            uname = entries["uname"].get().strip()
+            pwd = entries["pass"].get().strip()
+            subj = entries["subject"].get().strip()
 
-        if not tid or not name or not uname or not pwd or not subj:
-            messagebox.showwarning("Validation Error", "Please fill in all required fields (Teacher ID, Name, Username, Password, Subject).", parent=self)
+            if not tid or not name or not uname or not pwd or not subj:
+                messagebox.showwarning("Validation Error", "All fields are required.", parent=dlg)
+                return
+
+            if database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (tid,)):
+                messagebox.showerror("Duplicate Staff ID", f"Teacher ID '{tid}' already exists in the system.", parent=dlg)
+                return
+
+            if database.fetch_one("SELECT * FROM users WHERE username = %s", (uname,)):
+                messagebox.showerror("Duplicate Username", f"Username '{uname}' already taken. Please choose another username.", parent=dlg)
+                return
+
+            sql_t = "INSERT INTO teachers (teacher_id, name, username, password, subject, status) VALUES (%s, %s, %s, %s, %s, 'ACTIVE')"
+            success, err = database.execute_query(sql_t, (tid, name, uname, pwd, subj))
+            if success:
+                database.execute_query("INSERT INTO users (username, password, role, teacher_id) VALUES (%s, %s, 'TEACHER', %s)", (uname, pwd, tid))
+                messagebox.showinfo("Success", f"Teacher '{name}' registered successfully!", parent=self)
+                dlg.destroy()
+                self.load_teachers_tree()
+            else:
+                messagebox.showerror("Error", f"Failed to add teacher: {err}", parent=dlg)
+
+        btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        btn_row.pack(fill=tk.X, pady=(12, 0))
+
+        Button(
+            btn_row, text="Register Teacher", font=config.FONT_BODY_BOLD,
+            bg="#1E4F91", fg="#FFFFFF", activebackground="#1769E0", activeforeground="#FFFFFF",
+            bd=0, cursor="hand2", padx=12, pady=6, command=save_teacher
+        ).pack(side=tk.RIGHT, padx=(6, 0))
+
+        Button(
+            btn_row, text="Cancel", font=config.FONT_BODY,
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, activebackground="#E2E8F0",
+            bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
+            cursor="hand2", padx=10, pady=6, command=dlg.destroy
+        ).pack(side=tk.RIGHT)
+
+    def open_edit_selected_teacher_dialog(self):
+        selected = self.teachers_tree.selection()
+        if not selected:
+            messagebox.showinfo("Select Teacher", "Please select a teacher from the table to edit.", parent=self)
             return
 
-        if database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (tid,)):
-            messagebox.showerror("Duplicate Error", f"Teacher ID '{tid}' already exists.", parent=self)
+        vals = self.teachers_tree.item(selected[0], "values")
+        tid = vals[0]
+        t = database.fetch_one("SELECT * FROM teachers WHERE teacher_id = %s", (tid,))
+        if not t:
+            messagebox.showerror("Not Found", "Teacher record could not be found.", parent=self)
             return
 
-        sql_t = "INSERT INTO teachers (teacher_id, name, username, password, subject, status) VALUES (%s, %s, %s, %s, %s, 'ACTIVE')"
-        success, err = database.execute_query(sql_t, (tid, name, uname, pwd, subj))
-        if success:
-            database.execute_query("INSERT INTO users (username, password, role, teacher_id) VALUES (%s, %s, 'TEACHER', %s)", (uname, pwd, tid))
-            messagebox.showinfo("Success", f"Teacher '{name}' added successfully!", parent=self)
-            self.clear_teacher_form()
-            self.load_teachers_tree()
-        else:
-            messagebox.showerror("Error", f"Failed to add teacher: {err}", parent=self)
+        dlg = config.BaseToplevel(self)
+        dlg.title(f"Edit Teacher — {t['name']} ({tid})")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
 
-    def update_teacher(self):
-        tid = self.teacher_entries["tid"].get().strip()
-        name = self.teacher_entries["name"].get().strip()
-        uname = self.teacher_entries["uname"].get().strip()
-        pwd = self.teacher_entries["pass"].get().strip()
-        subj = self.teacher_entries["subject"].get().strip()
+        config.setup_adaptive_window(dlg, base_width=440, base_height=490, min_width=380, min_height=430, allow_resize=True)
 
-        if not tid:
-            messagebox.showwarning("Selection Error", "Please select a teacher to update.", parent=self)
+        head = tk.Frame(dlg, bg="#1E4F91", padx=16, pady=12)
+        head.pack(fill=tk.X)
+        tk.Label(head, text=f"✏️ Edit Profile: {t['name']}", font=(config.FONT_FAMILY, 12, "bold"), fg="#FFFFFF", bg="#1E4F91").pack(anchor=tk.W)
+
+        body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=24, pady=14)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(body, text="Teacher ID (Staff Code):", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(4, 1))
+        ent_tid = tk.Entry(body, font=config.FONT_BODY, bg="#F1F5F9", fg="#64748B", bd=1, relief="solid")
+        ent_tid.insert(0, tid)
+        ent_tid.configure(state="readonly")
+        ent_tid.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(body, text="Full Name:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(4, 1))
+        ent_name = tk.Entry(body, font=config.FONT_BODY, bd=1, relief="solid")
+        ent_name.insert(0, t["name"])
+        ent_name.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(body, text="Username:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(4, 1))
+        ent_uname = tk.Entry(body, font=config.FONT_BODY, bd=1, relief="solid")
+        ent_uname.insert(0, t["username"])
+        ent_uname.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(body, text="Password:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(4, 1))
+        ent_pass = tk.Entry(body, font=config.FONT_BODY, bd=1, relief="solid")
+        ent_pass.insert(0, t["password"])
+        ent_pass.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(body, text="Primary Subject / Department:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(4, 1))
+        cmb_subj = ttk.Combobox(body, values=config.SUBJECTS, font=config.FONT_BODY)
+        cmb_subj.set(t["subject"])
+        cmb_subj.pack(fill=tk.X, pady=(0, 6))
+
+        def update_teacher():
+            name = ent_name.get().strip()
+            uname = ent_uname.get().strip()
+            pwd = ent_pass.get().strip()
+            subj = cmb_subj.get().strip()
+
+            if not name or not uname or not pwd or not subj:
+                messagebox.showwarning("Validation Error", "All fields are required.", parent=dlg)
+                return
+
+            sql_t = "UPDATE teachers SET name=%s, username=%s, password=%s, subject=%s WHERE teacher_id=%s"
+            success, err = database.execute_query(sql_t, (name, uname, pwd, subj, tid))
+            if success:
+                database.execute_query("UPDATE users SET username=%s, password=%s WHERE teacher_id=%s", (uname, pwd, tid))
+                messagebox.showinfo("Success", f"Teacher '{tid}' updated successfully!", parent=self)
+                dlg.destroy()
+                self.load_teachers_tree()
+            else:
+                messagebox.showerror("Error", f"Failed to update teacher: {err}", parent=dlg)
+
+        btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        btn_row.pack(fill=tk.X, pady=(12, 0))
+
+        Button(
+            btn_row, text="Update Teacher", font=config.FONT_BODY_BOLD,
+            bg="#1E4F91", fg="#FFFFFF", activebackground="#1769E0", activeforeground="#FFFFFF",
+            bd=0, cursor="hand2", padx=12, pady=6, command=update_teacher
+        ).pack(side=tk.RIGHT, padx=(6, 0))
+
+        Button(
+            btn_row, text="Cancel", font=config.FONT_BODY,
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, activebackground="#E2E8F0",
+            bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
+            cursor="hand2", padx=10, pady=6, command=dlg.destroy
+        ).pack(side=tk.RIGHT)
+
+    def delete_selected_teacher(self):
+        selected = self.teachers_tree.selection()
+        if not selected:
+            messagebox.showinfo("Select Teacher", "Please select a teacher from the table to delete.", parent=self)
             return
 
-        sql_t = "UPDATE teachers SET name=%s, username=%s, password=%s, subject=%s WHERE teacher_id=%s"
-        success, err = database.execute_query(sql_t, (name, uname, pwd, subj, tid))
-        if success:
-            database.execute_query("UPDATE users SET username=%s, password=%s WHERE teacher_id=%s", (uname, pwd, tid))
-            messagebox.showinfo("Success", f"Teacher '{tid}' updated successfully!", parent=self)
-            self.clear_teacher_form()
-            self.load_teachers_tree()
-        else:
-            messagebox.showerror("Error", f"Failed to update teacher: {err}", parent=self)
+        vals = self.teachers_tree.item(selected[0], "values")
+        tid = vals[0]
+        name = vals[1]
 
-    def delete_teacher(self):
-        tid = self.teacher_entries["tid"].get().strip()
-        if not tid:
-            messagebox.showwarning("Selection Error", "Please select a teacher to delete.", parent=self)
-            return
-
-        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete teacher '{tid}'? This will remove associated timetables.", parent=self):
+        if messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete teacher '{name}' ({tid})?\n\nThis will also remove all associated timetables.", parent=self):
             success, err = database.execute_query("DELETE FROM teachers WHERE teacher_id = %s", (tid,))
             if success:
-                messagebox.showinfo("Success", "Teacher record deleted.", parent=self)
-                self.clear_teacher_form()
+                messagebox.showinfo("Success", f"Teacher '{name}' ({tid}) has been deleted.", parent=self)
                 self.load_teachers_tree()
             else:
                 messagebox.showerror("Error", f"Failed to delete teacher: {err}", parent=self)
+
+    # Legacy compatibility methods
+    def on_teacher_select(self, event=None):
+        pass
+
+    def clear_teacher_form(self):
+        pass
+
+    def add_teacher(self):
+        self.open_add_teacher_dialog()
+
+    def update_teacher(self):
+        self.open_edit_selected_teacher_dialog()
+
+    def delete_teacher(self):
+        self.delete_selected_teacher()
 
     # =========================================================================
     # 2. TIMETABLE ENTRY MODULE
