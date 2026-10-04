@@ -3447,18 +3447,20 @@ class AdminDashboard(config.BaseWindow):
         self._rpt_mode = tk.StringVar(value="daily")
 
         def make_seg_btn(label, value):
+            is_active = (self._rpt_mode.get() == value)
             btn = tk.Button(
                 view_tabs_frame,
                 text=label,
-                font=(config.FONT_FAMILY, 9, "bold") if self._rpt_mode.get() == value else (config.FONT_FAMILY, 9),
-                bg="#1E4F91" if self._rpt_mode.get() == value else "#F1F5F9",
-                fg="#FFFFFF" if self._rpt_mode.get() == value else config.COLOR_TEXT_MAIN,
-                activebackground="#1769E0",
+                font=(config.FONT_FAMILY, 9, "bold") if is_active else (config.FONT_FAMILY, 9),
+                bg="#1E4F91" if is_active else "#F1F5F9",
+                fg="#FFFFFF" if is_active else "#475569",
+                activebackground="#173E73",
                 activeforeground="#FFFFFF",
                 bd=0,
                 cursor="hand2",
-                padx=12,
-                pady=5,
+                padx=14,
+                pady=6,
+                relief=tk.FLAT,
                 command=lambda v=value: self._switch_report_mode(v)
             )
             btn.pack(side=tk.LEFT)
@@ -3469,11 +3471,33 @@ class AdminDashboard(config.BaseWindow):
         self._rpt_btn_monthly = make_seg_btn("🗓️ Monthly Ledger", "monthly")
 
         # Vertical separator
-        tk.Frame(toolbar_card, bg="#E2E8F0", width=1, height=26).pack(side=tk.LEFT, padx=12)
+        tk.Frame(toolbar_card, bg="#E2E8F0", width=1, height=28).pack(side=tk.LEFT, padx=12)
 
         # Date controls container
         self._rpt_ctrl_container = tk.Frame(toolbar_card, bg=config.COLOR_CARD_BG)
         self._rpt_ctrl_container.pack(side=tk.LEFT)
+
+        def make_quick_pill(parent, text, cmd):
+            btn = tk.Button(
+                parent,
+                text=text,
+                font=(config.FONT_FAMILY, 8, "bold"),
+                bg="#F8FAFC",
+                fg="#334155",
+                activebackground="#E2E8F0",
+                activeforeground="#0F172A",
+                bd=1,
+                relief=tk.SOLID,
+                highlightbackground="#CBD5E1",
+                cursor="hand2",
+                padx=10,
+                pady=4,
+                command=cmd
+            )
+            btn.bind("<Enter>", lambda e, b=btn: b.configure(bg="#E2E8F0", fg="#0F172A"))
+            btn.bind("<Leave>", lambda e, b=btn: b.configure(bg="#F8FAFC", fg="#334155"))
+            btn.pack(side=tk.LEFT, padx=3)
+            return btn
 
         # Daily date picker
         self._rpt_daily_bar = tk.Frame(self._rpt_ctrl_container, bg=config.COLOR_CARD_BG)
@@ -3481,15 +3505,15 @@ class AdminDashboard(config.BaseWindow):
         self.ent_rpt_date = DatePickerEntry(self._rpt_daily_bar, font=config.FONT_BODY, width=12,
                                              on_date_change=lambda d: self.load_report_text())
         self.ent_rpt_date.insert(0, datetime.date.today().strftime("%Y-%m-%d"))
-        self.ent_rpt_date.pack(side=tk.LEFT, padx=(0, 6))
+        self.ent_rpt_date.pack(side=tk.LEFT, padx=(0, 8))
 
         def _set_daily_date(offset):
             self.ent_rpt_date.delete(0, tk.END)
             self.ent_rpt_date.insert(0, (datetime.date.today() + datetime.timedelta(days=offset)).strftime("%Y-%m-%d"))
             self.load_report_text()
 
-        Button(self._rpt_daily_bar, text="Today", font=(config.FONT_FAMILY, 8, "bold"), bg="#F1F5F9", fg="#334155", bd=0, cursor="hand2", padx=8, pady=3, command=lambda: _set_daily_date(0)).pack(side=tk.LEFT, padx=2)
-        Button(self._rpt_daily_bar, text="Yesterday", font=(config.FONT_FAMILY, 8, "bold"), bg="#F1F5F9", fg="#334155", bd=0, cursor="hand2", padx=8, pady=3, command=lambda: _set_daily_date(-1)).pack(side=tk.LEFT, padx=2)
+        make_quick_pill(self._rpt_daily_bar, "Today", lambda: _set_daily_date(0))
+        make_quick_pill(self._rpt_daily_bar, "Yesterday", lambda: _set_daily_date(-1))
         self._rpt_daily_bar.pack(side=tk.LEFT)
 
         # Weekly date picker
@@ -3500,7 +3524,7 @@ class AdminDashboard(config.BaseWindow):
         today = datetime.date.today()
         week_start = today - datetime.timedelta(days=today.weekday())
         self.ent_rpt_week_start.insert(0, week_start.strftime("%Y-%m-%d"))
-        self.ent_rpt_week_start.pack(side=tk.LEFT, padx=(0, 6))
+        self.ent_rpt_week_start.pack(side=tk.LEFT, padx=(0, 8))
 
         def _set_this_week():
             t = datetime.date.today()
@@ -3516,8 +3540,8 @@ class AdminDashboard(config.BaseWindow):
             self.ent_rpt_week_start.insert(0, ws.strftime("%Y-%m-%d"))
             self.load_report_text()
 
-        Button(self._rpt_weekly_bar, text="This Week", font=(config.FONT_FAMILY, 8, "bold"), bg="#F1F5F9", fg="#334155", bd=0, cursor="hand2", padx=8, pady=3, command=_set_this_week).pack(side=tk.LEFT, padx=2)
-        Button(self._rpt_weekly_bar, text="Last Week", font=(config.FONT_FAMILY, 8, "bold"), bg="#F1F5F9", fg="#334155", bd=0, cursor="hand2", padx=8, pady=3, command=_set_last_week).pack(side=tk.LEFT, padx=2)
+        make_quick_pill(self._rpt_weekly_bar, "This Week", _set_this_week)
+        make_quick_pill(self._rpt_weekly_bar, "Last Week", _set_last_week)
 
         # Monthly controls
         self._rpt_monthly_bar = tk.Frame(self._rpt_ctrl_container, bg=config.COLOR_CARD_BG)
@@ -3534,12 +3558,64 @@ class AdminDashboard(config.BaseWindow):
         act_row = tk.Frame(toolbar_card, bg=config.COLOR_CARD_BG)
         act_row.pack(side=tk.RIGHT)
 
-        Button(act_row, text="📊 Export CSV", font=config.FONT_BODY_BOLD, bg="#1E4F91", fg="white",
-               bd=0, cursor="hand2", padx=12, pady=5, command=self.save_report_csv).pack(side=tk.LEFT, padx=3)
-        Button(act_row, text="💾 Save Log", font=(config.FONT_FAMILY, 9, "bold"), bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN,
-               bd=1, relief="solid", highlightbackground="#CBD5E1", cursor="hand2", padx=10, pady=4, command=self.save_report_txt).pack(side=tk.LEFT, padx=3)
-        Button(act_row, text="🔄 Refresh", font=(config.FONT_FAMILY, 9), bg="#F1F5F9", fg=config.COLOR_TEXT_MUTED,
-               bd=0, cursor="hand2", padx=8, pady=4, command=self.load_report_text).pack(side=tk.LEFT, padx=3)
+        btn_export = tk.Button(
+            act_row,
+            text="📊 Export Excel / CSV",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#1E4F91",
+            fg="#FFFFFF",
+            activebackground="#173E73",
+            activeforeground="#FFFFFF",
+            bd=0,
+            relief=tk.FLAT,
+            cursor="hand2",
+            padx=14,
+            pady=6,
+            command=self.save_report_csv
+        )
+        btn_export.bind("<Enter>", lambda e, b=btn_export: b.configure(bg="#173E73"))
+        btn_export.bind("<Leave>", lambda e, b=btn_export: b.configure(bg="#1E4F91"))
+        btn_export.pack(side=tk.LEFT, padx=3)
+
+        btn_save_log = tk.Button(
+            act_row,
+            text="💾 Save Log",
+            font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#F8FAFC",
+            fg="#1E4F91",
+            activebackground="#EFF6FF",
+            activeforeground="#1E4F91",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#BFDBFE",
+            cursor="hand2",
+            padx=12,
+            pady=5,
+            command=self.save_report_txt
+        )
+        btn_save_log.bind("<Enter>", lambda e, b=btn_save_log: b.configure(bg="#EFF6FF"))
+        btn_save_log.bind("<Leave>", lambda e, b=btn_save_log: b.configure(bg="#F8FAFC"))
+        btn_save_log.pack(side=tk.LEFT, padx=3)
+
+        btn_refresh = tk.Button(
+            act_row,
+            text="🔄 Refresh",
+            font=(config.FONT_FAMILY, 9),
+            bg="#F8FAFC",
+            fg="#64748B",
+            activebackground="#F1F5F9",
+            activeforeground="#334155",
+            bd=1,
+            relief=tk.SOLID,
+            highlightbackground="#E2E8F0",
+            cursor="hand2",
+            padx=10,
+            pady=5,
+            command=self.load_report_text
+        )
+        btn_refresh.bind("<Enter>", lambda e, b=btn_refresh: b.configure(bg="#F1F5F9", fg="#334155"))
+        btn_refresh.bind("<Leave>", lambda e, b=btn_refresh: b.configure(bg="#F8FAFC", fg="#64748B"))
+        btn_refresh.pack(side=tk.LEFT, padx=3)
 
         # ─────────────────────────────────────────────────────────────
         # 2. TOP KPI METRIC CARDS ROW
@@ -3598,10 +3674,12 @@ class AdminDashboard(config.BaseWindow):
             font=(config.FONT_FAMILY, 8, "bold"),
             bg="#1E4F91",
             fg="#FFFFFF",
+            activebackground="#173E73",
+            activeforeground="#FFFFFF",
             bd=0,
             cursor="hand2",
-            padx=10,
-            pady=3,
+            padx=12,
+            pady=4,
             command=lambda: self._set_report_display_mode("table")
         )
         self.btn_view_table.pack(side=tk.LEFT)
@@ -3612,10 +3690,12 @@ class AdminDashboard(config.BaseWindow):
             font=(config.FONT_FAMILY, 8),
             bg="#F1F5F9",
             fg=config.COLOR_TEXT_MAIN,
+            activebackground="#E2E8F0",
+            activeforeground=config.COLOR_TEXT_MAIN,
             bd=0,
             cursor="hand2",
-            padx=10,
-            pady=3,
+            padx=12,
+            pady=4,
             command=lambda: self._set_report_display_mode("text")
         )
         self.btn_view_text.pack(side=tk.LEFT)
@@ -3626,7 +3706,7 @@ class AdminDashboard(config.BaseWindow):
         self._rpt_table_frame = tk.Frame(main_card, bg=config.COLOR_CARD_BG)
         self._rpt_table_frame.pack(fill=tk.BOTH, expand=True)
 
-        cols_rpt = ("period", "class", "subject", "absent", "sub", "room", "status")
+        cols_rpt = ("period", "class", "subject", "absent", "sub", "status")
         self.rpt_tree = ttk.Treeview(self._rpt_table_frame, columns=cols_rpt, show="headings", selectmode="browse")
 
         self.rpt_tree.heading("period", text="Period Bell Timing", anchor=tk.W)
@@ -3634,16 +3714,14 @@ class AdminDashboard(config.BaseWindow):
         self.rpt_tree.heading("subject", text="Subject", anchor=tk.W)
         self.rpt_tree.heading("absent", text="Absent Faculty", anchor=tk.W)
         self.rpt_tree.heading("sub", text="Assigned Substitute Teacher", anchor=tk.W)
-        self.rpt_tree.heading("room", text="Room / Lab", anchor=tk.CENTER)
         self.rpt_tree.heading("status", text="Status", anchor=tk.CENTER)
 
-        self.rpt_tree.column("period", width=140, anchor=tk.W)
-        self.rpt_tree.column("class", width=105, anchor=tk.CENTER)
-        self.rpt_tree.column("subject", width=125, anchor=tk.W)
-        self.rpt_tree.column("absent", width=165, anchor=tk.W)
-        self.rpt_tree.column("sub", width=185, anchor=tk.W)
-        self.rpt_tree.column("room", width=95, anchor=tk.CENTER)
-        self.rpt_tree.column("status", width=110, anchor=tk.CENTER)
+        self.rpt_tree.column("period", width=145, anchor=tk.W)
+        self.rpt_tree.column("class", width=110, anchor=tk.CENTER)
+        self.rpt_tree.column("subject", width=135, anchor=tk.W)
+        self.rpt_tree.column("absent", width=180, anchor=tk.W)
+        self.rpt_tree.column("sub", width=200, anchor=tk.W)
+        self.rpt_tree.column("status", width=120, anchor=tk.CENTER)
 
         self.rpt_tree.tag_configure("confirmed_tag", foreground="#059669")
         self.rpt_tree.tag_configure("even_row", background="#FFFFFF")
@@ -3676,13 +3754,13 @@ class AdminDashboard(config.BaseWindow):
     def _set_report_display_mode(self, mode):
         self._rpt_display_mode.set(mode)
         if mode == "table":
-            self.btn_view_table.configure(bg="#1E4F91", fg="#FFFFFF")
-            self.btn_view_text.configure(bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN)
+            self.btn_view_table.configure(bg="#1E4F91", fg="#FFFFFF", font=(config.FONT_FAMILY, 8, "bold"))
+            self.btn_view_text.configure(bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, font=(config.FONT_FAMILY, 8))
             self._rpt_text_frame.pack_forget()
             self._rpt_table_frame.pack(fill=tk.BOTH, expand=True)
         else:
-            self.btn_view_table.configure(bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN)
-            self.btn_view_text.configure(bg="#1E4F91", fg="#FFFFFF")
+            self.btn_view_table.configure(bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, font=(config.FONT_FAMILY, 8))
+            self.btn_view_text.configure(bg="#1E4F91", fg="#FFFFFF", font=(config.FONT_FAMILY, 8, "bold"))
             self._rpt_table_frame.pack_forget()
             self._rpt_text_frame.pack(fill=tk.BOTH, expand=True)
 
@@ -3693,7 +3771,7 @@ class AdminDashboard(config.BaseWindow):
             if val == mode:
                 btn.config(bg="#1E4F91", fg="#FFFFFF", font=(config.FONT_FAMILY, 9, "bold"))
             else:
-                btn.config(bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, font=(config.FONT_FAMILY, 9))
+                btn.config(bg="#F1F5F9", fg="#475569", font=(config.FONT_FAMILY, 9))
         # Show/hide date controls
         self._rpt_daily_bar.pack_forget()
         self._rpt_weekly_bar.pack_forget()
@@ -3737,15 +3815,6 @@ class AdminDashboard(config.BaseWindow):
         if hasattr(self, "lbl_rpt_banner"):
             self.lbl_rpt_banner.configure(text=f"🏫 {config.SCHOOL_NAME} • {label}")
 
-        # Fetch room mappings
-        rooms_map = {}
-        try:
-            tt_rooms = database.fetch_all("SELECT class_name, division, period, day, room_no FROM timetable") or []
-            for r in tt_rooms:
-                rooms_map[(r["day"], r["period"], str(r["class_name"]), str(r["division"]))] = r.get("room_no") or "Main Bldg"
-        except Exception:
-            pass
-
         # Populate Monospace Text Console
         report_text = reports.generate_range_report_text(start_str, end_str, label)
         self.txt_report.delete("1.0", tk.END)
@@ -3780,24 +3849,16 @@ class AdminDashboard(config.BaseWindow):
                     timing = config.PERIOD_TIMINGS.get(p_num, "")
                     p_str = f"P{p_num}: {timing}" if timing else f"Period {p_num}"
                     c_str = f"Class {s.get('class_name', '')}-{s.get('division', '')}"
-                    abs_str = f"{s.get('absent_teacher_name', 'Faculty')} • {s.get('absent_teacher_id', '')}"
-                    sub_str = f"{s.get('substitute_teacher_name', 'Faculty')} • {s.get('substitute_teacher_id', '')}"
-
-                    try:
-                        d_obj = datetime.datetime.strptime(str(s["sub_date"]), "%Y-%m-%d")
-                        d_name = d_obj.strftime("%A")
-                    except Exception:
-                        d_name = "Monday"
-
-                    room = rooms_map.get((d_name, p_num, str(s.get("class_name")), str(s.get("division"))), f"Room {s.get('class_name')}01")
+                    abs_str = s.get('absent_teacher_name', 'Faculty')
+                    sub_str = s.get('substitute_teacher_name', 'Faculty')
 
                     row_tag = "even_row" if idx % 2 == 0 else "odd_row"
                     self.rpt_tree.insert("", tk.END, values=(
-                        p_str, c_str, s.get("subject", ""), abs_str, sub_str, room, "✔ CONFIRMED"
+                        p_str, c_str, s.get("subject", ""), abs_str, sub_str, "✔ CONFIRMED"
                     ), tags=(row_tag, "confirmed_tag"))
             else:
                 self.rpt_tree.insert("", tk.END, values=(
-                    "—", "All Classes", "Regular Classes", "0 Staff Absent", "Fully Manned", "Campus", "✔ ALL CLEAR"
+                    "—", "All Classes", "Regular Classes", "0 Staff Absent", "Fully Manned", "✔ ALL CLEAR"
                 ), tags=("confirmed_tag",))
 
     def save_report_txt(self):
@@ -3823,17 +3884,24 @@ class AdminDashboard(config.BaseWindow):
         start_str, end_str, label = self._get_report_date_range()
         safe_label = label.replace(" ", "_").replace("—", "").replace("/", "-").strip("_")
         filepath = filedialog.asksaveasfilename(
-            defaultextension=".csv",
-            filetypes=[("CSV Files", "*.csv"), ("All Files", "*.*")],
-            initialfile=f"Report_{safe_label}.csv",
-            title="Export Report as CSV"
+            defaultextension=".xlsx",
+            filetypes=[
+                ("Excel Spreadsheet (*.xlsx)", "*.xlsx"),
+                ("CSV Data (*.csv)", "*.csv"),
+                ("All Files", "*.*")
+            ],
+            initialfile=f"Report_{safe_label}.xlsx",
+            title="Export Substitution Report"
         )
         if filepath:
-            success, msg = reports.export_range_report_csv(start_str, end_str, filepath)
-            if success:
-                messagebox.showinfo("Exported", msg, parent=self)
+            if filepath.lower().endswith(".xlsx"):
+                success, msg = reports.export_range_report_excel(start_str, end_str, filepath)
             else:
-                messagebox.showerror("Error", msg, parent=self)
+                success, msg = reports.export_range_report_csv(start_str, end_str, filepath)
+            if success:
+                messagebox.showinfo("Export Successful", msg, parent=self)
+            else:
+                messagebox.showerror("Export Failed", msg, parent=self)
 
     # =========================================================================
     # 6. MASTER SEARCH MODULE
