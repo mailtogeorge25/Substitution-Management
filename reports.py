@@ -51,28 +51,8 @@ def export_substitution_report_txt(sub_date_str, filepath):
         return False, f"Failed to save report: {e}"
 
 def export_substitution_report_csv(sub_date_str, filepath):
-    """Exports the substitution data to a CSV file."""
-    subs = substitution.get_substitutions_by_date(sub_date_str)
-    try:
-        with open(filepath, "w", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            writer.writerow(["Date", "Period", "Class", "Division", "Subject", "Absent Teacher ID", "Absent Teacher Name", "Substitute Teacher ID", "Substitute Teacher Name", "Reason / Priority"])
-            for s in subs:
-                writer.writerow([
-                    s["sub_date"],
-                    s["period"],
-                    s["class_name"],
-                    s["division"],
-                    s["subject"],
-                    s["absent_teacher_id"],
-                    s["absent_teacher_name"],
-                    s["substitute_teacher_id"],
-                    s["substitute_teacher_name"],
-                    s["reason_assigned"]
-                ])
-        return True, f"CSV report saved successfully to {filepath}"
-    except Exception as e:
-        return False, f"Failed to save CSV: {e}"
+    """Exports the substitution data to a comprehensive, professionally styled CSV report."""
+    return export_range_report_csv(sub_date_str, sub_date_str, filepath)
 
 def generate_staff_directory_report():
     """Fetches full teacher directory for reporting."""
@@ -198,12 +178,20 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             # 3. Part 1: Registered Faculty Absences & Leaves
             # ─────────────────────────────────────────────────────────
             writer.writerow(["--- PART 1: REGISTERED FACULTY ABSENCES & LEAVES ---"])
-            writer.writerow(["Sl No.", "Leave Date", "Staff ID", "Faculty Name", "Leave Category", "Reason / Remarks", "Approval Status"])
+            writer.writerow(["Sl No.", "Leave Date", "Day of Week", "Staff ID", "Faculty Name", "Leave Category", "Reason / Remarks", "Approval Status"])
             if leaves:
                 for idx, l in enumerate(leaves, start=1):
+                    # Day of week
+                    try:
+                        d_obj = datetime.datetime.strptime(str(l.get("leave_date", "")), "%Y-%m-%d")
+                        d_name = d_obj.strftime("%A")
+                    except Exception:
+                        d_name = "Monday"
+
                     writer.writerow([
                         idx,
                         str(l.get("leave_date", "")),
+                        d_name,
                         l.get("teacher_id", ""),
                         l.get("teacher_name", ""),
                         l.get("leave_type", "Leave"),
@@ -211,7 +199,7 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
                         l.get("status", "APPROVED")
                     ])
             else:
-                writer.writerow(["-", "No faculty absences recorded for this period.", "-", "-", "-", "-", "-"])
+                writer.writerow(["-", "No faculty absences recorded for this period.", "-", "-", "-", "-", "-", "-"])
             writer.writerow([])
 
             # ─────────────────────────────────────────────────────────
@@ -219,12 +207,18 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             # ─────────────────────────────────────────────────────────
             writer.writerow(["--- PART 2: OFFICIAL SUBSTITUTION DUTY ALLOCATION MATRIX ---"])
             writer.writerow([
-                "Sl No.", "Date", "Period", "Bell Timings", "Class & Div",
-                "Subject", "Absent Faculty", "Assigned Substitute Teacher",
-                "Room / Lab", "Duty Status", "Assignment Rationale"
+                "Sl No.", "Date", "Day of Week", "Period", "Bell Timings", "Class & Section",
+                "Subject", "Room / Lab", "Absent Faculty Name", "Absent Staff ID",
+                "Substitute Faculty Name", "Substitute Staff ID", "Duty Status", "Assignment Notes"
             ])
 
             if subs:
+                # Chronological sort: date then period 1 to 9
+                try:
+                    subs.sort(key=lambda x: (str(x.get("sub_date", "")), int(x.get("period", 0))))
+                except Exception:
+                    pass
+
                 for idx, s in enumerate(subs, start=1):
                     p_num = s.get("period", 1)
                     timing = config.PERIOD_TIMINGS.get(p_num, "")
@@ -237,25 +231,30 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
                         d_name = "Monday"
 
                     room = rooms_map.get((d_name, p_num, str(s["class_name"]), str(s["division"])), f"Room {s['class_name']}01")
-                    absent_str = f"{s.get('absent_teacher_name', 'Faculty')} ({s.get('absent_teacher_id', '')})"
-                    sub_str = f"{s.get('substitute_teacher_name', 'Faculty')} ({s.get('substitute_teacher_id', '')})"
+                    absent_name = s.get("absent_teacher_name", "Faculty")
+                    absent_id = s.get("absent_teacher_id", "")
+                    sub_name = s.get("substitute_teacher_name", "Faculty")
+                    sub_id = s.get("substitute_teacher_id", "")
                     cls_str = f"Class {s.get('class_name', '')}-{s.get('division', '')}"
 
                     writer.writerow([
                         idx,
                         str(s.get("sub_date", "")),
+                        d_name,
                         f"Period {p_num}",
                         timing,
                         cls_str,
                         s.get("subject", ""),
-                        absent_str,
-                        sub_str,
                         room,
+                        absent_name,
+                        absent_id,
+                        sub_name,
+                        sub_id,
                         s.get("status", "CONFIRMED"),
                         s.get("reason_assigned", "Optimal non-overlapping match")
                     ])
             else:
-                writer.writerow(["-", "No substitution duties assigned for this period.", "-", "-", "-", "-", "-", "-", "-", "-", "-"])
+                writer.writerow(["-", "No substitution duties assigned for this period.", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-"])
             writer.writerow([])
 
             # ─────────────────────────────────────────────────────────
