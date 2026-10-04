@@ -195,8 +195,8 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             # ─────────────────────────────────────────────────────────
             writer.writerow(["--- PART 2: MASTER SUBSTITUTION SCHEDULE ---"])
             writer.writerow([
-                "Sl No.", "Date", "Day", "Period", "Bell Timings", "Class",
-                "Subject", "Absent Faculty", "Assigned Substitute Teacher", "Status", "Remarks"
+                "Sl No.", "Date", "Day", "Period", "Class",
+                "Subject", "Absent Faculty", "Assigned Substitute Teacher", "Status"
             ])
 
             if subs:
@@ -207,7 +207,6 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
 
                 for idx, s in enumerate(subs, start=1):
                     p_num = s.get("period", 1)
-                    timing = config.PERIOD_TIMINGS.get(p_num, "")
 
                     try:
                         d_obj = datetime.datetime.strptime(str(s["sub_date"]), "%Y-%m-%d")
@@ -220,16 +219,14 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
                         str(s.get("sub_date", "")),
                         d_name,
                         f"Period {p_num}",
-                        timing,
                         f"Class {s.get('class_name', '')}-{s.get('division', '')}",
                         s.get("subject", ""),
                         s.get("absent_teacher_name", "Faculty"),
                         s.get("substitute_teacher_name", "Faculty"),
-                        s.get("status", "CONFIRMED"),
-                        s.get("reason_assigned", "Optimal non-overlapping match")
+                        s.get("status", "CONFIRMED")
                     ])
             else:
-                writer.writerow(["-", "No substitution duties assigned for this period.", "-", "-", "-", "-", "-", "-", "-", "-", "-"])
+                writer.writerow(["-", "No substitution duties assigned for this period.", "-", "-", "-", "-", "-", "-", "-"])
             writer.writerow([])
 
             # ─────────────────────────────────────────────────────────
@@ -461,14 +458,14 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
         curr_row += 1
 
         sub_headers = [
-            "Sl No.", "Date", "Day", "Period", "Bell Timings", "Class",
-            "Subject", "Absent Faculty", "Assigned Substitute Teacher", "Status", "Remarks"
+            "Sl No.", "Date", "Day", "Period", "Class",
+            "Subject", "Absent Faculty", "Assigned Substitute Teacher", "Status"
         ]
         for c_idx, h in enumerate(sub_headers, start=1):
             cell = ws.cell(row=curr_row, column=c_idx, value=h)
             cell.font = f_tbl_hdr
             cell.fill = fill_tbl_hdr
-            cell.alignment = align_center if c_idx in (1, 2, 3, 4, 5, 6, 10) else align_left
+            cell.alignment = align_center if c_idx in (1, 2, 3, 4, 5, 9) else align_left
             cell.border = border_thin
         ws.row_dimensions[curr_row].height = 20
         curr_row += 1
@@ -481,7 +478,6 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
 
             for idx, s in enumerate(subs, start=1):
                 p_num = s.get("period", 1)
-                timing = config.PERIOD_TIMINGS.get(p_num, "")
 
                 try:
                     d_obj = datetime.datetime.strptime(str(s["sub_date"]), "%Y-%m-%d")
@@ -494,13 +490,11 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
                     str(s.get("sub_date", "")),
                     d_name,
                     f"Period {p_num}",
-                    timing,
                     f"Class {s.get('class_name', '')}-{s.get('division', '')}",
                     s.get("subject", ""),
                     s.get("absent_teacher_name", "Faculty"),
                     s.get("substitute_teacher_name", "Faculty"),
-                    "CONFIRMED",
-                    s.get("reason_assigned", "Optimal match")
+                    "CONFIRMED"
                 ]
                 r_fill = fill_even if idx % 2 == 0 else fill_odd
                 for c_idx, v in enumerate(row_vals, start=1):
@@ -508,8 +502,8 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
                     cell.font = f_regular
                     cell.fill = r_fill
                     cell.border = border_thin
-                    cell.alignment = align_center if c_idx in (1, 2, 3, 4, 5, 6, 10) else align_left
-                    if c_idx == 10:  # Status column with green badge
+                    cell.alignment = align_center if c_idx in (1, 2, 3, 4, 5, 9) else align_left
+                    if c_idx == 9:  # Status column with green badge
                         cell.fill = fill_status_ok
                         cell.font = f_status_ok
 

@@ -3448,7 +3448,7 @@ class AdminDashboard(config.BaseWindow):
 
         def make_seg_btn(label, value):
             is_active = (self._rpt_mode.get() == value)
-            btn = tk.Button(
+            btn = Button(
                 view_tabs_frame,
                 text=label,
                 font=(config.FONT_FAMILY, 9, "bold") if is_active else (config.FONT_FAMILY, 9),
@@ -3456,14 +3456,12 @@ class AdminDashboard(config.BaseWindow):
                 fg="#FFFFFF" if is_active else "#475569",
                 activebackground="#173E73",
                 activeforeground="#FFFFFF",
-                bd=0,
+                corner_radius=6,
+                height=30,
                 cursor="hand2",
-                padx=14,
-                pady=6,
-                relief=tk.FLAT,
                 command=lambda v=value: self._switch_report_mode(v)
             )
-            btn.pack(side=tk.LEFT)
+            btn.pack(side=tk.LEFT, padx=2, pady=2)
             return btn
 
         self._rpt_btn_daily   = make_seg_btn("📅 Daily Report",   "daily")
@@ -3478,7 +3476,7 @@ class AdminDashboard(config.BaseWindow):
         self._rpt_ctrl_container.pack(side=tk.LEFT)
 
         def make_quick_pill(parent, text, cmd):
-            btn = tk.Button(
+            btn = Button(
                 parent,
                 text=text,
                 font=(config.FONT_FAMILY, 8, "bold"),
@@ -3486,16 +3484,13 @@ class AdminDashboard(config.BaseWindow):
                 fg="#334155",
                 activebackground="#E2E8F0",
                 activeforeground="#0F172A",
-                bd=1,
-                relief=tk.SOLID,
-                highlightbackground="#CBD5E1",
+                border_width=1,
+                border_color="#CBD5E1",
+                corner_radius=6,
+                height=26,
                 cursor="hand2",
-                padx=10,
-                pady=4,
                 command=cmd
             )
-            btn.bind("<Enter>", lambda e, b=btn: b.configure(bg="#E2E8F0", fg="#0F172A"))
-            btn.bind("<Leave>", lambda e, b=btn: b.configure(bg="#F8FAFC", fg="#334155"))
             btn.pack(side=tk.LEFT, padx=3)
             return btn
 
@@ -3558,7 +3553,7 @@ class AdminDashboard(config.BaseWindow):
         act_row = tk.Frame(toolbar_card, bg=config.COLOR_CARD_BG)
         act_row.pack(side=tk.RIGHT)
 
-        btn_export = tk.Button(
+        btn_export = Button(
             act_row,
             text="📊 Export Excel / CSV",
             font=(config.FONT_FAMILY, 9, "bold"),
@@ -3566,18 +3561,14 @@ class AdminDashboard(config.BaseWindow):
             fg="#FFFFFF",
             activebackground="#173E73",
             activeforeground="#FFFFFF",
-            bd=0,
-            relief=tk.FLAT,
+            corner_radius=6,
+            height=32,
             cursor="hand2",
-            padx=14,
-            pady=6,
             command=self.save_report_csv
         )
-        btn_export.bind("<Enter>", lambda e, b=btn_export: b.configure(bg="#173E73"))
-        btn_export.bind("<Leave>", lambda e, b=btn_export: b.configure(bg="#1E4F91"))
         btn_export.pack(side=tk.LEFT, padx=3)
 
-        btn_save_log = tk.Button(
+        btn_save_log = Button(
             act_row,
             text="💾 Save Log",
             font=(config.FONT_FAMILY, 9, "bold"),
@@ -3585,19 +3576,16 @@ class AdminDashboard(config.BaseWindow):
             fg="#1E4F91",
             activebackground="#EFF6FF",
             activeforeground="#1E4F91",
-            bd=1,
-            relief=tk.SOLID,
-            highlightbackground="#BFDBFE",
+            border_width=1,
+            border_color="#BFDBFE",
+            corner_radius=6,
+            height=32,
             cursor="hand2",
-            padx=12,
-            pady=5,
             command=self.save_report_txt
         )
-        btn_save_log.bind("<Enter>", lambda e, b=btn_save_log: b.configure(bg="#EFF6FF"))
-        btn_save_log.bind("<Leave>", lambda e, b=btn_save_log: b.configure(bg="#F8FAFC"))
         btn_save_log.pack(side=tk.LEFT, padx=3)
 
-        btn_refresh = tk.Button(
+        btn_refresh = Button(
             act_row,
             text="🔄 Refresh",
             font=(config.FONT_FAMILY, 9),
@@ -3605,16 +3593,13 @@ class AdminDashboard(config.BaseWindow):
             fg="#64748B",
             activebackground="#F1F5F9",
             activeforeground="#334155",
-            bd=1,
-            relief=tk.SOLID,
-            highlightbackground="#E2E8F0",
+            border_width=1,
+            border_color="#E2E8F0",
+            corner_radius=6,
+            height=32,
             cursor="hand2",
-            padx=10,
-            pady=5,
             command=self.load_report_text
         )
-        btn_refresh.bind("<Enter>", lambda e, b=btn_refresh: b.configure(bg="#F1F5F9", fg="#334155"))
-        btn_refresh.bind("<Leave>", lambda e, b=btn_refresh: b.configure(bg="#F8FAFC", fg="#64748B"))
         btn_refresh.pack(side=tk.LEFT, padx=3)
 
         # ─────────────────────────────────────────────────────────────
@@ -3668,7 +3653,7 @@ class AdminDashboard(config.BaseWindow):
 
         self._rpt_display_mode = tk.StringVar(value="table")
 
-        self.btn_view_table = tk.Button(
+        self.btn_view_table = Button(
             mode_toggle_frame,
             text="📑 Data Grid View",
             font=(config.FONT_FAMILY, 8, "bold"),
@@ -3676,15 +3661,14 @@ class AdminDashboard(config.BaseWindow):
             fg="#FFFFFF",
             activebackground="#173E73",
             activeforeground="#FFFFFF",
-            bd=0,
+            corner_radius=6,
+            height=26,
             cursor="hand2",
-            padx=12,
-            pady=4,
             command=lambda: self._set_report_display_mode("table")
         )
-        self.btn_view_table.pack(side=tk.LEFT)
+        self.btn_view_table.pack(side=tk.LEFT, padx=2, pady=2)
 
-        self.btn_view_text = tk.Button(
+        self.btn_view_text = Button(
             mode_toggle_frame,
             text="📄 Raw Print Log",
             font=(config.FONT_FAMILY, 8),
@@ -3692,13 +3676,12 @@ class AdminDashboard(config.BaseWindow):
             fg=config.COLOR_TEXT_MAIN,
             activebackground="#E2E8F0",
             activeforeground=config.COLOR_TEXT_MAIN,
-            bd=0,
+            corner_radius=6,
+            height=26,
             cursor="hand2",
-            padx=12,
-            pady=4,
             command=lambda: self._set_report_display_mode("text")
         )
-        self.btn_view_text.pack(side=tk.LEFT)
+        self.btn_view_text.pack(side=tk.LEFT, padx=2, pady=2)
 
         # ───────────────────────────────────────────────
         # VIEW 1: Modern Data Grid Table
