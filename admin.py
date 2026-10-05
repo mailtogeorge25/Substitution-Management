@@ -1489,9 +1489,16 @@ class AdminDashboard(config.BaseWindow):
             # Combined Elective Pill if applicable
             split_note = timetable.get_split_class_notes(cell_data.get("class_name"), cell_data.get("division"), subj)
             if split_note:
+                s_low = subj.lower()
+                if "english" in s_low:
+                    pill_txt = "⚡ Combined English (SCI+COM)"
+                elif any(k in s_low for k in ["physical", "pe", "sports", "pt"]):
+                    pill_txt = "⚡ Combined PE (SCI+COM)"
+                else:
+                    pill_txt = "⚡ Combined (+1 CS & COM)"
                 lbl_combo = tk.Label(
                     content,
-                    text="⚡ Combined (+1 CS & COM)",
+                    text=pill_txt,
                     font=(config.FONT_FAMILY, 6, "bold"),
                     fg="#6D28D9",
                     bg="#EDE9FE",

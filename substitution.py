@@ -297,7 +297,13 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
                     if tt_mod.is_senior_computer_elective(cs["class_name"], cs["division"], cs["subject"]):
                         c_existing = is_class_slot_substituted(sub_date_str, period, cs["class_name"], cs["division"], absent_teacher_id=absent_teacher_id, subject=cs["subject"])
                         if not c_existing:
-                            c_reason = f"⚡ Unified Substitute: Combined Senior Computer batch (+1 CS & +1 COM in Lab) with Class {class_name}-{division}."
+                            s_lower = (subject or "").lower()
+                            if "english" in s_lower:
+                                c_reason = f"⚡ Unified Substitute: Combined Class {class_name} Science & Commerce English batch with Class {class_name}-{division}."
+                            elif any(k in s_lower for k in ["physical", "pe", "sports", "pt"]):
+                                c_reason = f"⚡ Unified Substitute: Combined Class {class_name} Science & Commerce PE batch on Ground with Class {class_name}-{division}."
+                            else:
+                                c_reason = f"⚡ Unified Substitute: Combined Senior Computer batch (+1 CS & +1 COM in Lab) with Class {class_name}-{division}."
                             database.execute_query(
                                 "INSERT INTO substitutions (sub_date, period, class_name, division, subject, absent_teacher_id, substitute_teacher_id, status, assigned_by, reason_assigned) VALUES (%s, %s, %s, %s, %s, %s, %s, 'CONFIRMED', %s, %s)",
                                 (sub_date_str, period, cs["class_name"], cs["division"], cs["subject"], absent_teacher_id, substitute_teacher_id, assigned_by, c_reason)

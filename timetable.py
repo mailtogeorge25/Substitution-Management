@@ -13,49 +13,69 @@ def is_shared_facility(room_name):
     rn = room_name.strip().lower()
     return any(sf in rn for sf in SHARED_FACILITIES)
 
-def is_senior_computer_elective(class_name, division, subject):
+def is_senior_combined_subject(class_name, division, subject):
     """
-    Identifies senior secondary Computer Science / IT / IP elective classes:
-    - Class 11 Science (11-SCI) Computer Science / IT
-    - Class 11 Commerce (11-COM) Computer Science / IT / Commerce Computer
-    - Class 12 Science (12-SCI) Computer Science / IT
+    Identifies senior secondary subjects that are taken as combined/joint sessions across Science & Commerce:
+    - English: Class 11/12 Science & Commerce attend completely together.
+    - Physical Education: Class 11/12 Science & Commerce attend completely together (on Ground).
+    - Computer Science / IT: 11-SCI Computer + 11-COM in Lab, with 11-SCI Bio split.
     """
     if str(class_name) in ["11", "12"]:
         sub_norm = (subject or "").strip().lower()
+        if "english" in sub_norm:
+            return True
+        if any(k in sub_norm for k in ["physical education", "pe", "sports", "games", "pt"]):
+            return True
         if any(k in sub_norm for k in ["computer", "it", "informatics", "ip"]):
             return True
     return False
 
+def is_senior_computer_elective(class_name, division, subject):
+    """Compatibility alias for senior combined subjects."""
+    return is_senior_combined_subject(class_name, division, subject)
+
 def get_split_class_notes(class_name, division, subject, day=None, period=None):
     """
-    Returns student movement and batch combining notes for split elective classes:
-    - Class 11 Science: Biology students move to Bio Lab; Computer students combine with whole 11-COM.
-    - Class 11 Commerce: Combines with 11-SCI Computer in Computer Lab.
-    - Class 12 Science: Senior Computer Lab session.
+    Returns student movement and batch combining notes for senior classes:
+    - English: Science & Commerce attend completely together.
+    - Physical Education: Science & Commerce attend completely together on Ground.
+    - Computer / Biology: Computer students combine with Commerce; Bio students move to Bio Lab.
     """
     c_str = str(class_name).strip()
     d_str = str(division).strip().upper()
     sub_norm = (subject or "").strip().lower()
 
-    if c_str == "11" and d_str == "SCI":
-        if any(k in sub_norm for k in ["computer", "it", "ip"]):
-            return "⚡ Combined Elective: 11-SCI Computer students combine with whole 11-COM in Lab. (11-SCI Biology students move to Bio Lab)."
-        if "bio" in sub_norm:
-            return "⚡ Split Elective: Biology students move to Bio Lab. (Computer students combine with 11-COM in Lab)."
-    elif c_str == "11" and d_str == "COM":
-        if any(k in sub_norm for k in ["computer", "it", "ip"]) or "comp" in sub_norm:
-            return "⚡ Combined Elective: Whole 11-COM combines with 11-SCI Computer students in Computer Lab."
-    elif c_str == "12" and d_str == "SCI":
-        if any(k in sub_norm for k in ["computer", "it", "ip"]):
-            return "⚡ Senior Computer Lab Session (Combined Senior Lab with +1 Computer students in Lab)."
+    if c_str in ["11", "12"]:
+        # 1. English joint attendance
+        if "english" in sub_norm:
+            return f"⚡ Combined Class: Class {c_str} Science & Class {c_str} Commerce attend English completely together."
+
+        # 2. Physical Education joint attendance
+        if any(k in sub_norm for k in ["physical education", "pe", "sports", "games", "pt"]):
+            return f"⚡ Combined PE Class: Class {c_str} Science & Class {c_str} Commerce attend Physical Education completely together on Ground."
+
+        # 3. Computer Science / Biology Elective Split in Class 11
+        if c_str == "11" and d_str == "SCI":
+            if any(k in sub_norm for k in ["computer", "it", "ip"]):
+                return "⚡ Combined Elective: 11-SCI Computer students combine with whole 11-COM in Lab. (11-SCI Biology students move to Bio Lab)."
+            if "bio" in sub_norm:
+                return "⚡ Split Elective: Biology students move to Bio Lab. (Computer students combine with 11-COM in Lab)."
+        elif c_str == "11" and d_str == "COM":
+            if any(k in sub_norm for k in ["computer", "it", "ip"]) or "comp" in sub_norm:
+                return "⚡ Combined Elective: Whole 11-COM combines with 11-SCI Computer students in Computer Lab."
+        elif c_str == "12" and d_str == "SCI":
+            if any(k in sub_norm for k in ["computer", "it", "ip"]):
+                return "⚡ Senior Computer Lab Session (Combined Senior Lab with +1 Computer students in Lab)."
+
     return None
 
 def is_valid_combined_session(teacher_id, day, period, class_name, division, subject, room_no="Main Building", exclude_timetable_id=None):
     """
     Determines if an existing class for this teacher in (day, period) is an allowable combined class session.
     Allows:
-    - Senior Computer Electives: 11-SCI (Computer) + 11-COM (Computer) and/or 12-SCI (Computer)
-      taken by the same teacher in the Computer Lab/room.
+    - English: 11-SCI + 11-COM or 12-SCI + 12-COM attending completely together.
+    - Physical Education: 11-SCI + 11-COM or 12-SCI + 12-COM attending completely together on Ground.
+    - Senior Computer Electives: 11-SCI (Computer) + 11-COM (Computer) and/or 12-SCI (Computer) in Lab.
     """
     sql = "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s"
     params = [teacher_id, day, period]
@@ -67,18 +87,35 @@ def is_valid_combined_session(teacher_id, day, period, class_name, division, sub
     if not existing_slots:
         return True, "No conflict"
 
-    is_new_senior_cs = is_senior_computer_elective(class_name, division, subject)
+    is_new_combined = is_senior_combined_subject(class_name, division, subject)
 
     for s in existing_slots:
         # If identical class and division already has this subject, it's a duplicate
         if s["class_name"] == class_name and s["division"] == division and s["subject"].strip().lower() == subject.strip().lower():
             return False, f"Class {class_name}-{division} already has {subject} in Period {period} on {day}."
 
-        is_existing_senior_cs = is_senior_computer_elective(s["class_name"], s["division"], s["subject"])
+        is_existing_combined = is_senior_combined_subject(s["class_name"], s["division"], s["subject"])
 
-        # Allow senior computer elective combination across 11-SCI, 11-COM, 12-SCI
-        if is_new_senior_cs and is_existing_senior_cs:
-            continue
+        # Allow senior combined subjects across Science & Commerce in the same grade
+        if is_new_combined and is_existing_combined and str(s["class_name"]) == str(class_name):
+            s_norm = s["subject"].strip().lower()
+            new_norm = subject.strip().lower()
+            # 1. Both English
+            if "english" in s_norm and "english" in new_norm:
+                continue
+            # 2. Both Physical Education
+            if any(k in s_norm for k in ["physical", "pe", "sports", "pt"]) and any(k in new_norm for k in ["physical", "pe", "sports", "pt"]):
+                continue
+            # 3. Both Computer Elective
+            if any(k in s_norm for k in ["computer", "it", "ip"]) and any(k in new_norm for k in ["computer", "it", "ip"]):
+                continue
+
+        # Allow senior lab sharing between 11 and 12 for Computer Science
+        if is_new_combined and is_existing_combined:
+            s_norm = s["subject"].strip().lower()
+            new_norm = subject.strip().lower()
+            if any(k in s_norm for k in ["computer", "it", "ip"]) and any(k in new_norm for k in ["computer", "it", "ip"]):
+                continue
 
         # Otherwise it is a real double-booking conflict
         t_info = database.fetch_one("SELECT name FROM teachers WHERE teacher_id = %s", (teacher_id,))
