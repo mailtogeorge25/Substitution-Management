@@ -173,11 +173,11 @@
   <div class="login-container">
     <div class="card">
       <div class="brand-badge">
-        <span>🏫</span> GOOD SHEPHERD'S CENTRAL SCHOOL • Teacher Portal
+        <span>🏫</span> GOOD SHEPHERD'S CENTRAL SCHOOL • Faculty &amp; Principal Portal
       </div>
 
-      <div class="card-title">Teacher Sign In</div>
-      <div class="card-subtitle">Enter your Teacher ID or Username and Password to access your daily schedule and substitutions.</div>
+      <div class="card-title">Portal Sign In</div>
+      <div class="card-subtitle">Sign in with your Principal or Teacher account to view daily schedules, substitution duties, and institutional reports.</div>
 
       {% if error %}
       <div class="alert-error">
@@ -188,9 +188,9 @@
 
       <form method="POST" action="/login" autocomplete="on">
         <div class="form-group">
-          <label for="username">Teacher ID or Username</label>
+          <label for="username">Username or Staff ID</label>
           <div class="input-wrapper">
-            <input type="text" id="username" name="username" placeholder="e.g. T001 or Username" required autofocus autocapitalize="none">
+            <input type="text" id="username" name="username" placeholder="e.g. principal, hod, or Teacher ID (T001)" required autofocus autocapitalize="none">
           </div>
         </div>
 

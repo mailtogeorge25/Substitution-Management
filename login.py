@@ -320,9 +320,8 @@ class LoginScreen(config.BaseWindow):
             pill_container.pack_propagate(False)
 
             roles = [
-                ("Admin", "ADMIN"),
-                ("Teacher", "TEACHER"),
-                ("Principal", "HOD / PRINCIPAL")
+                ("Administrator", "ADMIN"),
+                ("Principal / HOD", "HOD / PRINCIPAL")
             ]
 
             def select_role(role_code):
@@ -341,14 +340,11 @@ class LoginScreen(config.BaseWindow):
                             font=ctk.CTkFont(family=FONT_FAMILY, size=9, weight="normal")
                         )
 
-                if role_code == "TEACHER":
-                    self.ent_user.configure(placeholder_text="👤  e.g. T026 or username")
-                else:
-                    self.ent_user.configure(placeholder_text="👤  Username or Staff ID")
+                self.ent_user.configure(placeholder_text="👤  Username or ID")
 
             for idx, (label_txt, r_code) in enumerate(roles):
-                if idx == 2:
-                    # Subtle vertical separator line between Teacher and Principal
+                if idx == 1:
+                    # Subtle vertical separator line between Admin and Principal
                     ctk.CTkFrame(pill_container, fg_color="#CBD5E1", width=1, height=18).pack(side="left", pady=8)
 
                 is_active = (r_code == "ADMIN")
@@ -545,35 +541,50 @@ class LoginScreen(config.BaseWindow):
         )
 
         if not user:
-            # Also check teachers table directly by username or teacher_id if logging in as teacher
+            # Check if username belongs to teacher in teachers table
             teacher = database.fetch_one(
                 "SELECT * FROM teachers WHERE (username = %s OR teacher_id = %s) AND password = %s",
                 (username, username, password)
             )
-            if teacher and "TEACHER" in selected_role:
-                user = {
-                    "user_id": 0,
-                    "username": teacher["username"],
-                    "password": teacher["password"],
-                    "role": "TEACHER",
-                    "teacher_id": teacher["teacher_id"]
-                }
+            if teacher:
+                messagebox.showinfo(
+                    "Teacher Portal Notice",
+                    f"Welcome {teacher['name']}!\n\nFaculty and Teachers must sign in through the Teacher Web Portal on mobile or browser.\n\nThis desktop software is reserved exclusively for School Administration and the Principal.",
+                    parent=self
+                )
+                return
 
-        if not user:
             messagebox.showerror("Login Failed", "Invalid Username or Password. Please try again.", parent=self)
             return
 
-        # Role mismatch validation
-        mapped_role = "HOD" if "HOD" in selected_role else selected_role
-        if user["role"] != mapped_role and user["role"] != "ADMIN":
-            messagebox.showwarning("Role Mismatch", f"User '{username}' is registered as {user['role']}. Please select the correct role.", parent=self)
+        # If user account is registered as TEACHER, direct to web portal
+        if user.get("role") == "TEACHER":
+            messagebox.showinfo(
+                "Teacher Portal Notice",
+                "Faculty and Teachers must sign in through the Teacher Web Portal on mobile or browser.\n\nThis desktop software is reserved exclusively for School Administration and the Principal.",
+                parent=self
+            )
             return
+
+        # Role validation for ADMIN or PRINCIPAL / HOD
+        user_role = user.get("role", "").upper()
+        if "HOD" in selected_role or "PRINCIPAL" in selected_role:
+            if user_role not in ("HOD", "PRINCIPAL", "ADMIN"):
+                messagebox.showwarning("Role Mismatch", f"User '{username}' is registered as {user_role}. Please select Administrator.", parent=self)
+                return
+        elif selected_role == "ADMIN":
+            if user_role != "ADMIN":
+                messagebox.showwarning("Role Mismatch", f"User '{username}' is registered as {user_role}. Please select Principal / HOD.", parent=self)
+                return
+
+        # Normalize role for routing
+        effective_role = "PRINCIPAL" if user_role in ("HOD", "PRINCIPAL") else user_role
 
         # Success - destroy login and trigger callback
         user_info = {
             "user_id": user["user_id"],
             "username": user["username"],
-            "role": user["role"],
+            "role": effective_role,
             "teacher_id": user.get("teacher_id")
         }
         self.destroy()

@@ -38,10 +38,10 @@ class ApplicationManager:
 
         if role == "ADMIN":
             self.current_window = AdminDashboard(user_info, on_logout=self.show_login)
+        elif role in ("HOD", "PRINCIPAL"):
+            self.current_window = HODDashboard(user_info, on_logout=self.show_login)
         elif role == "TEACHER":
             self.current_window = TeacherDashboard(user_info, on_logout=self.show_login)
-        elif role == "HOD":
-            self.current_window = HODDashboard(user_info, on_logout=self.show_login)
         else:
             messagebox.showerror("Role Error", f"Unknown user role: {role}")
             self.show_login()

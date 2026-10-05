@@ -15,19 +15,31 @@ app.permanent_session_lifetime = datetime.timedelta(days=30)
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if "teacher_id" not in session:
+        if "teacher_id" not in session and not session.get("is_principal"):
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return decorated_function
+
+def principal_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get("is_principal"):
             return redirect(url_for("login"))
         return f(*args, **kwargs)
     return decorated_function
 
 @app.route("/")
 def index():
+    if session.get("is_principal"):
+        return redirect(url_for("principal_dashboard"))
     if "teacher_id" in session:
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if session.get("is_principal"):
+        return redirect(url_for("principal_dashboard"))
     if "teacher_id" in session:
         return redirect(url_for("dashboard"))
 
@@ -37,24 +49,26 @@ def login():
         password = request.form.get("password", "").strip()
 
         if not username or not password:
-            error = "Please enter both Teacher ID/Username and Password."
+            error = "Please enter both Username/Teacher ID and Password."
             return render_template("login.html", error=error)
 
-        # Disallow administrative logins on the teacher web portal
-        if username.lower() in ("admin", "hod", "principal"):
-            error = "This web portal is for faculty and teachers only. School administrators must use the desktop application."
-            return render_template("login.html", error=error)
-
-        # 1. Check users table for registered teachers
+        # 1. Check users table (for Admin, Principal/HOD, or registered accounts)
         user_row = database.fetch_one(
             "SELECT * FROM users WHERE LOWER(username) = LOWER(%s) AND password = %s",
             (username, password)
         )
         teacher = None
+
         if user_row:
-            if user_row.get("role") in ("ADMIN", "HOD"):
-                error = "This web portal is for faculty and teachers only. School administrators must use the desktop application."
-                return render_template("login.html", error=error)
+            u_role = user_row.get("role", "").upper()
+            if u_role in ("HOD", "PRINCIPAL", "ADMIN"):
+                session.permanent = True
+                session["user_role"] = u_role
+                session["is_principal"] = True
+                session["username"] = user_row["username"]
+                session["user_name"] = "Principal Office"
+                return redirect(url_for("principal_dashboard"))
+
             if user_row.get("teacher_id"):
                 teacher = database.fetch_one(
                     "SELECT * FROM teachers WHERE teacher_id = %s",
@@ -74,13 +88,14 @@ def login():
                 return render_template("login.html", error=error)
 
             session.permanent = True
+            session["user_role"] = "TEACHER"
             session["teacher_id"] = teacher["teacher_id"]
             session["teacher_name"] = teacher["name"]
             session["teacher_subject"] = teacher["subject"]
             session["username"] = teacher.get("username", username)
             return redirect(url_for("dashboard"))
         else:
-            error = "Invalid Teacher ID/Username or Password. Please try again."
+            error = "Invalid Username/Teacher ID or Password. Please try again."
 
     return render_template("login.html", error=error)
 
@@ -88,6 +103,112 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+@app.route("/principal")
+@principal_required
+def principal_dashboard():
+    """Executive Principal Dashboard: Master substitution board, leave registry, and analytics."""
+    target_date = request.args.get("date", "").strip()
+    today_dt = datetime.date.today()
+    if not target_date:
+        target_date = today_dt.strftime("%Y-%m-%d")
+
+    try:
+        current_dt = datetime.datetime.strptime(target_date, "%Y-%m-%d").date()
+    except ValueError:
+        current_dt = today_dt
+        target_date = current_dt.strftime("%Y-%m-%d")
+
+    yesterday_date = (current_dt - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    tomorrow_date = (current_dt + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    today_date = today_dt.strftime("%Y-%m-%d")
+    display_date_str = current_dt.strftime("%A, %d %B %Y")
+
+    all_teachers = database.fetch_all("SELECT * FROM teachers WHERE status = 'ACTIVE'") or []
+    total_faculty_count = len(all_teachers)
+
+    leaves = database.fetch_all("""
+        SELECT l.*, t.name as teacher_name, t.subject
+        FROM leave_records l
+        JOIN teachers t ON l.teacher_id = t.teacher_id
+        WHERE l.leave_date = %s
+        ORDER BY t.name ASC
+    """, (target_date,)) or []
+
+    faculty_absent_count = len(leaves)
+    faculty_present_count = max(0, total_faculty_count - faculty_absent_count)
+    attendance_rate = round((faculty_present_count / total_faculty_count * 100), 1) if total_faculty_count else 100.0
+
+    substitutions = substitution.get_substitutions_by_date(target_date) or []
+    substitutions_count = len(substitutions)
+
+    workload_tally = {}
+    for s in substitutions:
+        tid = s.get("substitute_teacher_id")
+        tname = s.get("substitute_teacher_name", tid)
+        tsubj = s.get("substitute_subject", "")
+        c_label = f"{s.get('class_name')}-{s.get('division')}"
+        if tid not in workload_tally:
+            workload_tally[tid] = {"name": tname, "subject": tsubj, "count": 0, "classes": []}
+        workload_tally[tid]["count"] += 1
+        if c_label not in workload_tally[tid]["classes"]:
+            workload_tally[tid]["classes"].append(c_label)
+
+    timings = {
+        1: "08:30 AM - 09:15 AM",
+        2: "09:15 AM - 09:55 AM",
+        3: "10:10 AM - 10:50 AM",
+        4: "10:50 AM - 11:30 AM",
+        5: "11:30 AM - 12:10 PM",
+        6: "12:40 PM - 01:20 PM",
+        7: "01:20 PM - 02:00 PM",
+        8: "02:00 PM - 02:40 PM",
+        9: "02:40 PM - 03:20 PM"
+    }
+
+    coverage_rate = 100.0 if substitutions_count > 0 or faculty_absent_count == 0 else 0.0
+
+    return render_template(
+        "principal_dashboard.html",
+        target_date=target_date,
+        today_date=today_date,
+        yesterday_date=yesterday_date,
+        tomorrow_date=tomorrow_date,
+        display_date_str=display_date_str,
+        total_faculty_count=total_faculty_count,
+        faculty_absent_count=faculty_absent_count,
+        faculty_present_count=faculty_present_count,
+        attendance_rate=attendance_rate,
+        substitutions=substitutions,
+        substitutions_count=substitutions_count,
+        coverage_rate=coverage_rate,
+        uncovered_count=0,
+        leaves=leaves,
+        workload_tally=workload_tally,
+        timings=timings
+    )
+
+@app.route("/principal/export-csv")
+@principal_required
+def export_principal_csv():
+    """One-click download of official institution CSV report for the selected date."""
+    target_date = request.args.get("date", "").strip() or datetime.date.today().strftime("%Y-%m-%d")
+    import tempfile
+    import reports
+    from flask import send_file
+
+    with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as tmp:
+        tmp_path = tmp.name
+
+    success, msg = reports.export_substitution_report_csv(target_date, tmp_path)
+    if success and os.path.exists(tmp_path):
+        return send_file(
+            tmp_path,
+            as_attachment=True,
+            download_name=f"GSCS_Substitution_Report_{target_date}.csv",
+            mimetype="text/csv"
+        )
+    return "Failed to generate report", 500
 
 @app.route("/dashboard")
 @login_required

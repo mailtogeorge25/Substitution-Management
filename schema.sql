@@ -182,6 +182,7 @@ INSERT INTO `teachers` (`teacher_id`, `name`, `username`, `password`, `subject`,
 INSERT INTO `users` (`user_id`, `username`, `password`, `role`, `teacher_id`) VALUES
 (1, 'admin', 'admin123', 'ADMIN', NULL),
 (2, 'hod', 'hod123', 'HOD', NULL),
+(3, 'principal', 'principal123', 'PRINCIPAL', NULL),
 (20, 'Aagi', 'Aagi@123', 'TEACHER', 'T001'),
 (21, 'Aiswarya', 'Aiswarya@123', 'TEACHER', 'T002'),
 (22, 'Aleena Paul', 'Aleena@123', 'TEACHER', 'T003'),
