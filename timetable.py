@@ -13,18 +13,89 @@ def is_shared_facility(room_name):
     rn = room_name.strip().lower()
     return any(sf in rn for sf in SHARED_FACILITIES)
 
+def is_senior_computer_elective(class_name, division, subject):
+    """
+    Identifies senior secondary Computer Science / IT / IP elective classes:
+    - Class 11 Science (11-SCI) Computer Science / IT
+    - Class 11 Commerce (11-COM) Computer Science / IT / Commerce Computer
+    - Class 12 Science (12-SCI) Computer Science / IT
+    """
+    if str(class_name) in ["11", "12"]:
+        sub_norm = (subject or "").strip().lower()
+        if any(k in sub_norm for k in ["computer", "it", "informatics", "ip"]):
+            return True
+    return False
+
+def get_split_class_notes(class_name, division, subject, day=None, period=None):
+    """
+    Returns student movement and batch combining notes for split elective classes:
+    - Class 11 Science: Biology students move to Bio Lab; Computer students combine with whole 11-COM.
+    - Class 11 Commerce: Combines with 11-SCI Computer in Computer Lab.
+    - Class 12 Science: Senior Computer Lab session.
+    """
+    c_str = str(class_name).strip()
+    d_str = str(division).strip().upper()
+    sub_norm = (subject or "").strip().lower()
+
+    if c_str == "11" and d_str == "SCI":
+        if any(k in sub_norm for k in ["computer", "it", "ip"]):
+            return "⚡ Combined Elective: 11-SCI Computer students combine with whole 11-COM in Lab. (11-SCI Biology students move to Bio Lab)."
+        if "bio" in sub_norm:
+            return "⚡ Split Elective: Biology students move to Bio Lab. (Computer students combine with 11-COM in Lab)."
+    elif c_str == "11" and d_str == "COM":
+        if any(k in sub_norm for k in ["computer", "it", "ip"]) or "comp" in sub_norm:
+            return "⚡ Combined Elective: Whole 11-COM combines with 11-SCI Computer students in Computer Lab."
+    elif c_str == "12" and d_str == "SCI":
+        if any(k in sub_norm for k in ["computer", "it", "ip"]):
+            return "⚡ Senior Computer Lab Session (Combined Senior Lab with +1 Computer students in Lab)."
+    return None
+
+def is_valid_combined_session(teacher_id, day, period, class_name, division, subject, room_no="Main Building", exclude_timetable_id=None):
+    """
+    Determines if an existing class for this teacher in (day, period) is an allowable combined class session.
+    Allows:
+    - Senior Computer Electives: 11-SCI (Computer) + 11-COM (Computer) and/or 12-SCI (Computer)
+      taken by the same teacher in the Computer Lab/room.
+    """
+    sql = "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s"
+    params = [teacher_id, day, period]
+    if exclude_timetable_id:
+        sql += " AND timetable_id != %s"
+        params.append(exclude_timetable_id)
+
+    existing_slots = database.fetch_all(sql, tuple(params))
+    if not existing_slots:
+        return True, "No conflict"
+
+    is_new_senior_cs = is_senior_computer_elective(class_name, division, subject)
+
+    for s in existing_slots:
+        # If identical class and division already has this subject, it's a duplicate
+        if s["class_name"] == class_name and s["division"] == division and s["subject"].strip().lower() == subject.strip().lower():
+            return False, f"Class {class_name}-{division} already has {subject} in Period {period} on {day}."
+
+        is_existing_senior_cs = is_senior_computer_elective(s["class_name"], s["division"], s["subject"])
+
+        # Allow senior computer elective combination across 11-SCI, 11-COM, 12-SCI
+        if is_new_senior_cs and is_existing_senior_cs:
+            continue
+
+        # Otherwise it is a real double-booking conflict
+        t_info = database.fetch_one("SELECT name FROM teachers WHERE teacher_id = %s", (teacher_id,))
+        tname = t_info["name"] if t_info else teacher_id
+        return False, f"Teacher conflict: {tname} is already assigned to {s['subject']} ({s['class_name']}-{s['division']}) in Period {period} on {day}."
+
+    return True, "Valid combined session"
+
 def add_timetable_entry(teacher_id, day, period, class_name, division, subject, room_no="Main Building"):
-    """Add a new timetable slot with conflict checking and parallel elective support."""
+    """Add a new timetable slot with conflict checking, parallel elective and combined batch support."""
     subject = subject.strip() if subject else ""
     room_no = room_no.strip() if room_no else "Main Building"
 
-    # Check if teacher is already busy in this slot (teacher can never be double-booked)
-    existing_t = database.fetch_one(
-        "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s",
-        (teacher_id, day, period)
-    )
-    if existing_t:
-        return False, f"Teacher {teacher_id} already has a class in Period {period} on {day}."
+    # Teacher collision check with allowable combined session exemption
+    is_valid_t, t_msg = is_valid_combined_session(teacher_id, day, period, class_name, division, subject, room_no)
+    if not is_valid_t:
+        return False, t_msg
 
     # Check if class already has the exact same subject in this period
     existing_sub = database.fetch_one(
@@ -34,16 +105,21 @@ def add_timetable_entry(teacher_id, day, period, class_name, division, subject, 
     if existing_sub:
         return False, f"Class {class_name}-{division} already has {subject} scheduled in Period {period} on {day}."
 
-    # Room collision check (exempt outdoor and shared multi-batch facilities)
+    # Room collision check (exempt outdoor/shared facilities and combined sessions sharing room)
     if not is_shared_facility(room_no):
-        existing_room = database.fetch_one(
+        existing_rooms = database.fetch_all(
             "SELECT * FROM timetable WHERE day = %s AND period = %s AND LOWER(room_no) = %s",
             (day, period, room_no.lower())
         )
-        if existing_room:
-            # If the room collision is with the same class section (parallel elective), explain clearly
+        for existing_room in existing_rooms:
+            # Allow sharing room if this is the same teacher taking the combined senior computer batch
+            if existing_room["teacher_id"] == teacher_id and is_senior_computer_elective(class_name, division, subject) and is_senior_computer_elective(existing_room["class_name"], existing_room["division"], existing_room["subject"]):
+                continue
+
+            # If room collision is with the same class section (parallel elective), guide teacher to assign separate room
             if existing_room['class_name'] == class_name and existing_room['division'] == division:
                 return False, f"Room notice: Room '{room_no}' is already assigned to {existing_room['subject']} for Class {class_name}-{division}. For parallel electives, please assign a distinct room (e.g. Computer Lab, Ground, Room {class_name}02)."
+
             return False, f"Room conflict: Room '{room_no}' is already occupied by {existing_room['subject']} (Class {existing_room['class_name']}-{existing_room['division']}) in Period {period} on {day}."
 
     sql = """
@@ -52,21 +128,20 @@ def add_timetable_entry(teacher_id, day, period, class_name, division, subject, 
     """
     success, result = database.execute_query(sql, (teacher_id, day, period, class_name, division, subject, room_no))
     if success:
-        return True, "Timetable entry added successfully."
+        note = get_split_class_notes(class_name, division, subject)
+        msg_suffix = f"\n\n{note}" if note else ""
+        return True, f"Timetable entry added successfully.{msg_suffix}"
     return False, f"Database error: {result}"
 
 def update_timetable_entry(timetable_id, teacher_id, day, period, class_name, division, subject, room_no="Main Building"):
-    """Update an existing timetable entry with conflict checking."""
+    """Update an existing timetable entry with conflict checking and combined batch support."""
     subject = subject.strip() if subject else ""
     room_no = room_no.strip() if room_no else "Main Building"
 
-    # Teacher conflict check
-    existing_t = database.fetch_one(
-        "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s AND timetable_id != %s",
-        (teacher_id, day, period, timetable_id)
-    )
-    if existing_t:
-        return False, f"Teacher {teacher_id} already has a class in Period {period} on {day}."
+    # Teacher conflict check with allowable combined session exemption
+    is_valid_t, t_msg = is_valid_combined_session(teacher_id, day, period, class_name, division, subject, room_no, exclude_timetable_id=timetable_id)
+    if not is_valid_t:
+        return False, t_msg
 
     # Duplicate subject check in same class-period
     existing_sub = database.fetch_one(
@@ -76,15 +151,19 @@ def update_timetable_entry(timetable_id, teacher_id, day, period, class_name, di
     if existing_sub:
         return False, f"Class {class_name}-{division} already has {subject} scheduled in Period {period} on {day}."
 
-    # Room collision check (exempt outdoor and shared multi-batch facilities)
+    # Room collision check (exempt outdoor/shared facilities and combined sessions sharing room)
     if not is_shared_facility(room_no):
-        existing_room = database.fetch_one(
+        existing_rooms = database.fetch_all(
             "SELECT * FROM timetable WHERE day = %s AND period = %s AND LOWER(room_no) = %s AND timetable_id != %s",
             (day, period, room_no.lower(), timetable_id)
         )
-        if existing_room:
+        for existing_room in existing_rooms:
+            if existing_room["teacher_id"] == teacher_id and is_senior_computer_elective(class_name, division, subject) and is_senior_computer_elective(existing_room["class_name"], existing_room["division"], existing_room["subject"]):
+                continue
+
             if existing_room['class_name'] == class_name and existing_room['division'] == division:
                 return False, f"Room notice: Room '{room_no}' is already assigned to {existing_room['subject']} for Class {class_name}-{division}. For parallel electives, please assign a distinct room (e.g. Computer Lab, Ground, Room {class_name}02)."
+
             return False, f"Room conflict: Room '{room_no}' is already occupied by {existing_room['subject']} (Class {existing_room['class_name']}-{existing_room['division']}) in Period {period} on {day}."
 
     sql = """

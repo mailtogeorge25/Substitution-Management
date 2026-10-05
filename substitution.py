@@ -60,7 +60,14 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             (tid, sub_date_str, period)
         )
         if existing_sub:
-            continue
+            import timetable as tt_mod
+            is_combined_cand = (
+                tt_mod.is_senior_computer_elective(class_name, division, subject) and
+                tt_mod.is_senior_computer_elective(existing_sub["class_name"], existing_sub["division"], existing_sub["subject"]) and
+                existing_sub.get("absent_teacher_id") == absent_teacher_id
+            )
+            if not is_combined_cand:
+                continue
 
         # --- CANDIDATE IS COMPLETELY FREE & NON-OVERLAPPING ---
         score = 0
@@ -149,8 +156,8 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
 
     return candidates
 
-def check_substitution_conflict(substitute_teacher_id, sub_date_str, period):
-    """Enforces strict non-overlapping validation before confirming a substitute."""
+def check_substitution_conflict(substitute_teacher_id, sub_date_str, period, class_name=None, division=None, subject=None, absent_teacher_id=None):
+    """Enforces strict non-overlapping validation before confirming a substitute, with allowable unified substitute for combined senior batches."""
     # 1. Absent / On Leave Check
     if leave.is_teacher_on_leave(substitute_teacher_id, sub_date_str):
         return True, "Selected teacher is marked absent / on leave for this date."
@@ -175,6 +182,13 @@ def check_substitution_conflict(substitute_teacher_id, sub_date_str, period):
         (substitute_teacher_id, sub_date_str, period)
     )
     if existing_sub:
+        import timetable as tt_mod
+        if class_name and subject:
+            # Allow unified substitute across combined senior computer batch (e.g. 11-SCI Computer + 11-COM in Lab)
+            if (tt_mod.is_senior_computer_elective(class_name, division, subject) and
+                tt_mod.is_senior_computer_elective(existing_sub["class_name"], existing_sub["division"], existing_sub["subject"]) and
+                (absent_teacher_id is None or existing_sub.get("absent_teacher_id") == absent_teacher_id)):
+                return False, "Allowed unified substitute for combined senior elective."
         return True, f"Overlap Conflict: Teacher is already assigned to substitute in Class {existing_sub['class_name']}-{existing_sub['division']} during Period {period}."
 
     return False, "No conflict detected."
@@ -225,6 +239,7 @@ def get_class_substitutions_today(sub_date_str, class_name, division):
 def confirm_substitution(sub_date_str, period, class_name, division, subject, absent_teacher_id, substitute_teacher_id, reason_assigned, assigned_by="ADMIN", allow_reassign=False):
     """
     Validates non-overlap constraints and records a confirmed substitution in MySQL.
+    Automatically coordinates unified substitute for combined senior elective batches (e.g. 11-SCI CS + 11-COM in Lab).
 
     STRICT GUARANTEE:
     Once a class slot for an absent teacher/subject is substituted, it CANNOT be substituted again unless explicitly cancelled/reassigned.
@@ -243,8 +258,11 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
             prev_sub = today_subs_other[0]
             return False, f"Rule Enforced: Class {class_name}-{division} has already received a substitution today (Period {prev_sub['period']} by {prev_sub['substitute_teacher_name']}). Once a class is substituted, it cannot be substituted again today."
 
-    # 3. Check teacher conflicts
-    has_conflict, error_msg = check_substitution_conflict(substitute_teacher_id, sub_date_str, period)
+    # 3. Check teacher conflicts with combined elective exemption
+    has_conflict, error_msg = check_substitution_conflict(
+        substitute_teacher_id, sub_date_str, period,
+        class_name=class_name, division=division, subject=subject, absent_teacher_id=absent_teacher_id
+    )
     if has_conflict:
         return False, error_msg
 
@@ -265,6 +283,28 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
     )
 
     if success:
+        # 5. Auto-sync unified substitute for paired combined elective slot (e.g. 11-SCI CS + 11-COM in Lab)
+        import timetable as tt_mod
+        if tt_mod.is_senior_computer_elective(class_name, division, subject):
+            try:
+                dt = datetime.datetime.strptime(sub_date_str, "%Y-%m-%d")
+                day_name = dt.strftime("%A")
+                companion_slots = database.fetch_all(
+                    "SELECT * FROM timetable WHERE teacher_id = %s AND day = %s AND period = %s AND NOT (class_name = %s AND division = %s)",
+                    (absent_teacher_id, day_name, period, class_name, division)
+                )
+                for cs in companion_slots:
+                    if tt_mod.is_senior_computer_elective(cs["class_name"], cs["division"], cs["subject"]):
+                        c_existing = is_class_slot_substituted(sub_date_str, period, cs["class_name"], cs["division"], absent_teacher_id=absent_teacher_id, subject=cs["subject"])
+                        if not c_existing:
+                            c_reason = f"⚡ Unified Substitute: Combined Senior Computer batch (+1 CS & +1 COM in Lab) with Class {class_name}-{division}."
+                            database.execute_query(
+                                "INSERT INTO substitutions (sub_date, period, class_name, division, subject, absent_teacher_id, substitute_teacher_id, status, assigned_by, reason_assigned) VALUES (%s, %s, %s, %s, %s, %s, %s, 'CONFIRMED', %s, %s)",
+                                (sub_date_str, period, cs["class_name"], cs["division"], cs["subject"], absent_teacher_id, substitute_teacher_id, assigned_by, c_reason)
+                            )
+            except Exception:
+                pass
+
         return True, "Substitution confirmed successfully."
     return False, f"Database error: {result}"
 
@@ -322,7 +362,9 @@ def auto_assign_all_substitutions_for_date(sub_date_str, target_absent_teacher_i
         existing_sub = is_class_slot_substituted(sub_date_str, period, cname, div, absent_teacher_id=absent_tid, subject=subject)
         if existing_sub:
             skipped_count += 1
-            msg_skip = f"⏭ Period {period} (Class {cname}-{div} {subject}): Already substituted by {existing_sub['substitute_teacher_name']} (Protected)."
+            is_unified = "Unified Substitute" in (existing_sub.get("reason_assigned") or "")
+            tag = "⚡ Unified Lab Batch Protected" if is_unified else "Protected"
+            msg_skip = f"⏭ Period {period} (Class {cname}-{div} {subject}): Substituted by {existing_sub['substitute_teacher_name']} ({tag})."
             summary_details.append(msg_skip)
             if progress_callback:
                 progress_callback(idx, total_slots, slot, "SKIPPED", msg_skip, {"assigned": assigned_count, "skipped": skipped_count, "unassigned": unassigned_count})

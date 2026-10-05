@@ -1486,28 +1486,52 @@ class AdminDashboard(config.BaseWindow):
             )
             lbl_room.pack(fill=tk.X)
 
+            # Combined Elective Pill if applicable
+            split_note = timetable.get_split_class_notes(cell_data.get("class_name"), cell_data.get("division"), subj)
+            if split_note:
+                lbl_combo = tk.Label(
+                    content,
+                    text="⚡ Combined (+1 CS & COM)",
+                    font=(config.FONT_FAMILY, 6, "bold"),
+                    fg="#6D28D9",
+                    bg="#EDE9FE",
+                    anchor=tk.W,
+                    padx=2
+                )
+                lbl_combo.pack(anchor=tk.W, pady=(1, 0))
+
             # Click handler to view details, edit, or delete
             slot_id = cell_data.get("timetable_id")
-            for w in (card_cell, content, lbl_subj, lbl_detail, lbl_room, accent_bar):
+            click_targets = [card_cell, content, lbl_subj, lbl_detail, lbl_room, accent_bar]
+            if split_note:
+                click_targets.append(lbl_combo)
+            for w in click_targets:
                 w.bind("<Button-1>", lambda e, sid=slot_id: self.open_slot_details_dialog(sid))
 
         elif len(slot_items) >= 2:
             # ─────────────────────────────────────────────────────────
-            # PARALLEL ELECTIVES CELL (e.g. Class 11 Science/Commerce: CS + PE)
+            # PARALLEL / COMBINED ELECTIVES CELL (e.g. Class 11 Science: CS + Bio)
             # ─────────────────────────────────────────────────────────
+            has_senior_cs = any(timetable.is_senior_computer_elective(s.get("class_name"), s.get("division"), s.get("subject")) for s in slot_items)
+            cell_border = "#7C3AED" if has_senior_cs else "#3B82F6"
+            accent_bg = "#6D28D9" if has_senior_cs else "#2563EB"
+            badge_bg = "#EDE9FE" if has_senior_cs else "#EFF6FF"
+            badge_fg = "#6D28D9" if has_senior_cs else "#1D4ED8"
+            badge_title = "⚡ Combined Electives" if has_senior_cs else f"⚡ Electives ({len(slot_items)})"
+
             card_cell = tk.Frame(
                 parent,
                 bg="#F8FAFC",
                 bd=1,
                 relief=tk.SOLID,
-                highlightbackground="#3B82F6",
+                highlightbackground=cell_border,
                 highlightthickness=1,
                 cursor="hand2"
             )
             card_cell.grid(row=row_idx, column=col_idx, sticky="nsew", padx=1, pady=1)
 
-            # Left accent bar (Electric blue)
-            accent_bar = tk.Frame(card_cell, bg="#2563EB", width=3)
+            # Left accent bar
+            accent_bar = tk.Frame(card_cell, bg=accent_bg, width=3)
             accent_bar.pack(side=tk.LEFT, fill=tk.Y)
 
             content = tk.Frame(card_cell, bg="#F8FAFC", padx=3, pady=2)
@@ -1516,10 +1540,10 @@ class AdminDashboard(config.BaseWindow):
             # Header badge
             lbl_badge = tk.Label(
                 content,
-                text=f"⚡ Electives ({len(slot_items)})",
+                text=badge_title,
                 font=(config.FONT_FAMILY, 6, "bold"),
-                fg="#1D4ED8",
-                bg="#EFF6FF",
+                fg=badge_fg,
+                bg=badge_bg,
                 padx=2,
                 pady=1
             )
@@ -1536,9 +1560,15 @@ class AdminDashboard(config.BaseWindow):
                 s_row = tk.Frame(content, bg="#F8FAFC")
                 s_row.pack(fill=tk.X, pady=(1, 0))
 
+                sub_label_txt = f"• {s_subj}"
+                if timetable.is_senior_computer_elective(s.get("class_name"), s.get("division"), s_subj):
+                    sub_label_txt += " (Lab + COM)"
+                elif "bio" in s_subj.lower():
+                    sub_label_txt += " (Bio Lab)"
+
                 lbl_s = tk.Label(
                     s_row,
-                    text=f"• {s_subj}",
+                    text=sub_label_txt,
                     font=(config.FONT_FAMILY, 7, "bold"),
                     fg=s_theme["fg"],
                     bg="#F8FAFC",
@@ -1546,7 +1576,7 @@ class AdminDashboard(config.BaseWindow):
                 )
                 lbl_s.pack(fill=tk.X)
 
-                sub_info = f"{s_tname[:14]} • {s_room}"
+                sub_info = f"{s_tname[:12]} • {s_room}"
                 lbl_sub_info = tk.Label(
                     s_row,
                     text=sub_info,
@@ -1672,6 +1702,10 @@ class AdminDashboard(config.BaseWindow):
 
             tk.Label(info_col, text=s_subj, font=(config.FONT_FAMILY, 10, "bold"), fg=theme["fg"], bg=config.COLOR_CARD_BG).pack(anchor=tk.W)
             tk.Label(info_col, text=f"Faculty: {s_tname}   •   Location: {s_room}   •   Slot #{s_id}", font=(config.FONT_FAMILY, 8), fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_CARD_BG).pack(anchor=tk.W)
+
+            s_split = timetable.get_split_class_notes(s.get("class_name"), s.get("division"), s_subj)
+            if s_split:
+                tk.Label(info_col, text=s_split, font=(config.FONT_FAMILY, 7, "bold"), fg="#7C3AED", bg=config.COLOR_CARD_BG, wraplength=340, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
 
             btn_col = tk.Frame(card, bg=config.COLOR_CARD_BG)
             btn_col.pack(side=tk.RIGHT)
@@ -2041,6 +2075,13 @@ class AdminDashboard(config.BaseWindow):
             r.pack(fill=tk.X, pady=3)
             tk.Label(r, text=lbl_t, font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT, width=16, anchor=tk.W).pack(side=tk.LEFT)
             tk.Label(r, text=val, font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT, anchor=tk.W).pack(side=tk.LEFT)
+
+        split_note = timetable.get_split_class_notes(slot["class_name"], slot["division"], slot["subject"])
+        if split_note:
+            note_box = tk.Frame(body, bg="#F5F3FF", bd=1, relief=tk.SOLID, highlightbackground="#DDD6FE", highlightthickness=1, padx=10, pady=8)
+            note_box.pack(fill=tk.X, pady=(10, 2))
+            tk.Label(note_box, text="⚡ Student Movement & Elective Instructions:", font=(config.FONT_FAMILY, 8, "bold"), fg="#6D28D9", bg="#F5F3FF").pack(anchor=tk.W)
+            tk.Label(note_box, text=split_note, font=(config.FONT_FAMILY, 8), fg="#4C1D95", bg="#F5F3FF", wraplength=420, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
 
         btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
         btn_row.pack(fill=tk.X, pady=(15, 0))
@@ -3585,7 +3626,10 @@ class AdminDashboard(config.BaseWindow):
         )
 
         if success:
-            messagebox.showinfo("Substitution Confirmed", f"Successfully assigned {cand['name']} as substitute for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']})!\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
+            extra_msg = ""
+            if timetable.is_senior_computer_elective(slot["class_name"], slot["division"], slot["subject"]):
+                extra_msg = f"\n\n⚡ Unified Elective Sync: Also unified and assigned {cand['name']} to cover the combined senior computer batch in the Lab (+1 CS & +1 COM)!"
+            messagebox.showinfo("Substitution Confirmed", f"Successfully assigned {cand['name']} as substitute for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']})!{extra_msg}\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
             self.load_affected_periods_for_sub()
         else:
             messagebox.showerror("Conflict Error", msg, parent=self)
@@ -3630,7 +3674,10 @@ class AdminDashboard(config.BaseWindow):
         )
 
         if success:
-            messagebox.showinfo("Auto-Assigned", f"Successfully auto-assigned top non-overlapping candidate {best_cand['name']} [{best_cand['priority']} Priority] for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']}).\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
+            extra_msg = ""
+            if timetable.is_senior_computer_elective(slot["class_name"], slot["division"], slot["subject"]):
+                extra_msg = f"\n\n⚡ Unified Elective Sync: Also auto-assigned {best_cand['name']} to cover the combined senior computer batch in the Lab (+1 CS & +1 COM)!"
+            messagebox.showinfo("Auto-Assigned", f"Successfully auto-assigned top non-overlapping candidate {best_cand['name']} [{best_cand['priority']} Priority] for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']}).{extra_msg}\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
             self.load_affected_periods_for_sub()
         else:
             messagebox.showerror("Error", msg, parent=self)

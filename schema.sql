@@ -65,7 +65,8 @@ CREATE TABLE `timetable` (
   `subject` VARCHAR(50) NOT NULL,
   `room_no` VARCHAR(20) DEFAULT 'Main Building',
   PRIMARY KEY (`timetable_id`),
-  UNIQUE KEY `unique_teacher_slot` (`teacher_id`, `day`, `period`),
+  KEY `idx_timetable_teacher` (`teacher_id`),
+  UNIQUE KEY `unique_teacher_class_subject_slot` (`teacher_id`, `day`, `period`, `class_name`, `division`, `subject`),
   UNIQUE KEY `unique_class_subject_slot` (`class_name`, `division`, `day`, `period`, `subject`),
   CONSTRAINT `fk_timetable_teachers` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`teacher_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
