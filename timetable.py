@@ -1,6 +1,18 @@
 import database
 import config
 
+SHARED_FACILITIES = {
+    "main building", "ground", "playground", "sports ground", "open ground",
+    "campus", "field", "hall", "auditorium", "activity room", "shared"
+}
+
+def is_shared_facility(room_name):
+    """Check if location represents an outdoor or shared multi-batch facility."""
+    if not room_name:
+        return True
+    rn = room_name.strip().lower()
+    return any(sf in rn for sf in SHARED_FACILITIES)
+
 def add_timetable_entry(teacher_id, day, period, class_name, division, subject, room_no="Main Building"):
     """Add a new timetable slot with conflict checking and parallel elective support."""
     subject = subject.strip() if subject else ""
@@ -22,13 +34,16 @@ def add_timetable_entry(teacher_id, day, period, class_name, division, subject, 
     if existing_sub:
         return False, f"Class {class_name}-{division} already has {subject} scheduled in Period {period} on {day}."
 
-    # Room collision check (if not generic Main Building)
-    if room_no.lower() != "main building":
+    # Room collision check (exempt outdoor and shared multi-batch facilities)
+    if not is_shared_facility(room_no):
         existing_room = database.fetch_one(
             "SELECT * FROM timetable WHERE day = %s AND period = %s AND LOWER(room_no) = %s",
             (day, period, room_no.lower())
         )
         if existing_room:
+            # If the room collision is with the same class section (parallel elective), explain clearly
+            if existing_room['class_name'] == class_name and existing_room['division'] == division:
+                return False, f"Room notice: Room '{room_no}' is already assigned to {existing_room['subject']} for Class {class_name}-{division}. For parallel electives, please assign a distinct room (e.g. Computer Lab, Ground, Room {class_name}02)."
             return False, f"Room conflict: Room '{room_no}' is already occupied by {existing_room['subject']} (Class {existing_room['class_name']}-{existing_room['division']}) in Period {period} on {day}."
 
     sql = """
@@ -61,13 +76,15 @@ def update_timetable_entry(timetable_id, teacher_id, day, period, class_name, di
     if existing_sub:
         return False, f"Class {class_name}-{division} already has {subject} scheduled in Period {period} on {day}."
 
-    # Room conflict check
-    if room_no.lower() != "main building":
+    # Room collision check (exempt outdoor and shared multi-batch facilities)
+    if not is_shared_facility(room_no):
         existing_room = database.fetch_one(
             "SELECT * FROM timetable WHERE day = %s AND period = %s AND LOWER(room_no) = %s AND timetable_id != %s",
             (day, period, room_no.lower(), timetable_id)
         )
         if existing_room:
+            if existing_room['class_name'] == class_name and existing_room['division'] == division:
+                return False, f"Room notice: Room '{room_no}' is already assigned to {existing_room['subject']} for Class {class_name}-{division}. For parallel electives, please assign a distinct room (e.g. Computer Lab, Ground, Room {class_name}02)."
             return False, f"Room conflict: Room '{room_no}' is already occupied by {existing_room['subject']} (Class {existing_room['class_name']}-{existing_room['division']}) in Period {period} on {day}."
 
     sql = """

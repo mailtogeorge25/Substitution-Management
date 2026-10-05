@@ -1307,7 +1307,7 @@ class AdminDashboard(config.BaseWindow):
 
         slot_map = {}
         for s in slots:
-            slot_map[(s["day"], s["period"])] = s
+            slot_map.setdefault((s["day"], s["period"]), []).append(s)
 
         # Top subtitle info bar
         sub_info_bar = tk.Frame(matrix_card, bg=config.COLOR_CARD_BG)
@@ -1415,11 +1415,17 @@ class AdminDashboard(config.BaseWindow):
 
             for p in config.PERIODS:
                 c_idx = period_col_map[p]
-                cell_data = slot_map.get((day, p))
-                self.create_slot_card_cell(grid_frame, r_idx, c_idx, day, p, cell_data)
+                slot_items = slot_map.get((day, p), [])
+                self.create_slot_card_cell(grid_frame, r_idx, c_idx, day, p, slot_items)
 
-    def create_slot_card_cell(self, parent, row_idx, col_idx, day, period, cell_data):
-        if cell_data:
+    def create_slot_card_cell(self, parent, row_idx, col_idx, day, period, slot_items):
+        if isinstance(slot_items, dict):
+            slot_items = [slot_items] if slot_items else []
+        elif not slot_items:
+            slot_items = []
+
+        if len(slot_items) == 1:
+            cell_data = slot_items[0]
             subj = cell_data.get("subject", "")
             theme = self.SUBJECT_THEMES.get(subj, self.DEFAULT_SUBJECT_THEME)
 
@@ -1485,6 +1491,89 @@ class AdminDashboard(config.BaseWindow):
             for w in (card_cell, content, lbl_subj, lbl_detail, lbl_room, accent_bar):
                 w.bind("<Button-1>", lambda e, sid=slot_id: self.open_slot_details_dialog(sid))
 
+        elif len(slot_items) >= 2:
+            # ─────────────────────────────────────────────────────────
+            # PARALLEL ELECTIVES CELL (e.g. Class 11 Science/Commerce: CS + PE)
+            # ─────────────────────────────────────────────────────────
+            card_cell = tk.Frame(
+                parent,
+                bg="#F8FAFC",
+                bd=1,
+                relief=tk.SOLID,
+                highlightbackground="#3B82F6",
+                highlightthickness=1,
+                cursor="hand2"
+            )
+            card_cell.grid(row=row_idx, column=col_idx, sticky="nsew", padx=1, pady=1)
+
+            # Left accent bar (Electric blue)
+            accent_bar = tk.Frame(card_cell, bg="#2563EB", width=3)
+            accent_bar.pack(side=tk.LEFT, fill=tk.Y)
+
+            content = tk.Frame(card_cell, bg="#F8FAFC", padx=3, pady=2)
+            content.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+            # Header badge
+            lbl_badge = tk.Label(
+                content,
+                text=f"⚡ Electives ({len(slot_items)})",
+                font=(config.FONT_FAMILY, 6, "bold"),
+                fg="#1D4ED8",
+                bg="#EFF6FF",
+                padx=2,
+                pady=1
+            )
+            lbl_badge.pack(anchor=tk.W, pady=(0, 1))
+
+            click_widgets = [card_cell, content, accent_bar, lbl_badge]
+
+            for s_idx, s in enumerate(slot_items[:2]):
+                s_subj = s.get("subject", "")
+                s_tname = s.get("teacher_name", s.get("teacher_id", ""))
+                s_room = s.get("room_no", "")
+                s_theme = self.SUBJECT_THEMES.get(s_subj, self.DEFAULT_SUBJECT_THEME)
+
+                s_row = tk.Frame(content, bg="#F8FAFC")
+                s_row.pack(fill=tk.X, pady=(1, 0))
+
+                lbl_s = tk.Label(
+                    s_row,
+                    text=f"• {s_subj}",
+                    font=(config.FONT_FAMILY, 7, "bold"),
+                    fg=s_theme["fg"],
+                    bg="#F8FAFC",
+                    anchor=tk.W
+                )
+                lbl_s.pack(fill=tk.X)
+
+                sub_info = f"{s_tname[:14]} • {s_room}"
+                lbl_sub_info = tk.Label(
+                    s_row,
+                    text=sub_info,
+                    font=(config.FONT_FAMILY, 6),
+                    fg=config.COLOR_TEXT_MUTED,
+                    bg="#F8FAFC",
+                    anchor=tk.W
+                )
+                lbl_sub_info.pack(fill=tk.X)
+
+                click_widgets.extend([s_row, lbl_s, lbl_sub_info])
+
+            if len(slot_items) > 2:
+                lbl_more = tk.Label(
+                    content,
+                    text=f"+{len(slot_items) - 2} more...",
+                    font=(config.FONT_FAMILY, 6, "italic"),
+                    fg="#2563EB",
+                    bg="#F8FAFC"
+                )
+                lbl_more.pack(anchor=tk.W)
+                click_widgets.append(lbl_more)
+
+            # Clicking anywhere on the parallel card opens the parallel slots manager dialog
+            for w in click_widgets:
+                w.bind("<Button-1>", lambda e, d=day, p=period, items=slot_items: self.open_parallel_slots_dialog(d, p, items))
+
         else:
             # Free slot
             free_cell = tk.Frame(
@@ -1510,6 +1599,135 @@ class AdminDashboard(config.BaseWindow):
             # Clicking free slot pre-fills Add Slot dialog for that Day and Period
             for w in (free_cell, lbl_free):
                 w.bind("<Button-1>", lambda e, d=day, p=period: self.open_add_slot_dialog(default_day=d, default_period=p))
+
+    def open_parallel_slots_dialog(self, day, period, slot_items):
+        """
+        Interactive dialog to manage simultaneous parallel elective subjects
+        (e.g., Class 11 Science/Commerce with Computer Science and Physical Education in the same period).
+        """
+        if not slot_items:
+            return
+
+        c_name = slot_items[0].get("class_name", "")
+        c_div = slot_items[0].get("division", "")
+        timing = self.PERIOD_TIMINGS.get(period, "")
+
+        dlg = config.BaseToplevel(self)
+        dlg.title(f"Parallel Electives: Class {c_name}-{c_div} • Period {period}")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=520, base_height=420, min_width=440, min_height=360, allow_resize=True)
+
+        head = tk.Frame(dlg, bg="#1E4F91", padx=16, pady=12)
+        head.pack(fill=tk.X)
+
+        tk.Label(
+            head,
+            text=f"⚡ Parallel Elective Subjects ({len(slot_items)})",
+            font=(config.FONT_FAMILY, 12, "bold"),
+            fg="#FFFFFF",
+            bg="#1E4F91"
+        ).pack(anchor=tk.W)
+
+        tk.Label(
+            head,
+            text=f"Class {c_name}-{c_div}   •   {day}   •   Period {period} ({timing})",
+            font=(config.FONT_FAMILY, 9),
+            fg="#BFDBFE",
+            bg="#1E4F91"
+        ).pack(anchor=tk.W, pady=(2, 0))
+
+        body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=16, pady=12)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        tk.Label(
+            body,
+            text="The following elective subjects run simultaneously during this period:",
+            font=config.FONT_SMALL,
+            fg=config.COLOR_TEXT_MUTED,
+            bg=config.COLOR_BG_LIGHT
+        ).pack(anchor=tk.W, pady=(0, 8))
+
+        # Container for the slots list
+        list_frame = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        list_frame.pack(fill=tk.BOTH, expand=True)
+
+        for s in slot_items:
+            s_id = s.get("timetable_id")
+            s_subj = s.get("subject", "")
+            s_tname = s.get("teacher_name", s.get("teacher_id", ""))
+            s_room = s.get("room_no", "Main Building")
+            theme = self.SUBJECT_THEMES.get(s_subj, self.DEFAULT_SUBJECT_THEME)
+
+            card = tk.Frame(list_frame, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=10, pady=8)
+            card.pack(fill=tk.X, pady=4)
+
+            # Left color bar
+            tk.Frame(card, bg=theme["fg"], width=4).pack(side=tk.LEFT, fill=tk.Y, padx=(0, 8))
+
+            info_col = tk.Frame(card, bg=config.COLOR_CARD_BG)
+            info_col.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+            tk.Label(info_col, text=s_subj, font=(config.FONT_FAMILY, 10, "bold"), fg=theme["fg"], bg=config.COLOR_CARD_BG).pack(anchor=tk.W)
+            tk.Label(info_col, text=f"Faculty: {s_tname}   •   Location: {s_room}   •   Slot #{s_id}", font=(config.FONT_FAMILY, 8), fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_CARD_BG).pack(anchor=tk.W)
+
+            btn_col = tk.Frame(card, bg=config.COLOR_CARD_BG)
+            btn_col.pack(side=tk.RIGHT)
+
+            def make_del_cmd(sid=s_id, subj_name=s_subj):
+                def _do_del():
+                    if messagebox.askyesno("Confirm Delete", f"Delete elective slot '{subj_name}' (#{sid})?", parent=dlg):
+                        ok, msg = timetable.delete_timetable_entry(sid)
+                        if ok:
+                            dlg.destroy()
+                            self.render_current_tt_view()
+                            self.refresh_tt_kpis()
+                        else:
+                            messagebox.showerror("Error", msg, parent=dlg)
+                return _do_del
+
+            def make_edit_cmd(sid=s_id):
+                def _do_edit():
+                    dlg.destroy()
+                    self.open_slot_details_dialog(sid)
+                return _do_edit
+
+            Button(
+                btn_col, text="✏️ Details", font=(config.FONT_FAMILY, 8),
+                bg="#EFF6FF", fg="#1D4ED8", activebackground="#DBEAFE",
+                bd=1, relief="solid", highlightbackground="#BFDBFE",
+                cursor="hand2", padx=8, pady=3, command=make_edit_cmd(s_id)
+            ).pack(side=tk.LEFT, padx=3)
+
+            Button(
+                btn_col, text="🗑️ Delete", font=(config.FONT_FAMILY, 8),
+                bg="#FEF2F2", fg=config.COLOR_DANGER, activebackground="#FEE2E2",
+                bd=1, relief="solid", highlightbackground="#FECACA",
+                cursor="hand2", padx=8, pady=3, command=make_del_cmd(s_id, s_subj)
+            ).pack(side=tk.LEFT, padx=3)
+
+        # Bottom Buttons
+        bottom_bar = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        bottom_bar.pack(fill=tk.X, pady=(10, 0))
+
+        def add_another_elective():
+            dlg.destroy()
+            self.open_add_slot_dialog(default_day=day, default_period=period)
+
+        Button(
+            bottom_bar, text="➕ Add Another Elective Subject", font=(config.FONT_FAMILY, 9, "bold"),
+            bg="#1E4F91", fg="#FFFFFF", activebackground="#1769E0",
+            cursor="hand2", padx=12, pady=5, command=add_another_elective
+        ).pack(side=tk.LEFT)
+
+        Button(
+            bottom_bar, text="Close", font=(config.FONT_FAMILY, 9),
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, activebackground="#E2E8F0",
+            bd=1, relief="solid", highlightbackground="#CBD5E1",
+            cursor="hand2", padx=10, pady=5, command=dlg.destroy
+        ).pack(side=tk.RIGHT)
 
     # ─────────────────────────────────────────────────────────────
     # Master Table Mode (Data Grid with Search & Bulk Actions)
@@ -1709,8 +1927,40 @@ class AdminDashboard(config.BaseWindow):
         # 5. Room
         tk.Label(body, text="Room / Location:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
         ent_room = PlaceholderEntry(body, placeholder="e.g. Room 101 or Lab 1", font=config.FONT_BODY)
-        ent_room.insert(0, f"Room {default_cls}01")
-        ent_room.pack(fill=tk.X, pady=(0, 12))
+        # Parallel elective helper banner
+        lbl_parallel_hint = tk.Label(body, text="", font=(config.FONT_FAMILY, 7, "bold"), fg="#1D4ED8", bg=config.COLOR_BG_LIGHT, wraplength=400, justify=tk.LEFT)
+        lbl_parallel_hint.pack(fill=tk.X, pady=(0, 4))
+
+        def check_parallel_slot_notice(*_):
+            try:
+                c_val = cmb_class.get()
+                d_val = cmb_div.get()
+                day_val = cmb_day.get()
+                p_val = int(cmb_period.get())
+                existing_p = database.fetch_all("""
+                    SELECT t.*, tr.name as teacher_name 
+                    FROM timetable t 
+                    JOIN teachers tr ON t.teacher_id = tr.teacher_id 
+                    WHERE t.class_name = %s AND t.division = %s AND t.day = %s AND t.period = %s
+                """, (c_val, d_val, day_val, p_val))
+                if existing_p:
+                    exist_subjs = ", ".join([f"{x['subject']} ({x['teacher_name']})" for x in existing_p])
+                    lbl_parallel_hint.config(
+                        text=f"⚡ Parallel Elective: Class {c_val}-{d_val} already has {exist_subjs} in Period {p_val}. Assign a distinct room (e.g. Lab, Ground, Room {c_val}02)."
+                    )
+                    # Pre-fill alternative room if default is colliding
+                    curr_rm = ent_room.get().strip()
+                    if any(x.get("room_no", "").lower() == curr_rm.lower() for x in existing_p):
+                        ent_room.delete(0, tk.END)
+                        ent_room.insert(0, f"Room {c_val}02")
+                else:
+                    lbl_parallel_hint.config(text="")
+            except Exception:
+                pass
+
+        for cb in (cmb_class, cmb_div, cmb_day, cmb_period):
+            cb.bind("<<ComboboxSelected>>", check_parallel_slot_notice)
+        check_parallel_slot_notice()
 
         def save_slot():
             t_sel = cmb_teacher.get()
@@ -1766,7 +2016,7 @@ class AdminDashboard(config.BaseWindow):
         dlg.transient(self)
         dlg.grab_set()
 
-        config.setup_adaptive_window(dlg, base_width=440, base_height=360, min_width=380, min_height=320, allow_resize=True)
+        config.setup_adaptive_window(dlg, base_width=480, base_height=380, min_width=400, min_height=340, allow_resize=True)
 
         theme = self.SUBJECT_THEMES.get(slot["subject"], self.DEFAULT_SUBJECT_THEME)
 
@@ -1806,12 +2056,25 @@ class AdminDashboard(config.BaseWindow):
                 else:
                     messagebox.showerror("Error", msg, parent=dlg)
 
+        def add_parallel_elective():
+            d_val = slot["day"]
+            p_val = slot["period"]
+            dlg.destroy()
+            self.open_add_slot_dialog(default_day=d_val, default_period=p_val)
+
         Button(
             btn_row, text="🗑️ Delete Slot", font=config.FONT_BODY,
             bg="#FEF2F2", fg=config.COLOR_DANGER, activebackground=config.COLOR_DANGER, activeforeground="#FFFFFF",
             bd=1, relief="solid", highlightbackground="#FECACA", highlightthickness=1,
             cursor="hand2", padx=10, pady=4, command=delete_slot
         ).pack(side=tk.LEFT)
+
+        Button(
+            btn_row, text="⚡ + Add Parallel Elective", font=config.FONT_BODY_BOLD,
+            bg="#EFF6FF", fg="#1D4ED8", activebackground="#DBEAFE", activeforeground="#1E40AF",
+            bd=1, relief="solid", highlightbackground="#BFDBFE", highlightthickness=1,
+            cursor="hand2", padx=10, pady=4, command=add_parallel_elective
+        ).pack(side=tk.LEFT, padx=(8, 0))
 
         Button(
             btn_row, text="Close", font=config.FONT_BODY,
