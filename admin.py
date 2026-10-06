@@ -2117,64 +2117,205 @@ class AdminDashboard(config.BaseWindow):
         if not slot:
             return
 
+        # Fetch all companion classes taught by this teacher in this (day, period)
+        companion_slots = database.fetch_all("""
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+            WHERE t.teacher_id = %s AND t.day = %s AND t.period = %s
+            ORDER BY t.class_name ASC, t.division ASC
+        """, (slot["teacher_id"], slot["day"], slot["period"])) or [slot]
+
+        is_music = timetable.is_music_subject(slot["subject"])
+        is_senior = timetable.is_senior_combined_subject(slot["class_name"], slot["division"], slot["subject"])
+        is_multi_class_eligible = is_music or is_senior
+
         dlg = config.BaseToplevel(self)
-        dlg.title("Timetable Slot Details")
+        dlg.title(f"Timetable Slot Details — {slot['subject']}")
         dlg.configure(bg=config.COLOR_BG_LIGHT)
         dlg.transient(self)
         dlg.grab_set()
 
-        config.setup_adaptive_window(dlg, base_width=480, base_height=380, min_width=400, min_height=340, allow_resize=True)
+        base_h = 580 if is_multi_class_eligible else 420
+        config.setup_adaptive_window(dlg, base_width=520, base_height=base_h, min_width=440, min_height=380, allow_resize=True)
 
         theme = self.SUBJECT_THEMES.get(slot["subject"], self.DEFAULT_SUBJECT_THEME)
 
         head = tk.Frame(dlg, bg=theme["bg"], bd=1, relief=tk.SOLID, padx=16, pady=12)
         head.pack(fill=tk.X)
 
-        tk.Label(head, text=slot["subject"], font=(config.FONT_FAMILY, 14, "bold"), fg=theme["fg"], bg=theme["bg"]).pack(anchor=tk.W)
-        tk.Label(head, text=f"{slot['day']} • Period {slot['period']} ({self.PERIOD_TIMINGS.get(slot['period'], '')})", font=(config.FONT_FAMILY, 9), fg=config.COLOR_TEXT_MUTED, bg=theme["bg"]).pack(anchor=tk.W)
+        title_prefix = "🎵 Combined Music Session" if (is_music and len(companion_slots) > 1) else slot["subject"]
+        tk.Label(head, text=title_prefix, font=(config.FONT_FAMILY, 14, "bold"), fg=theme["fg"], bg=theme["bg"]).pack(anchor=tk.W)
+        tk.Label(head, text=f"{slot['day']} • Period {slot['period']} ({self.PERIOD_TIMINGS.get(slot['period'], '')}) • {slot['teacher_name']} ({slot['teacher_id']})", font=(config.FONT_FAMILY, 9), fg=config.COLOR_TEXT_MUTED, bg=theme["bg"]).pack(anchor=tk.W)
 
         body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=20, pady=12)
         body.pack(fill=tk.BOTH, expand=True)
 
-        details = [
-            ("Assigned Teacher:", f"{slot['teacher_name']} ({slot['teacher_id']})"),
-            ("Class & Division:", f"Class {slot['class_name']} - {slot['division']}"),
-            ("Room / Location:", slot["room_no"]),
-            ("Slot ID:", f"#{slot['timetable_id']}")
-        ]
+        # 1. Info Card
+        info_card = tk.Frame(body, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=12, pady=6)
+        info_card.pack(fill=tk.X, pady=(0, 6))
 
-        for lbl_t, val in details:
-            r = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
-            r.pack(fill=tk.X, pady=3)
-            tk.Label(r, text=lbl_t, font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_BG_LIGHT, width=16, anchor=tk.W).pack(side=tk.LEFT)
-            tk.Label(r, text=val, font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT, anchor=tk.W).pack(side=tk.LEFT)
+        r_t = tk.Frame(info_card, bg=config.COLOR_CARD_BG)
+        r_t.pack(fill=tk.X, pady=2)
+        tk.Label(r_t, text="Assigned Teacher:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_CARD_BG, width=16, anchor=tk.W).pack(side=tk.LEFT)
+        tk.Label(r_t, text=f"{slot['teacher_name']} ({slot['teacher_id']})", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_CARD_BG).pack(side=tk.LEFT)
 
-        split_note = timetable.get_split_class_notes(slot["class_name"], slot["division"], slot["subject"])
-        if split_note:
-            note_box = tk.Frame(body, bg="#F5F3FF", bd=1, relief=tk.SOLID, highlightbackground="#DDD6FE", highlightthickness=1, padx=10, pady=8)
-            note_box.pack(fill=tk.X, pady=(10, 2))
-            tk.Label(note_box, text="⚡ Student Movement & Elective Instructions:", font=(config.FONT_FAMILY, 8, "bold"), fg="#6D28D9", bg="#F5F3FF").pack(anchor=tk.W)
-            tk.Label(note_box, text=split_note, font=(config.FONT_FAMILY, 8), fg="#4C1D95", bg="#F5F3FF", wraplength=420, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
+        r_r = tk.Frame(info_card, bg=config.COLOR_CARD_BG)
+        r_r.pack(fill=tk.X, pady=2)
+        tk.Label(r_r, text="Room / Location:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MUTED, bg=config.COLOR_CARD_BG, width=16, anchor=tk.W).pack(side=tk.LEFT)
+        tk.Label(r_r, text=slot["room_no"] or "Main Building", font=config.FONT_BODY_BOLD, fg="#1D4ED8", bg=config.COLOR_CARD_BG).pack(side=tk.LEFT)
 
-        btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
-        btn_row.pack(fill=tk.X, pady=(15, 0))
+        # 2. Attending Classes List
+        att_card = tk.Frame(body, bg=config.COLOR_CARD_BG, bd=1, relief=tk.SOLID, highlightbackground=config.COLOR_CARD_BORDER, highlightthickness=1, padx=12, pady=6)
+        att_card.pack(fill=tk.X, pady=(0, 6))
 
-        def delete_slot():
-            if messagebox.askyesno("Confirm Delete", f"Delete timetable slot #{slot_id}?", parent=dlg):
-                success, msg = timetable.delete_timetable_entry(slot_id)
-                if success:
-                    messagebox.showinfo("Success", "Slot removed.", parent=self)
+        tk.Label(
+            att_card,
+            text=f"📚 Classes Attending this Session ({len(companion_slots)}):",
+            font=config.FONT_BODY_BOLD,
+            fg=config.COLOR_TEXT_MAIN,
+            bg=config.COLOR_CARD_BG
+        ).pack(anchor=tk.W, pady=(0, 4))
+
+        classes_container = tk.Frame(att_card, bg=config.COLOR_CARD_BG)
+        classes_container.pack(fill=tk.X)
+
+        for cs in companion_slots:
+            c_row = tk.Frame(classes_container, bg="#F8FAFC", bd=1, relief=tk.SOLID, highlightbackground="#E2E8F0", highlightthickness=1, padx=8, pady=3)
+            c_row.pack(fill=tk.X, pady=2)
+
+            tk.Label(
+                c_row,
+                text=f"Class {cs['class_name']}-{cs['division']}",
+                font=config.FONT_BODY_BOLD,
+                fg="#0F172A",
+                bg="#F8FAFC"
+            ).pack(side=tk.LEFT)
+
+            tk.Label(
+                c_row,
+                text=f"•  Location: {cs['room_no']}  •  Slot #{cs['timetable_id']}",
+                font=config.FONT_SMALL,
+                fg=config.COLOR_TEXT_MUTED,
+                bg="#F8FAFC"
+            ).pack(side=tk.LEFT, padx=(8, 0))
+
+            def make_remove_cmd(target_sid=cs["timetable_id"], c_label=f"{cs['class_name']}-{cs['division']}"):
+                def _do_remove():
+                    if messagebox.askyesno("Confirm Removal", f"Remove Class {c_label} from this session?", parent=dlg):
+                        ok, msg = timetable.delete_timetable_entry(target_sid)
+                        if ok:
+                            dlg.destroy()
+                            self.render_current_tt_view()
+                            self.refresh_tt_kpis()
+                            rem = [x for x in companion_slots if x["timetable_id"] != target_sid]
+                            if rem:
+                                self.open_slot_details_dialog(rem[0]["timetable_id"])
+                        else:
+                            messagebox.showerror("Error", msg, parent=dlg)
+                return _do_remove
+
+            Button(
+                c_row,
+                text="❌ Remove",
+                font=(config.FONT_FAMILY, 7),
+                bg="#FEF2F2",
+                fg=config.COLOR_DANGER,
+                activebackground="#FEE2E2",
+                bd=1,
+                relief="solid",
+                highlightbackground="#FECACA",
+                highlightthickness=1,
+                cursor="hand2",
+                padx=6,
+                pady=1,
+                command=make_remove_cmd()
+            ).pack(side=tk.RIGHT)
+
+        # 3. Inline Form: Combine Another Class to this Session (for Music & combined classes)
+        if is_multi_class_eligible:
+            add_card = tk.Frame(body, bg="#FDF2F8" if is_music else "#EFF6FF", bd=1, relief=tk.SOLID, highlightbackground="#FBCFE8" if is_music else "#BFDBFE", highlightthickness=1, padx=12, pady=8)
+            add_card.pack(fill=tk.X, pady=(0, 6))
+
+            tk.Label(
+                add_card,
+                text="➕ Combine Another Class into this Room / Session:",
+                font=(config.FONT_FAMILY, 9, "bold"),
+                fg="#9D174D" if is_music else "#1D4ED8",
+                bg="#FDF2F8" if is_music else "#EFF6FF"
+            ).pack(anchor=tk.W, pady=(0, 6))
+
+            form_row = tk.Frame(add_card, bg="#FDF2F8" if is_music else "#EFF6FF")
+            form_row.pack(fill=tk.X)
+
+            tk.Label(form_row, text="Class:", font=(config.FONT_FAMILY, 8, "bold"), bg="#FDF2F8" if is_music else "#EFF6FF").pack(side=tk.LEFT, padx=(0, 4))
+            cmb_add_c = ttk.Combobox(form_row, values=config.CLASSES, font=config.FONT_SMALL, width=4, state="readonly")
+            cmb_add_c.set(str(slot["class_name"]))
+            cmb_add_c.pack(side=tk.LEFT, padx=(0, 8))
+
+            tk.Label(form_row, text="Div:", font=(config.FONT_FAMILY, 8, "bold"), bg="#FDF2F8" if is_music else "#EFF6FF").pack(side=tk.LEFT, padx=(0, 4))
+            cmb_add_div = ttk.Combobox(form_row, values=config.DIVISIONS, font=config.FONT_SMALL, width=5, state="readonly")
+            used_divs = [x["division"].upper() for x in companion_slots if str(x["class_name"]) == str(slot["class_name"])]
+            next_div = next((d for d in config.DIVISIONS if d not in used_divs), "B")
+            cmb_add_div.set(next_div)
+            cmb_add_div.pack(side=tk.LEFT, padx=(0, 8))
+
+            tk.Label(form_row, text="Room:", font=(config.FONT_FAMILY, 8, "bold"), bg="#FDF2F8" if is_music else "#EFF6FF").pack(side=tk.LEFT, padx=(0, 4))
+            ent_add_rm = ttk.Combobox(form_row, values=["Music Room", "Ground", "Computer Lab", "Auditorium", "Main Building"], font=config.FONT_SMALL, width=10)
+            ent_add_rm.set(slot.get("room_no") or "Music Room")
+            ent_add_rm.pack(side=tk.LEFT, padx=(0, 10))
+
+            def do_combine_class():
+                new_c = cmb_add_c.get().strip()
+                new_div = cmb_add_div.get().strip()
+                new_rm = ent_add_rm.get().strip() or (slot.get("room_no") or "Music Room")
+
+                ok, msg = timetable.add_timetable_entry(
+                    slot["teacher_id"], slot["day"], slot["period"],
+                    new_c, new_div, slot["subject"], new_rm
+                )
+                if ok:
+                    messagebox.showinfo("Class Added", f"Class {new_c}-{new_div} has been combined with this {slot['subject']} session in room '{new_rm}'!", parent=dlg)
                     dlg.destroy()
                     self.render_current_tt_view()
                     self.refresh_tt_kpis()
+                    self.open_slot_details_dialog(slot_id)
                 else:
-                    messagebox.showerror("Error", msg, parent=dlg)
+                    messagebox.showerror("Cannot Add Class", msg, parent=dlg)
 
-        def add_parallel_elective():
-            d_val = slot["day"]
-            p_val = slot["period"]
-            dlg.destroy()
-            self.open_add_slot_dialog(default_day=d_val, default_period=p_val)
+            Button(
+                form_row,
+                text="➕ Add to Session",
+                font=(config.FONT_FAMILY, 8, "bold"),
+                bg="#DB2777" if is_music else "#2563EB",
+                fg="#FFFFFF",
+                bd=0,
+                cursor="hand2",
+                padx=10,
+                pady=3,
+                command=do_combine_class
+            ).pack(side=tk.RIGHT)
+
+        # 4. Instructions Note
+        split_note = timetable.get_split_class_notes(slot["class_name"], slot["division"], slot["subject"])
+        if split_note:
+            note_box = tk.Frame(body, bg="#F5F3FF", bd=1, relief=tk.SOLID, highlightbackground="#DDD6FE", highlightthickness=1, padx=10, pady=6)
+            note_box.pack(fill=tk.X, pady=(2, 6))
+            tk.Label(note_box, text="⚡ Student Movement & Elective Instructions:", font=(config.FONT_FAMILY, 8, "bold"), fg="#6D28D9", bg="#F5F3FF").pack(anchor=tk.W)
+            tk.Label(note_box, text=split_note, font=(config.FONT_FAMILY, 8), fg="#4C1D95", bg="#F5F3FF", wraplength=440, justify=tk.LEFT).pack(anchor=tk.W, pady=(2, 0))
+
+        btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        btn_row.pack(fill=tk.X, pady=(10, 0))
+
+        def delete_all_slots_in_session():
+            plural = "classes" if len(companion_slots) > 1 else "slot"
+            if messagebox.askyesno("Confirm Delete", f"Delete all {len(companion_slots)} {plural} in this {slot['subject']} session?", parent=dlg):
+                for cs in companion_slots:
+                    timetable.delete_timetable_entry(cs["timetable_id"])
+                messagebox.showinfo("Deleted", "Session removed.", parent=self)
+                dlg.destroy()
+                self.render_current_tt_view()
+                self.refresh_tt_kpis()
 
         def edit_slot():
             dlg.destroy()
@@ -2188,18 +2329,11 @@ class AdminDashboard(config.BaseWindow):
         ).pack(side=tk.LEFT, padx=(0, 6))
 
         Button(
-            btn_row, text="🗑️ Delete Slot", font=config.FONT_BODY,
+            btn_row, text="🗑️ Delete Session", font=config.FONT_BODY,
             bg="#FEF2F2", fg=config.COLOR_DANGER, activebackground=config.COLOR_DANGER, activeforeground="#FFFFFF",
             bd=1, relief="solid", highlightbackground="#FECACA", highlightthickness=1,
-            cursor="hand2", padx=10, pady=4, command=delete_slot
+            cursor="hand2", padx=10, pady=4, command=delete_all_slots_in_session
         ).pack(side=tk.LEFT)
-
-        Button(
-            btn_row, text="⚡ + Add Parallel", font=config.FONT_BODY,
-            bg="#F8FAFC", fg=config.COLOR_TEXT_MAIN, activebackground="#F1F5F9",
-            bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
-            cursor="hand2", padx=8, pady=4, command=add_parallel_elective
-        ).pack(side=tk.LEFT, padx=(6, 0))
 
         Button(
             btn_row, text="Close", font=config.FONT_BODY,
