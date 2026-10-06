@@ -246,7 +246,13 @@ def dashboard():
 
     # Regular timetable slots for this day of the week
     regular_slots = timetable.get_teacher_timetable(teacher_id, day_name)
-    slot_map = {s["period"]: s for s in regular_slots}
+    slot_map = {}
+    for s in regular_slots:
+        p = s["period"]
+        if p not in slot_map:
+            slot_map[p] = [s]
+        else:
+            slot_map[p].append(s)
 
     # Assigned substitution duties for this specific date
     assigned_subs = substitution.get_substitutions_by_teacher(teacher_id, date_str)
@@ -270,19 +276,38 @@ def dashboard():
                 "is_priority_class": False
             })
         elif p in slot_map:
-            slot = slot_map[p]
-            is_pri = bool(priority_class and slot["class_name"] == priority_class["class_name"] and slot["division"] == priority_class["division"])
-            periods_data.append({
-                "period": p,
-                "is_sub": False,
-                "is_regular": True,
-                "class_name": slot["class_name"],
-                "division": slot["division"],
-                "subject": slot["subject"],
-                "room": slot.get("room_no") or "Main Building",
-                "badge_text": "REGULAR",
-                "is_priority_class": is_pri
-            })
+            slots_in_p = slot_map[p]
+            if len(slots_in_p) == 1:
+                slot = slots_in_p[0]
+                is_pri = bool(priority_class and slot["class_name"] == priority_class["class_name"] and slot["division"] == priority_class["division"])
+                periods_data.append({
+                    "period": p,
+                    "is_sub": False,
+                    "is_regular": True,
+                    "class_name": slot["class_name"],
+                    "division": slot["division"],
+                    "subject": slot["subject"],
+                    "room": slot.get("room_no") or "Main Building",
+                    "badge_text": "REGULAR",
+                    "is_priority_class": is_pri
+                })
+            else:
+                # Combined / multi-class session (e.g. Music classes in a single room)
+                combined_classes = ", ".join([f"{s['class_name']}-{s['division']}" for s in slots_in_p])
+                c_subject = slots_in_p[0]["subject"]
+                c_room = slots_in_p[0].get("room_no") or "Music Room"
+                is_pri = any(priority_class and s["class_name"] == priority_class["class_name"] and s["division"] == priority_class["division"] for s in slots_in_p)
+                periods_data.append({
+                    "period": p,
+                    "is_sub": False,
+                    "is_regular": True,
+                    "class_name": combined_classes,
+                    "division": "(Combined)",
+                    "subject": c_subject,
+                    "room": c_room,
+                    "badge_text": "COMBINED",
+                    "is_priority_class": is_pri
+                })
         else:
             periods_data.append({
                 "period": p,

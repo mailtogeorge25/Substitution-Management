@@ -189,6 +189,12 @@ def check_substitution_conflict(substitute_teacher_id, sub_date_str, period, cla
                 tt_mod.is_senior_computer_elective(existing_sub["class_name"], existing_sub["division"], existing_sub["subject"]) and
                 (absent_teacher_id is None or existing_sub.get("absent_teacher_id") == absent_teacher_id)):
                 return False, "Allowed unified substitute for combined senior elective."
+
+            # Allow unified substitute across combined music classes in a single room
+            if (tt_mod.is_music_subject(subject) and
+                tt_mod.is_music_subject(existing_sub["subject"]) and
+                (absent_teacher_id is None or existing_sub.get("absent_teacher_id") == absent_teacher_id)):
+                return False, "Allowed unified substitute for combined music classes in a single room."
         return True, f"Overlap Conflict: Teacher is already assigned to substitute in Class {existing_sub['class_name']}-{existing_sub['division']} during Period {period}."
 
     return False, "No conflict detected."
@@ -283,9 +289,9 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
     )
 
     if success:
-        # 5. Auto-sync unified substitute for paired combined elective slot (e.g. 11-SCI CS + 11-COM in Lab)
+        # 5. Auto-sync unified substitute for paired combined elective slot or combined music classes
         import timetable as tt_mod
-        if tt_mod.is_senior_computer_elective(class_name, division, subject):
+        if tt_mod.is_senior_computer_elective(class_name, division, subject) or tt_mod.is_music_subject(subject):
             try:
                 dt = datetime.datetime.strptime(sub_date_str, "%Y-%m-%d")
                 day_name = dt.strftime("%A")
@@ -294,11 +300,17 @@ def confirm_substitution(sub_date_str, period, class_name, division, subject, ab
                     (absent_teacher_id, day_name, period, class_name, division)
                 )
                 for cs in companion_slots:
-                    if tt_mod.is_senior_computer_elective(cs["class_name"], cs["division"], cs["subject"]):
+                    is_cs_companion = (tt_mod.is_senior_computer_elective(class_name, division, subject) and 
+                                       tt_mod.is_senior_computer_elective(cs["class_name"], cs["division"], cs["subject"]))
+                    is_music_companion = (tt_mod.is_music_subject(subject) and tt_mod.is_music_subject(cs["subject"]))
+
+                    if is_cs_companion or is_music_companion:
                         c_existing = is_class_slot_substituted(sub_date_str, period, cs["class_name"], cs["division"], absent_teacher_id=absent_teacher_id, subject=cs["subject"])
                         if not c_existing:
                             s_lower = (subject or "").lower()
-                            if "english" in s_lower:
+                            if is_music_companion:
+                                c_reason = f"🎵 Unified Substitute: Combined Music classes in single room with Class {class_name}-{division}."
+                            elif "english" in s_lower:
                                 c_reason = f"⚡ Unified Substitute: Combined Class {class_name} Science & Commerce English batch with Class {class_name}-{division}."
                             elif any(k in s_lower for k in ["physical", "pe", "sports", "pt"]):
                                 c_reason = f"⚡ Unified Substitute: Combined Class {class_name} Science & Commerce PE batch on Ground with Class {class_name}-{division}."

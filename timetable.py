@@ -3,7 +3,8 @@ import config
 
 SHARED_FACILITIES = {
     "main building", "ground", "playground", "sports ground", "open ground",
-    "campus", "field", "hall", "auditorium", "activity room", "shared"
+    "campus", "field", "hall", "auditorium", "activity room", "shared",
+    "music room", "music hall", "music studio", "music lab"
 }
 
 def is_shared_facility(room_name):
@@ -12,6 +13,13 @@ def is_shared_facility(room_name):
         return True
     rn = room_name.strip().lower()
     return any(sf in rn for sf in SHARED_FACILITIES)
+
+def is_music_subject(subject):
+    """Check if subject represents Music / Vocal / Instrumental."""
+    if not subject:
+        return False
+    s = str(subject).strip().lower()
+    return any(k in s for k in ["music", "vocal", "instrumental", "choir", "band"])
 
 def is_senior_combined_subject(class_name, division, subject):
     """
@@ -36,14 +44,18 @@ def is_senior_computer_elective(class_name, division, subject):
 
 def get_split_class_notes(class_name, division, subject, day=None, period=None):
     """
-    Returns student movement and batch combining notes for senior classes:
+    Returns student movement and batch combining notes for senior classes and music classes:
+    - Music: Multi-class combined music session in a single room.
     - English: Science & Commerce attend completely together.
     - Physical Education: Science & Commerce attend completely together on Ground.
     - Computer / Biology: Computer students combine with Commerce; Bio students move to Bio Lab.
     """
+    sub_norm = (subject or "").strip().lower()
+    if is_music_subject(sub_norm):
+        return "🎵 Combined Music Session: Multi-class music session conducted together in a single room."
+
     c_str = str(class_name).strip()
     d_str = str(division).strip().upper()
-    sub_norm = (subject or "").strip().lower()
 
     if c_str in ["11", "12"]:
         # 1. English joint attendance
@@ -73,6 +85,7 @@ def is_valid_combined_session(teacher_id, day, period, class_name, division, sub
     """
     Determines if an existing class for this teacher in (day, period) is an allowable combined class session.
     Allows:
+    - Music: Teacher taking multiple classes simultaneously in a single room.
     - English: 11-SCI + 11-COM or 12-SCI + 12-COM attending completely together.
     - Physical Education: 11-SCI + 11-COM or 12-SCI + 12-COM attending completely together on Ground.
     - Senior Computer Electives: 11-SCI (Computer) + 11-COM (Computer) and/or 12-SCI (Computer) in Lab.
@@ -88,11 +101,16 @@ def is_valid_combined_session(teacher_id, day, period, class_name, division, sub
         return True, "No conflict"
 
     is_new_combined = is_senior_combined_subject(class_name, division, subject)
+    is_new_music = is_music_subject(subject)
 
     for s in existing_slots:
         # If identical class and division already has this subject, it's a duplicate
         if s["class_name"] == class_name and s["division"] == division and s["subject"].strip().lower() == subject.strip().lower():
             return False, f"Class {class_name}-{division} already has {subject} in Period {period} on {day}."
+
+        # Allow teacher to take multiple classes simultaneously for Music in a single room/session
+        if is_new_music and is_music_subject(s["subject"]):
+            continue
 
         is_existing_combined = is_senior_combined_subject(s["class_name"], s["division"], s["subject"])
 
@@ -153,6 +171,10 @@ def add_timetable_entry(teacher_id, day, period, class_name, division, subject, 
             if existing_room["teacher_id"] == teacher_id and is_senior_computer_elective(class_name, division, subject) and is_senior_computer_elective(existing_room["class_name"], existing_room["division"], existing_room["subject"]):
                 continue
 
+            # Allow sharing room if this is the same teacher taking multiple classes for Music in a single room
+            if existing_room["teacher_id"] == teacher_id and is_music_subject(subject) and is_music_subject(existing_room["subject"]):
+                continue
+
             # If room collision is with the same class section (parallel elective), guide teacher to assign separate room
             if existing_room['class_name'] == class_name and existing_room['division'] == division:
                 return False, f"Room notice: Room '{room_no}' is already assigned to {existing_room['subject']} for Class {class_name}-{division}. For parallel electives, please assign a distinct room (e.g. Computer Lab, Ground, Room {class_name}02)."
@@ -196,6 +218,9 @@ def update_timetable_entry(timetable_id, teacher_id, day, period, class_name, di
         )
         for existing_room in existing_rooms:
             if existing_room["teacher_id"] == teacher_id and is_senior_computer_elective(class_name, division, subject) and is_senior_computer_elective(existing_room["class_name"], existing_room["division"], existing_room["subject"]):
+                continue
+
+            if existing_room["teacher_id"] == teacher_id and is_music_subject(subject) and is_music_subject(existing_room["subject"]):
                 continue
 
             if existing_room['class_name'] == class_name and existing_room['division'] == division:

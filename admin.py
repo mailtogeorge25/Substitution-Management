@@ -931,6 +931,7 @@ class AdminDashboard(config.BaseWindow):
         "Social Science": {"bg": "#ECFDF5", "fg": "#047857", "border": "#A7F3D0"},
         "Computer Science": {"bg": "#EDE9FE", "fg": "#5B21B6", "border": "#DDD6FE"},
         "Physical Education": {"bg": "#FEE2E2", "fg": "#B91C1C", "border": "#FECACA"},
+        "Music": {"bg": "#FDF2F8", "fg": "#9D174D", "border": "#FBCFE8"},
     }
     DEFAULT_SUBJECT_THEME = {"bg": "#F1F5F9", "fg": "#334155", "border": "#E2E8F0"}
 
@@ -1517,14 +1518,29 @@ class AdminDashboard(config.BaseWindow):
 
         elif len(slot_items) >= 2:
             # ─────────────────────────────────────────────────────────
-            # PARALLEL / COMBINED ELECTIVES CELL (e.g. Class 11 Science: CS + Bio)
+            # PARALLEL / COMBINED ELECTIVES & MUSIC CELL
             # ─────────────────────────────────────────────────────────
             has_senior_cs = any(timetable.is_senior_computer_elective(s.get("class_name"), s.get("division"), s.get("subject")) for s in slot_items)
-            cell_border = "#7C3AED" if has_senior_cs else "#3B82F6"
-            accent_bg = "#6D28D9" if has_senior_cs else "#2563EB"
-            badge_bg = "#EDE9FE" if has_senior_cs else "#EFF6FF"
-            badge_fg = "#6D28D9" if has_senior_cs else "#1D4ED8"
-            badge_title = "⚡ Combined Electives" if has_senior_cs else f"⚡ Electives ({len(slot_items)})"
+            has_music = any(timetable.is_music_subject(s.get("subject")) for s in slot_items)
+
+            if has_music:
+                cell_border = "#EC4899"
+                accent_bg = "#DB2777"
+                badge_bg = "#FDF2F8"
+                badge_fg = "#BE185D"
+                badge_title = f"🎵 Combined Music ({len(slot_items)})"
+            elif has_senior_cs:
+                cell_border = "#7C3AED"
+                accent_bg = "#6D28D9"
+                badge_bg = "#EDE9FE"
+                badge_fg = "#6D28D9"
+                badge_title = "⚡ Combined Electives"
+            else:
+                cell_border = "#3B82F6"
+                accent_bg = "#2563EB"
+                badge_bg = "#EFF6FF"
+                badge_fg = "#1D4ED8"
+                badge_title = f"⚡ Electives ({len(slot_items)})"
 
             card_cell = tk.Frame(
                 parent,
@@ -1572,6 +1588,8 @@ class AdminDashboard(config.BaseWindow):
                     sub_label_txt += " (Lab + COM)"
                 elif "bio" in s_subj.lower():
                     sub_label_txt += " (Bio Lab)"
+                elif timetable.is_music_subject(s_subj):
+                    sub_label_txt = f"• Class {s.get('class_name')}-{s.get('division')} ({s_subj})"
 
                 lbl_s = tk.Label(
                     s_row,
@@ -1657,31 +1675,35 @@ class AdminDashboard(config.BaseWindow):
 
         config.setup_adaptive_window(dlg, base_width=520, base_height=420, min_width=440, min_height=360, allow_resize=True)
 
-        head = tk.Frame(dlg, bg="#1E4F91", padx=16, pady=12)
+        has_music = any(timetable.is_music_subject(s.get("subject")) for s in slot_items)
+        dialog_title = f"🎵 Combined Music Session ({len(slot_items)} Classes in Single Room)" if has_music else f"⚡ Parallel Elective Subjects ({len(slot_items)})"
+
+        head = tk.Frame(dlg, bg="#831843" if has_music else "#1E4F91", padx=16, pady=12)
         head.pack(fill=tk.X)
 
         tk.Label(
             head,
-            text=f"⚡ Parallel Elective Subjects ({len(slot_items)})",
+            text=dialog_title,
             font=(config.FONT_FAMILY, 12, "bold"),
             fg="#FFFFFF",
-            bg="#1E4F91"
+            bg="#831843" if has_music else "#1E4F91"
         ).pack(anchor=tk.W)
 
         tk.Label(
             head,
             text=f"Class {c_name}-{c_div}   •   {day}   •   Period {period} ({timing})",
             font=(config.FONT_FAMILY, 9),
-            fg="#BFDBFE",
-            bg="#1E4F91"
+            fg="#FCE7F3" if has_music else "#BFDBFE",
+            bg="#831843" if has_music else "#1E4F91"
         ).pack(anchor=tk.W, pady=(2, 0))
 
         body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=16, pady=12)
         body.pack(fill=tk.BOTH, expand=True)
 
+        info_header = "The following combined classes / subjects run simultaneously in this room during this period:" if has_music else "The following elective subjects run simultaneously during this period:"
         tk.Label(
             body,
-            text="The following elective subjects run simultaneously during this period:",
+            text=info_header,
             font=config.FONT_SMALL,
             fg=config.COLOR_TEXT_MUTED,
             bg=config.COLOR_BG_LIGHT
@@ -1984,22 +2006,49 @@ class AdminDashboard(config.BaseWindow):
                     JOIN teachers tr ON t.teacher_id = tr.teacher_id 
                     WHERE t.class_name = %s AND t.division = %s AND t.day = %s AND t.period = %s
                 """, (c_val, d_val, day_val, p_val))
-                if existing_p:
-                    exist_subjs = ", ".join([f"{x['subject']} ({x['teacher_name']})" for x in existing_p])
+                s_val = cmb_subj.get().strip()
+                t_val = cmb_teacher.get().strip()
+                tid = t_val.split(" - ")[0] if t_val else None
+
+                # Check if this teacher already has another class in this period (e.g. Music combined session)
+                existing_teacher_slots = []
+                if tid:
+                    existing_teacher_slots = database.fetch_all("""
+                        SELECT * FROM timetable
+                        WHERE teacher_id = %s AND day = %s AND period = %s
+                    """, (tid, day_val, p_val)) or []
+
+                if timetable.is_music_subject(s_val) and existing_teacher_slots:
+                    classes_str = ", ".join([f"Class {x['class_name']}-{x['division']}" for x in existing_teacher_slots])
                     lbl_parallel_hint.config(
-                        text=f"⚡ Parallel Elective: Class {c_val}-{d_val} already has {exist_subjs} in Period {p_val}. Assign a distinct room (e.g. Lab, Ground, Room {c_val}02)."
+                        text=f"🎵 Combined Music Session: Teacher is already teaching {classes_str} in Period {p_val}. Multiple classes are allowed in the same room!"
                     )
-                    # Pre-fill alternative room if default is colliding
-                    curr_rm = ent_room.get().strip()
-                    if any(x.get("room_no", "").lower() == curr_rm.lower() for x in existing_p):
+                    # Suggest using the same room as the companion class
+                    comp_room = existing_teacher_slots[0].get("room_no")
+                    if comp_room and not ent_room.get().strip():
                         ent_room.delete(0, tk.END)
-                        ent_room.insert(0, f"Room {c_val}02")
+                        ent_room.insert(0, comp_room)
+                elif existing_p:
+                    exist_subjs = ", ".join([f"{x['subject']} ({x['teacher_name']})" for x in existing_p])
+                    if timetable.is_music_subject(s_val):
+                        lbl_parallel_hint.config(
+                            text=f"🎵 Combined Music Session: Class {c_val}-{d_val} will join {exist_subjs} in Period {p_val} in a single room."
+                        )
+                    else:
+                        lbl_parallel_hint.config(
+                            text=f"⚡ Parallel Elective: Class {c_val}-{d_val} already has {exist_subjs} in Period {p_val}. Assign a distinct room (e.g. Lab, Ground, Room {c_val}02)."
+                        )
+                        # Pre-fill alternative room if default is colliding
+                        curr_rm = ent_room.get().strip()
+                        if any(x.get("room_no", "").lower() == curr_rm.lower() for x in existing_p):
+                            ent_room.delete(0, tk.END)
+                            ent_room.insert(0, f"Room {c_val}02")
                 else:
                     lbl_parallel_hint.config(text="")
             except Exception:
                 pass
 
-        for cb in (cmb_class, cmb_div, cmb_day, cmb_period):
+        for cb in (cmb_class, cmb_div, cmb_day, cmb_period, cmb_subj, cmb_teacher):
             cb.bind("<<ComboboxSelected>>", check_parallel_slot_notice)
         check_parallel_slot_notice()
 
@@ -3636,6 +3685,8 @@ class AdminDashboard(config.BaseWindow):
             extra_msg = ""
             if timetable.is_senior_computer_elective(slot["class_name"], slot["division"], slot["subject"]):
                 extra_msg = f"\n\n⚡ Unified Elective Sync: Also unified and assigned {cand['name']} to cover the combined senior computer batch in the Lab (+1 CS & +1 COM)!"
+            elif timetable.is_music_subject(slot["subject"]):
+                extra_msg = f"\n\n🎵 Unified Music Sync: Also unified and assigned {cand['name']} to cover the combined music classes in the single room!"
             messagebox.showinfo("Substitution Confirmed", f"Successfully assigned {cand['name']} as substitute for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']})!{extra_msg}\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
             self.load_affected_periods_for_sub()
         else:
@@ -3684,6 +3735,8 @@ class AdminDashboard(config.BaseWindow):
             extra_msg = ""
             if timetable.is_senior_computer_elective(slot["class_name"], slot["division"], slot["subject"]):
                 extra_msg = f"\n\n⚡ Unified Elective Sync: Also auto-assigned {best_cand['name']} to cover the combined senior computer batch in the Lab (+1 CS & +1 COM)!"
+            elif timetable.is_music_subject(slot["subject"]):
+                extra_msg = f"\n\n🎵 Unified Music Sync: Also auto-assigned {best_cand['name']} to cover the combined music classes in the single room!"
             messagebox.showinfo("Auto-Assigned", f"Successfully auto-assigned top non-overlapping candidate {best_cand['name']} [{best_cand['priority']} Priority] for Class {slot['class_name']}-{slot['division']} {slot['subject']} (Period {slot['period']}).{extra_msg}\n\nThis class slot is now confirmed and protected from duplicate substitution.", parent=self)
             self.load_affected_periods_for_sub()
         else:
