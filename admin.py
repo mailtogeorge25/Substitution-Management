@@ -1987,10 +1987,19 @@ class AdminDashboard(config.BaseWindow):
         cmb_subj.set(config.SUBJECTS[0] if config.SUBJECTS else "Maths")
         cmb_subj.pack(fill=tk.X, pady=(0, 6))
 
-        # 5. Room
+        # 5. Room / Location Input Field
         tk.Label(body, text="Room / Location:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
-        ent_room = PlaceholderEntry(body, placeholder="e.g. Room 101 or Lab 1", font=config.FONT_BODY)
-        # Parallel elective helper banner
+        
+        common_locations = [
+            "Music Room", "Computer Lab", "Bio Lab", "Physics Lab", "Chemistry Lab",
+            "Ground", "Auditorium", "Library", "Main Building"
+        ]
+        ent_room = ttk.Combobox(body, values=common_locations, font=config.FONT_BODY)
+        default_room_init = timetable.get_canonical_homeroom(default_cls, default_d) or "Room 101"
+        ent_room.set(default_room_init)
+        ent_room.pack(fill=tk.X, pady=(0, 6))
+
+        # Parallel elective / combined session helper banner
         lbl_parallel_hint = tk.Label(body, text="", font=(config.FONT_FAMILY, 7, "bold"), fg="#1D4ED8", bg=config.COLOR_BG_LIGHT, wraplength=400, justify=tk.LEFT)
         lbl_parallel_hint.pack(fill=tk.X, pady=(0, 4))
 
@@ -2025,15 +2034,15 @@ class AdminDashboard(config.BaseWindow):
                     )
                     # Suggest using the same room as the companion class
                     comp_room = existing_teacher_slots[0].get("room_no")
-                    if comp_room and not ent_room.get().strip():
-                        ent_room.delete(0, tk.END)
-                        ent_room.insert(0, comp_room)
+                    if comp_room:
+                        ent_room.set(comp_room)
                 elif existing_p:
                     exist_subjs = ", ".join([f"{x['subject']} ({x['teacher_name']})" for x in existing_p])
                     if timetable.is_music_subject(s_val):
                         lbl_parallel_hint.config(
                             text=f"🎵 Combined Music Session: Class {c_val}-{d_val} will join {exist_subjs} in Period {p_val} in a single room."
                         )
+                        ent_room.set("Music Room")
                     else:
                         lbl_parallel_hint.config(
                             text=f"⚡ Parallel Elective: Class {c_val}-{d_val} already has {exist_subjs} in Period {p_val}. Assign a distinct room (e.g. Lab, Ground, Room {c_val}02)."
@@ -2041,10 +2050,18 @@ class AdminDashboard(config.BaseWindow):
                         # Pre-fill alternative room if default is colliding
                         curr_rm = ent_room.get().strip()
                         if any(x.get("room_no", "").lower() == curr_rm.lower() for x in existing_p):
-                            ent_room.delete(0, tk.END)
-                            ent_room.insert(0, f"Room {c_val}02")
+                            ent_room.set(f"Room {c_val}02")
                 else:
                     lbl_parallel_hint.config(text="")
+                    # Intelligent subject-based room suggestion if room is unset or default homeroom
+                    if timetable.is_music_subject(s_val):
+                        ent_room.set("Music Room")
+                    elif any(k in s_val.lower() for k in ["physical education", "pe", "sports", "pt"]):
+                        ent_room.set("Ground")
+                    elif any(k in s_val.lower() for k in ["computer", "it", "ip"]):
+                        ent_room.set("Computer Lab")
+                    elif not ent_room.get().strip() or ent_room.get().strip() in common_locations:
+                        ent_room.set(timetable.get_canonical_homeroom(c_val, d_val) or "Room 101")
             except Exception:
                 pass
 
@@ -2159,6 +2176,17 @@ class AdminDashboard(config.BaseWindow):
             dlg.destroy()
             self.open_add_slot_dialog(default_day=d_val, default_period=p_val)
 
+        def edit_slot():
+            dlg.destroy()
+            self.open_edit_slot_dialog(slot_id)
+
+        Button(
+            btn_row, text="✏️ Edit Location / Slot", font=config.FONT_BODY_BOLD,
+            bg="#EFF6FF", fg="#1D4ED8", activebackground="#DBEAFE", activeforeground="#1E40AF",
+            bd=1, relief="solid", highlightbackground="#BFDBFE", highlightthickness=1,
+            cursor="hand2", padx=10, pady=4, command=edit_slot
+        ).pack(side=tk.LEFT, padx=(0, 6))
+
         Button(
             btn_row, text="🗑️ Delete Slot", font=config.FONT_BODY,
             bg="#FEF2F2", fg=config.COLOR_DANGER, activebackground=config.COLOR_DANGER, activeforeground="#FFFFFF",
@@ -2167,17 +2195,132 @@ class AdminDashboard(config.BaseWindow):
         ).pack(side=tk.LEFT)
 
         Button(
-            btn_row, text="⚡ + Add Parallel Elective", font=config.FONT_BODY_BOLD,
-            bg="#EFF6FF", fg="#1D4ED8", activebackground="#DBEAFE", activeforeground="#1E40AF",
-            bd=1, relief="solid", highlightbackground="#BFDBFE", highlightthickness=1,
-            cursor="hand2", padx=10, pady=4, command=add_parallel_elective
-        ).pack(side=tk.LEFT, padx=(8, 0))
+            btn_row, text="⚡ + Add Parallel", font=config.FONT_BODY,
+            bg="#F8FAFC", fg=config.COLOR_TEXT_MAIN, activebackground="#F1F5F9",
+            bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
+            cursor="hand2", padx=8, pady=4, command=add_parallel_elective
+        ).pack(side=tk.LEFT, padx=(6, 0))
 
         Button(
             btn_row, text="Close", font=config.FONT_BODY,
             bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, activebackground="#E2E8F0",
             bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
             cursor="hand2", padx=12, pady=4, command=dlg.destroy
+        ).pack(side=tk.RIGHT)
+
+    def open_edit_slot_dialog(self, slot_id):
+        """Dialog to edit an existing timetable slot and update its room/location."""
+        slot = database.fetch_one("""
+            SELECT t.*, tr.name as teacher_name
+            FROM timetable t
+            JOIN teachers tr ON t.teacher_id = tr.teacher_id
+            WHERE t.timetable_id = %s
+        """, (slot_id,))
+        if not slot:
+            return
+
+        dlg = config.BaseToplevel(self)
+        dlg.title(f"Edit Timetable Slot #{slot_id}")
+        dlg.configure(bg=config.COLOR_BG_LIGHT)
+        dlg.transient(self)
+        dlg.grab_set()
+
+        config.setup_adaptive_window(dlg, base_width=480, base_height=540, min_width=420, min_height=480, allow_resize=True)
+
+        head = tk.Frame(dlg, bg="#1E4F91", padx=16, pady=12)
+        head.pack(fill=tk.X)
+        tk.Label(head, text=f"✏️ Edit Timetable Slot #{slot_id} & Location", font=(config.FONT_FAMILY, 12, "bold"), fg="#FFFFFF", bg="#1E4F91").pack(anchor=tk.W)
+
+        body = tk.Frame(dlg, bg=config.COLOR_BG_LIGHT, padx=24, pady=12)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        # 1. Teacher Selector
+        tk.Label(body, text="Teacher:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
+        cmb_teacher = ttk.Combobox(body, values=self.teacher_options, font=config.FONT_BODY, state="readonly")
+        curr_t_opt = next((opt for opt in self.teacher_options if opt.startswith(slot["teacher_id"])), f"{slot['teacher_id']} - {slot['teacher_name']}")
+        cmb_teacher.set(curr_t_opt)
+        cmb_teacher.pack(fill=tk.X, pady=(0, 6))
+
+        # 2. Day & Period
+        row_dp = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        row_dp.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(row_dp, text="Day:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=0, sticky="w")
+        cmb_day = ttk.Combobox(row_dp, values=config.DAYS, font=config.FONT_BODY, width=12, state="readonly")
+        cmb_day.set(slot["day"])
+        cmb_day.grid(row=1, column=0, padx=(0, 10), sticky="w")
+
+        tk.Label(row_dp, text="Period:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=1, sticky="w")
+        cmb_period = ttk.Combobox(row_dp, values=config.PERIODS, font=config.FONT_BODY, width=12, state="readonly")
+        cmb_period.set(str(slot["period"]))
+        cmb_period.grid(row=1, column=1, sticky="w")
+
+        # 3. Class & Division
+        row_cd = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        row_cd.pack(fill=tk.X, pady=(0, 6))
+
+        tk.Label(row_cd, text="Class:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=0, sticky="w")
+        cmb_class = ttk.Combobox(row_cd, values=config.CLASSES, font=config.FONT_BODY, width=12, state="readonly")
+        cmb_class.set(str(slot["class_name"]))
+        cmb_class.grid(row=1, column=0, padx=(0, 10), sticky="w")
+
+        tk.Label(row_cd, text="Division / Section:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).grid(row=0, column=1, sticky="w")
+        cmb_div = ttk.Combobox(row_cd, values=config.DIVISIONS, font=config.FONT_BODY, width=12, state="readonly")
+        cmb_div.set(str(slot["division"]))
+        cmb_div.grid(row=1, column=1, sticky="w")
+
+        # 4. Subject
+        tk.Label(body, text="Subject:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
+        cmb_subj = ttk.Combobox(body, values=config.SUBJECTS, font=config.FONT_BODY)
+        cmb_subj.set(slot["subject"])
+        cmb_subj.pack(fill=tk.X, pady=(0, 6))
+
+        # 5. Room / Location
+        tk.Label(body, text="Room / Location:", font=config.FONT_BODY_BOLD, fg=config.COLOR_TEXT_MAIN, bg=config.COLOR_BG_LIGHT).pack(anchor=tk.W, pady=(2, 1))
+        common_locations = [
+            "Music Room", "Computer Lab", "Bio Lab", "Physics Lab", "Chemistry Lab",
+            "Ground", "Auditorium", "Library", "Main Building"
+        ]
+        ent_room = ttk.Combobox(body, values=common_locations, font=config.FONT_BODY)
+        ent_room.set(slot.get("room_no") or "Main Building")
+        ent_room.pack(fill=tk.X, pady=(0, 6))
+
+        def save_changes():
+            t_sel = cmb_teacher.get()
+            if not t_sel:
+                messagebox.showwarning("Validation Error", "Please select a teacher.", parent=dlg)
+                return
+            tid = t_sel.split(" - ")[0]
+            d = cmb_day.get()
+            p = int(cmb_period.get())
+            c = cmb_class.get()
+            div = cmb_div.get()
+            s = cmb_subj.get().strip()
+            rm = ent_room.get().strip() or "Main Building"
+
+            success, msg = timetable.update_timetable_entry(slot_id, tid, d, p, c, div, s, rm)
+            if success:
+                messagebox.showinfo("Success", "Timetable slot updated successfully.", parent=self)
+                dlg.destroy()
+                self.render_current_tt_view()
+                self.refresh_tt_kpis()
+            else:
+                messagebox.showerror("Conflict / Error", msg, parent=dlg)
+
+        btn_row = tk.Frame(body, bg=config.COLOR_BG_LIGHT)
+        btn_row.pack(fill=tk.X, pady=(10, 0))
+
+        Button(
+            btn_row, text="💾 Save Changes", font=config.FONT_BODY_BOLD,
+            bg="#1E4F91", fg="#FFFFFF", activebackground="#1769E0", activeforeground="#FFFFFF",
+            bd=0, cursor="hand2", padx=14, pady=5, command=save_changes
+        ).pack(side=tk.RIGHT, padx=(6, 0))
+
+        Button(
+            btn_row, text="Cancel", font=config.FONT_BODY,
+            bg="#F1F5F9", fg=config.COLOR_TEXT_MAIN, activebackground="#E2E8F0",
+            bd=1, relief="solid", highlightbackground="#CBD5E1", highlightthickness=1,
+            cursor="hand2", padx=10, pady=5, command=dlg.destroy
         ).pack(side=tk.RIGHT)
 
     def delete_tt_entry(self):
