@@ -1,22 +1,19 @@
 -- ============================================================================
 -- CBSE CLASS 12 COMPUTER SCIENCE PROJECT
 -- SCHOOL STAFF MANAGEMENT, TIMETABLE & SUBSTITUTION SYSTEM
--- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (1231 TIMETABLE SLOTS)
+-- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (1278 TIMETABLE SLOTS)
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `school_management_db` DEFAULT CHARACTER SET utf8mb4;
 USE `school_management_db`;
 
 -- Drop existing tables in reverse foreign key order if recreating
-SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS `class_substitution_priorities`;
 DROP TABLE IF EXISTS `teacher_priority_class`;
 DROP TABLE IF EXISTS `substitutions`;
 DROP TABLE IF EXISTS `leave_records`;
 DROP TABLE IF EXISTS `timetable`;
 DROP TABLE IF EXISTS `users`;
 DROP TABLE IF EXISTS `teachers`;
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- ----------------------------------------------------------------------------
 -- 1. TEACHERS TABLE
@@ -65,9 +62,9 @@ CREATE TABLE `timetable` (
   `subject` VARCHAR(50) NOT NULL,
   `room_no` VARCHAR(20) DEFAULT 'Main Building',
   PRIMARY KEY (`timetable_id`),
-  KEY `idx_timetable_teacher` (`teacher_id`),
-  UNIQUE KEY `unique_teacher_class_subject_slot` (`teacher_id`, `day`, `period`, `class_name`, `division`, `subject`),
   UNIQUE KEY `unique_class_subject_slot` (`class_name`, `division`, `day`, `period`, `subject`),
+  UNIQUE KEY `unique_teacher_class_subject_slot` (`teacher_id`, `day`, `period`, `class_name`, `division`, `subject`),
+  KEY `idx_timetable_teacher` (`teacher_id`),
   CONSTRAINT `fk_timetable_teachers` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`teacher_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -175,14 +172,13 @@ INSERT INTO `teachers` (`teacher_id`, `name`, `username`, `password`, `subject`,
 ('T044', 'Ms. Subini', 'Subini', 'Subini@123', 'English', NULL, NULL, 'ACTIVE'),
 ('T045', 'Ms. Tintu', 'Tintu', 'Tintu@123', 'Malayalam', NULL, NULL, 'ACTIVE'),
 ('T046', 'Ms. Vandhana', 'Vandhana', 'Vandhana@123', 'Library', NULL, NULL, 'ACTIVE'),
-('T047', 'Sanjana', 'sanjana', 'sanjana@123', 'Maths', NULL, NULL, 'ACTIVE'),
+('T047', 'Ms. Sanjana', 'sanjana', 'sanjana@123', 'Maths', NULL, NULL, 'ACTIVE'),
 ('T048', 'Ms. Jyothi', 'jyothi', 'jyothi@123', 'Maths', NULL, NULL, 'ACTIVE');
 
--- Insert Users (50 Accounts)
+-- Insert Users (51 Accounts)
 INSERT INTO `users` (`user_id`, `username`, `password`, `role`, `teacher_id`) VALUES
 (1, 'admin', 'admin123', 'ADMIN', NULL),
 (2, 'hod', 'hod123', 'HOD', NULL),
-(3, 'principal', 'principal123', 'PRINCIPAL', NULL),
 (20, 'Aagi', 'Aagi@123', 'TEACHER', 'T001'),
 (21, 'Aiswarya', 'Aiswarya@123', 'TEACHER', 'T002'),
 (22, 'Aleena Paul', 'Aleena@123', 'TEACHER', 'T003'),
@@ -230,9 +226,10 @@ INSERT INTO `users` (`user_id`, `username`, `password`, `role`, `teacher_id`) VA
 (64, 'Tintu', 'Tintu@123', 'TEACHER', 'T045'),
 (65, 'Vandhana', 'Vandhana@123', 'TEACHER', 'T046'),
 (66, 'sanjana', 'sanjana@123', 'TEACHER', 'T047'),
-(67, 'jyothi', 'jyothi@123', 'TEACHER', 'T048');
+(67, 'jyothi', 'jyothi@123', 'TEACHER', 'T048'),
+(68, 'principal', 'principal123', 'PRINCIPAL', NULL);
 
--- Insert Timetable Slots (1231 Slots)
+-- Insert Timetable Slots (1278 Slots)
 INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_name`, `division`, `subject`, `room_no`) VALUES
 (994, 'T025', 'Monday', 1, '10', 'B', 'Malayalam', 'Class Room'),
 (996, 'T025', 'Monday', 5, '8', 'B', 'Malayalam', 'Class Room'),
@@ -355,8 +352,8 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1131, 'T043', 'Wednesday', 5, '3', 'B', 'Music', '3b'),
 (1132, 'T039', 'Monday', 1, '3', 'C', 'IT', '3c'),
 (1133, 'T039', 'Monday', 2, '3', 'C', 'IT', '3c'),
-(1134, 'T039', 'Monday', 3, '4', 'A', 'IT', '4a'),
-(1135, 'T039', 'Monday', 4, '4', 'A', 'IT', '4a'),
+(1134, 'T039', 'Monday', 3, '6', 'A', 'IT', '6a'),
+(1135, 'T039', 'Monday', 4, '6', 'A', 'IT', '6a'),
 (1136, 'T039', 'Monday', 6, '5', 'B', 'IT', '5b'),
 (1137, 'T039', 'Monday', 7, '5', 'B', 'IT', '5b'),
 (1138, 'T039', 'Monday', 8, '3', 'A', 'IT', '3a'),
@@ -560,7 +557,7 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1375, 'T033', 'Tuesday', 5, '3', 'A', 'Social Science', '3a'),
 (1376, 'T033', 'Tuesday', 6, '2', 'B', 'Environmental Studies', '2b'),
 (1377, 'T033', 'Tuesday', 7, '2', 'B', 'Environmental Studies', '2b'),
-(1378, 'T033', 'Tuesday', 8, '3', 'B', 'Science', '3b'),
+(1378, 'T033', 'Tuesday', 8, '3', 'B', 'Social Science', '3b'),
 (1380, 'T033', 'Wednesday', 8, '3', 'B', 'Social Science', '3b'),
 (1381, 'T033', 'Wednesday', 5, '2', 'B', 'Environmental Studies', '2b'),
 (1382, 'T033', 'Wednesday', 2, '2', 'A', 'Environmental Studies', '2a'),
@@ -649,16 +646,6 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1471, 'T021', 'Thursday', 9, '8', 'B', 'Social Science', '8b'),
 (1472, 'T021', 'Friday', 1, '8', 'B', 'Social Science', '8b'),
 (1473, 'T021', 'Friday', 4, '8', 'B', 'Social Science', '8b'),
-(1474, 'T006', 'Monday', 3, '8', 'C', 'English', '8c'),
-(1475, 'T006', 'Tuesday', 7, '8', 'C', 'English', '8c'),
-(1476, 'T006', 'Wednesday', 2, '8', 'C', 'English', '8c'),
-(1477, 'T006', 'Thursday', 1, '8', 'C', 'English', '8c'),
-(1478, 'T006', 'Friday', 1, '8', 'C', 'English', '8c'),
-(1479, 'T006', 'Friday', 8, '8', 'C', 'English', '8c'),
-(1480, 'T006', 'Thursday', 4, '3', 'C', 'English', '3c'),
-(1481, 'T006', 'Thursday', 3, '3', 'B', 'English', '3b'),
-(1482, 'T006', 'Friday', 3, '3', 'C', 'English', '3c'),
-(1483, 'T006', 'Tuesday', 3, '3', 'B', 'English', '3b'),
 (1488, 'T028', 'Monday', 1, '2', 'B', 'Maths', '2b'),
 (1490, 'T028', 'Tuesday', 1, '2', 'B', 'Maths', '2b'),
 (1491, 'T028', 'Wednesday', 1, '2', 'B', 'Maths', '2b'),
@@ -680,7 +667,7 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1508, 'T028', 'Friday', 7, '3', 'C', 'Maths', '3c'),
 (1509, 'T028', 'Wednesday', 3, '3', 'C', 'Maths', '3c'),
 (1510, 'T028', 'Wednesday', 2, '3', 'C', 'Maths', '3c'),
-(1512, 'T028', 'Tuesday', 4, '2', 'C', 'Maths', '2c'),
+(1512, 'T028', 'Tuesday', 4, '3', 'C', 'Maths', '3c'),
 (1513, 'T028', 'Monday', 3, '3', 'C', 'Maths', '3c'),
 (1514, 'T028', 'Monday', 7, '3', 'C', 'Maths', '3c'),
 (1515, 'T026', 'Monday', 2, '2', 'C', 'IT', 'Computer Lab'),
@@ -1328,27 +1315,6 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2198, 'T010', 'Friday', 7, '7', 'A', 'Social Science', '7a'),
 (2199, 'T010', 'Friday', 8, '11', 'COM', 'Economics', '11com'),
 (2200, 'T010', 'Friday', 9, '11', 'COM', 'Economics', '11com'),
-(2201, 'T009', 'Monday', 1, '7', 'A', 'IT', '7a'),
-(2202, 'T009', 'Monday', 3, '7', 'C', 'IT', '7c'),
-(2203, 'T009', 'Monday', 4, '7', 'C', 'IT', '7c'),
-(2204, 'T009', 'Monday', 8, '9', 'A', 'IT', '9a'),
-(2205, 'T009', 'Monday', 9, '9', 'B', 'IT', '9b'),
-(2206, 'T009', 'Tuesday', 6, '9', 'A', 'IT', '9a'),
-(2207, 'T009', 'Tuesday', 7, '7', 'B', 'IT', '7b'),
-(2208, 'T009', 'Tuesday', 9, '9', 'B', 'IT', '9b'),
-(2209, 'T009', 'Wednesday', 1, '7', 'A', 'IT', '7a'),
-(2210, 'T009', 'Wednesday', 2, '7', 'A', 'IT', '7a'),
-(2211, 'T009', 'Wednesday', 5, '7', 'B', 'IT', '7b'),
-(2212, 'T009', 'Thursday', 1, '9', 'B', 'IT', '9b'),
-(2213, 'T009', 'Thursday', 2, '9', 'A', 'IT', '9a'),
-(2214, 'T009', 'Thursday', 4, '7', 'B', 'IT', '7b'),
-(2215, 'T009', 'Thursday', 5, '7', 'B', 'IT', '7b'),
-(2216, 'T009', 'Thursday', 6, '7', 'C', 'IT', '7c'),
-(2217, 'T009', 'Friday', 1, '7', 'A', 'IT', '7a'),
-(2218, 'T009', 'Friday', 3, '9', 'A', 'IT', '9a'),
-(2219, 'T009', 'Friday', 4, '7', 'C', 'IT', '7c'),
-(2220, 'T009', 'Friday', 5, '7', 'C', 'IT', '7c'),
-(2221, 'T009', 'Friday', 9, '9', 'B', 'IT', '9b'),
 (2222, 'T007', 'Tuesday', 1, '9', 'A', 'Physics', '9a'),
 (2223, 'T007', 'Wednesday', 6, '9', 'A', 'Physics', '9a'),
 (2224, 'T007', 'Friday', 5, '9', 'B', 'Physics', '9b'),
@@ -1365,9 +1331,6 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2235, 'T030', 'Wednesday', 6, '6', 'B', 'Physical Education', '6b'),
 (2236, 'T030', 'Thursday', 5, '8', 'C', 'Physical Education', '8c'),
 (2237, 'T030', 'Thursday', 9, '7', 'B', 'Physical Education', '7b'),
-(2238, 'T030', 'Saturday', 6, '9', 'A', 'Physical Education', '9a'),
-(2239, 'T030', 'Saturday', 8, '7', 'C', 'Physical Education', '7c'),
-(2240, 'T030', 'Saturday', 9, '8', 'A', 'Physical Education', '8a'),
 (2241, 'T021', 'Tuesday', 6, '8', 'B', 'Social Science', '8b'),
 (2242, 'T047', 'Monday', 2, '4', 'B', 'Maths', '4b'),
 (2243, 'T047', 'Monday', 3, '1', 'B', 'GK', '1b'),
@@ -1382,11 +1345,6 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2252, 'T047', 'Thursday', 2, '1', 'B', 'GK', '1b'),
 (2253, 'T047', 'Thursday', 3, '1', 'A', 'Maths', '1a'),
 (2254, 'T047', 'Thursday', 7, '4', 'A', 'Maths', '4a'),
-(2255, 'T047', 'Saturday', 4, '1', 'A', 'Maths', '1a'),
-(2256, 'T047', 'Saturday', 6, '7', 'A', 'Maths', '7a'),
-(2257, 'T047', 'Saturday', 7, '4', 'A', 'Maths', '4a'),
-(2258, 'T047', 'Saturday', 8, '1', 'A', 'Maths', '1a'),
-(2259, 'T047', 'Saturday', 9, '1', 'A', 'Maths', '1a'),
 (2260, 'T046', 'Wednesday', 2, '7', 'A', 'Library', 'library'),
 (2261, 'T046', 'Friday', 8, '6', 'A', 'Library', 'library'),
 (2262, 'T044', 'Monday', 1, '12', 'SCI', 'English', '12sci'),
@@ -1464,7 +1422,93 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2334, 'T024', 'Friday', 3, '8', 'B', 'Maths', '8b'),
 (2335, 'T024', 'Friday', 4, '9', 'A', 'Maths', '9a'),
 (2336, 'T024', 'Friday', 7, '8', 'A', 'Maths', '8a'),
-(2337, 'T024', 'Friday', 8, '9', 'B', 'Maths', '9b');
+(2337, 'T024', 'Friday', 8, '9', 'B', 'Maths', '9b'),
+(2338, 'T041', 'Tuesday', 4, '2', 'C', 'Physical Education', 'Main Building'),
+(2340, 'T009', 'Monday', 1, '7', 'A', 'IT', '7a'),
+(2342, 'T009', 'Monday', 3, '7', 'C', 'IT', '7c'),
+(2343, 'T009', 'Monday', 4, '7', 'C', 'IT', '7c'),
+(2344, 'T009', 'Monday', 8, '9', 'A', 'IT', '9a'),
+(2345, 'T009', 'Monday', 9, '9', 'B', 'IT', '9b'),
+(2346, 'T009', 'Tuesday', 6, '9', 'A', 'IT', '9a'),
+(2347, 'T009', 'Tuesday', 7, '7', 'B', 'IT', '7b'),
+(2348, 'T009', 'Tuesday', 9, '9', 'B', 'IT', '9b'),
+(2349, 'T009', 'Wednesday', 1, '7', 'A', 'IT', '7a'),
+(2350, 'T009', 'Wednesday', 2, '7', 'A', 'IT', '7a'),
+(2351, 'T009', 'Wednesday', 5, '7', 'B', 'IT', '7b'),
+(2352, 'T009', 'Thursday', 1, '9', 'B', 'IT', '9b'),
+(2353, 'T009', 'Thursday', 2, '9', 'A', 'IT', '9a'),
+(2354, 'T009', 'Thursday', 4, '7', 'B', 'IT', '7b'),
+(2355, 'T009', 'Thursday', 5, '7', 'B', 'IT', '7b'),
+(2356, 'T009', 'Thursday', 6, '7', 'C', 'IT', '7c'),
+(2357, 'T009', 'Friday', 1, '7', 'A', 'IT', '7a'),
+(2358, 'T009', 'Friday', 3, '9', 'A', 'IT', '9a'),
+(2359, 'T009', 'Friday', 4, '7', 'C', 'IT', '7c'),
+(2360, 'T009', 'Friday', 5, '7', 'C', 'IT', '7c'),
+(2361, 'T009', 'Friday', 9, '9', 'B', 'IT', '9b'),
+(2362, 'T031', 'Thursday', 5, '12', 'SCI', 'Physics', 'Main Building'),
+(2363, 'T031', 'Thursday', 6, '12', 'SCI', 'Physics', 'Main Building'),
+(2364, 'T031', 'Monday', 8, '11', 'SCI', 'Physics', 'Main Building'),
+(2365, 'T031', 'Thursday', 8, '12', 'SCI', 'Physics', 'Main Building'),
+(2366, 'T031', 'Thursday', 9, '12', 'SCI', 'Physics', 'Main Building'),
+(2368, 'T030', 'Friday', 6, '9', 'A', 'Physical Education', 'Main Building'),
+(2369, 'T030', 'Tuesday', 7, '12', 'SCI', 'Physical Education', 'Main Building'),
+(2370, 'T030', 'Friday', 8, '7', 'C', 'Physical Education', 'Main Building'),
+(2371, 'T030', 'Friday', 9, '8', 'A', 'Physical Education', 'Main Building'),
+(2372, 'T009', 'Monday', 2, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2373, 'T009', 'Monday', 2, '11', 'COM', 'Computer Science', 'Main Building'),
+(2374, 'T009', 'Tuesday', 2, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2375, 'T009', 'Tuesday', 2, '11', 'COM', 'Computer Science', 'Main Building'),
+(2376, 'T009', 'Tuesday', 3, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2377, 'T009', 'Tuesday', 3, '11', 'COM', 'Computer Science', 'Main Building'),
+(2378, 'T009', 'Tuesday', 4, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2379, 'T009', 'Tuesday', 4, '11', 'COM', 'Computer Science', 'Main Building'),
+(2380, 'T009', 'Monday', 6, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2381, 'T009', 'Wednesday', 6, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2382, 'T009', 'Monday', 6, '11', 'COM', 'Computer Science', 'Main Building'),
+(2383, 'T009', 'Wednesday', 6, '11', 'COM', 'Computer Science', 'Main Building'),
+(2384, 'T009', 'Wednesday', 8, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2385, 'T009', 'Wednesday', 9, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2386, 'T009', 'Thursday', 9, '11', 'SCI', 'Computer Science', 'Main Building'),
+(2387, 'T009', 'Wednesday', 8, '11', 'COM', 'Computer Science', 'Main Building'),
+(2388, 'T009', 'Wednesday', 9, '11', 'COM', 'Computer Science', 'Main Building'),
+(2389, 'T009', 'Thursday', 9, '11', 'COM', 'Computer Science', 'Main Building'),
+(2393, 'T006', 'Monday', 3, '8', 'C', 'English', '8c'),
+(2394, 'T006', 'Tuesday', 3, '3', 'B', 'English', '3b'),
+(2395, 'T006', 'Tuesday', 7, '8', 'C', 'English', '8c'),
+(2396, 'T006', 'Wednesday', 2, '8', 'C', 'English', '8c'),
+(2397, 'T006', 'Thursday', 2, '8', 'C', 'English', 'Main Building'),
+(2398, 'T006', 'Thursday', 3, '3', 'B', 'English', '3b'),
+(2399, 'T006', 'Thursday', 4, '3', 'C', 'English', '3c'),
+(2400, 'T006', 'Friday', 2, '8', 'C', 'English', '8c'),
+(2401, 'T006', 'Friday', 3, '3', 'C', 'English', '3c'),
+(2402, 'T006', 'Friday', 8, '8', 'C', 'English', '8c'),
+(2403, 'T047', 'Monday', 4, '4', 'A', 'Maths', 'Main Building'),
+(2404, 'T047', 'Friday', 4, '1', 'A', 'GK', 'Main Building'),
+(2405, 'T047', 'Friday', 6, '7', 'A', 'Maths', 'Main Building'),
+(2406, 'T047', 'Friday', 7, '4', 'A', 'Maths', 'Main Building'),
+(2407, 'T047', 'Friday', 8, '1', 'A', 'GK', 'Main Building'),
+(2408, 'T047', 'Friday', 9, '10', 'A', 'GK', 'Main Building'),
+(2410, 'T044', 'Wednesday', 2, '11', 'SCI', 'English', 'Main Building'),
+(2411, 'T044', 'Wednesday', 2, '11', 'COM', 'English', 'Main Building'),
+(2412, 'T044', 'Friday', 2, '11', 'SCI', 'English', 'Main Building'),
+(2413, 'T044', 'Friday', 2, '11', 'COM', 'English', 'Main Building'),
+(2415, 'T044', 'Monday', 3, '11', 'SCI', 'English', 'Main Building'),
+(2416, 'T044', 'Tuesday', 6, '11', 'SCI', 'English', 'Main Building'),
+(2417, 'T044', 'Monday', 3, '11', 'COM', 'English', 'Main Building'),
+(2418, 'T044', 'Tuesday', 6, '11', 'COM', 'English', 'Main Building'),
+(2419, 'T044', 'Thursday', 5, '11', 'COM', 'English', 'Main Building'),
+(2420, 'T044', 'Thursday', 5, '11', 'SCI', 'English', 'Main Building'),
+(2421, 'T030', 'Tuesday', 5, '11', 'SCI', 'Physical Education', 'Main Building'),
+(2422, 'T030', 'Tuesday', 5, '11', 'COM', 'Physical Education', 'Main Building'),
+(2423, 'T044', 'Friday', 5, '9', 'B', 'English', 'Main Building'),
+(2424, 'T044', 'Wednesday', 6, '9', 'A', 'English', 'Main Building'),
+(2425, 'T043', 'Tuesday', 6, '4', 'B', 'Music', '4a'),
+(2426, 'T043', 'Wednesday', 3, '2', 'C', 'Music', '2a'),
+(2427, 'T043', 'Wednesday', 5, '3', 'A', 'Music', '3b'),
+(2428, 'T035', 'Monday', 3, '4', 'B', 'English', '4'),
+(2429, 'T028', 'Wednesday', 4, '2', 'C', 'Maths', '2c'),
+(2430, 'T028', 'Friday', 5, '2', 'B', 'Maths', '2b'),
+(2431, 'T028', 'Monday', 9, '2', 'B', 'Maths', '2b');
 
 -- Insert Teacher Priority Classes (1 Entries)
 INSERT INTO `teacher_priority_class` (`teacher_id`, `class_name`, `division`) VALUES

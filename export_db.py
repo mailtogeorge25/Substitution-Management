@@ -78,8 +78,9 @@ def export_database_to_sql(output_file="schema.sql"):
     lines.append("  `subject` VARCHAR(50) NOT NULL,")
     lines.append("  `room_no` VARCHAR(20) DEFAULT 'Main Building',")
     lines.append("  PRIMARY KEY (`timetable_id`),")
-    lines.append("  UNIQUE KEY `unique_teacher_slot` (`teacher_id`, `day`, `period`),")
     lines.append("  UNIQUE KEY `unique_class_subject_slot` (`class_name`, `division`, `day`, `period`, `subject`),")
+    lines.append("  UNIQUE KEY `unique_teacher_class_subject_slot` (`teacher_id`, `day`, `period`, `class_name`, `division`, `subject`),")
+    lines.append("  KEY `idx_timetable_teacher` (`teacher_id`),")
     lines.append("  CONSTRAINT `fk_timetable_teachers` FOREIGN KEY (`teacher_id`) REFERENCES `teachers` (`teacher_id`) ON DELETE CASCADE ON UPDATE CASCADE")
     lines.append(") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n")
 
