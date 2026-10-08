@@ -1,7 +1,7 @@
 -- ============================================================================
 -- CBSE CLASS 12 COMPUTER SCIENCE PROJECT
 -- SCHOOL STAFF MANAGEMENT, TIMETABLE & SUBSTITUTION SYSTEM
--- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (1278 TIMETABLE SLOTS)
+-- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (1281 TIMETABLE SLOTS)
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `school_management_db` DEFAULT CHARACTER SET utf8mb4;
@@ -229,11 +229,11 @@ INSERT INTO `users` (`user_id`, `username`, `password`, `role`, `teacher_id`) VA
 (67, 'jyothi', 'jyothi@123', 'TEACHER', 'T048'),
 (68, 'principal', 'principal123', 'PRINCIPAL', NULL);
 
--- Insert Timetable Slots (1278 Slots)
+-- Insert Timetable Slots (1281 Slots)
 INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_name`, `division`, `subject`, `room_no`) VALUES
 (994, 'T025', 'Monday', 1, '10', 'B', 'Malayalam', 'Class Room'),
 (996, 'T025', 'Monday', 5, '8', 'B', 'Malayalam', 'Class Room'),
-(997, 'T025', 'Monday', 6, '1', 'A', 'GK', 'Class Room'),
+(997, 'T025', 'Monday', 6, '1', 'A', 'GK', '1a'),
 (998, 'T025', 'Monday', 8, '12', 'SCI', 'Science', 'Class Room'),
 (999, 'T025', 'Monday', 9, '8', 'B', 'Malayalam', 'Class Room'),
 (1000, 'T025', 'Tuesday', 1, '12', 'SCI', 'Malayalam', 'Class Room'),
@@ -252,9 +252,9 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1015, 'T025', 'Thursday', 5, '10', 'A', 'Malayalam', 'Class Room'),
 (1016, 'T025', 'Thursday', 7, '8', 'B', 'Malayalam', 'Class Room'),
 (1017, 'T025', 'Thursday', 8, '10', 'B', 'Malayalam', 'Class Room'),
-(1018, 'T025', 'Friday', 2, '1', 'A', 'VE', 'Class Room'),
+(1018, 'T025', 'Friday', 2, '1', 'A', 'VE', '1a'),
 (1019, 'T025', 'Friday', 3, '10', 'A', 'Malayalam', 'Class Room'),
-(1020, 'T025', 'Friday', 7, '1', 'A', 'GK', 'Class Room'),
+(1020, 'T025', 'Friday', 7, '1', 'A', 'GK', '1a'),
 (1021, 'T025', 'Friday', 8, '8', 'B', 'Malayalam', 'Class Room'),
 (1022, 'T025', 'Friday', 9, '10', 'B', 'Malayalam', 'Class Room'),
 (1031, 'T046', 'Monday', 4, '8', 'A', 'Library', 'Library'),
@@ -315,8 +315,8 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1091, 'T042', 'Monday', 5, '11', 'COM', 'Accountancy', '11com'),
 (1092, 'T042', 'Monday', 7, '11', 'COM', 'Accountancy', '11com'),
 (1093, 'T042', 'Monday', 9, '11', 'COM', 'Accountancy', '11com'),
-(1094, 'T042', 'Monday', 3, '4', 'A', 'Social Science', '4b'),
-(1095, 'T042', 'Monday', 4, '4', 'A', 'Social Science', '4b'),
+(1094, 'T042', 'Monday', 3, '4', 'A', 'Social Science', '4a'),
+(1095, 'T042', 'Monday', 4, '4', 'B', 'Social Science', '4b'),
 (1096, 'T042', 'Tuesday', 1, '11', 'COM', 'Business', '11com'),
 (1097, 'T042', 'Tuesday', 8, '11', 'COM', 'Accountancy', '11com'),
 (1098, 'T042', 'Tuesday', 9, '11', 'COM', 'Accountancy', '11com'),
@@ -422,13 +422,12 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1206, 'T037', 'Wednesday', 3, '1', 'C', 'Hindi', '1c'),
 (1207, 'T037', 'Wednesday', 4, '1', 'B', 'Hindi', '1b'),
 (1208, 'T037', 'Wednesday', 8, '2', 'A', 'GK', '2a'),
-(1213, 'T037', 'Thursday', 2, '1', 'C', 'Hindi', '1c'),
 (1215, 'T037', 'Thursday', 3, '2', 'C', 'VE', '2c'),
 (1216, 'T037', 'Thursday', 6, '2', 'C', 'GK', '2c'),
 (1217, 'T037', 'Thursday', 4, '1', 'B', 'VE', '1b'),
 (1218, 'T037', 'Thursday', 5, '1', 'B', 'Hindi', '1b'),
 (1219, 'T037', 'Thursday', 7, '1', 'C', 'Hindi', '1c'),
-(1221, 'T037', 'Thursday', 9, '2', 'A', 'VE', '1b'),
+(1221, 'T037', 'Thursday', 9, '2', 'A', 'VE', '2a'),
 (1222, 'T037', 'Friday', 2, '1', 'B', 'Hindi', '1b'),
 (1226, 'T037', 'Friday', 3, '2', 'B', 'GK', '2b'),
 (1230, 'T037', 'Friday', 4, '2', 'A', 'GK', '2a'),
@@ -766,7 +765,7 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (1611, 'T019', 'Tuesday', 3, '1', 'B', 'Malayalam', '1b'),
 (1612, 'T019', 'Tuesday', 4, '3', 'A', 'Malayalam', '3a'),
 (1613, 'T019', 'Tuesday', 6, '1', 'B', 'Malayalam', '1b'),
-(1614, 'T019', 'Tuesday', 8, '1', 'A', 'Malayalam', 'Computer Lab'),
+(1614, 'T019', 'Tuesday', 8, '1', 'A', 'Malayalam', '1a'),
 (1615, 'T019', 'Tuesday', 9, '1', 'C', 'Malayalam', '1c'),
 (1616, 'T019', 'Wednesday', 1, '1', 'A', 'Malayalam', '1a'),
 (1618, 'T019', 'Wednesday', 9, '3', 'A', 'Malayalam', '3a'),
@@ -1483,11 +1482,10 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2401, 'T006', 'Friday', 3, '3', 'C', 'English', '3c'),
 (2402, 'T006', 'Friday', 8, '8', 'C', 'English', '8c'),
 (2403, 'T047', 'Monday', 4, '4', 'A', 'Maths', 'Main Building'),
-(2404, 'T047', 'Friday', 4, '1', 'A', 'GK', 'Main Building'),
+(2404, 'T047', 'Friday', 4, '1', 'A', 'GK', '1a'),
 (2405, 'T047', 'Friday', 6, '7', 'A', 'Maths', 'Main Building'),
 (2406, 'T047', 'Friday', 7, '4', 'A', 'Maths', 'Main Building'),
-(2407, 'T047', 'Friday', 8, '1', 'A', 'GK', 'Main Building'),
-(2408, 'T047', 'Friday', 9, '10', 'A', 'GK', 'Main Building'),
+(2407, 'T047', 'Friday', 8, '1', 'A', 'GK', '1a'),
 (2410, 'T044', 'Wednesday', 2, '11', 'SCI', 'English', 'Main Building'),
 (2411, 'T044', 'Wednesday', 2, '11', 'COM', 'English', 'Main Building'),
 (2412, 'T044', 'Friday', 2, '11', 'SCI', 'English', 'Main Building'),
@@ -1501,14 +1499,19 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2421, 'T030', 'Tuesday', 5, '11', 'SCI', 'Physical Education', 'Main Building'),
 (2422, 'T030', 'Tuesday', 5, '11', 'COM', 'Physical Education', 'Main Building'),
 (2423, 'T044', 'Friday', 5, '9', 'B', 'English', 'Main Building'),
-(2424, 'T044', 'Wednesday', 6, '9', 'A', 'English', 'Main Building'),
 (2425, 'T043', 'Tuesday', 6, '4', 'B', 'Music', '4a'),
 (2426, 'T043', 'Wednesday', 3, '2', 'C', 'Music', '2a'),
 (2427, 'T043', 'Wednesday', 5, '3', 'A', 'Music', '3b'),
 (2428, 'T035', 'Monday', 3, '4', 'B', 'English', '4'),
 (2429, 'T028', 'Wednesday', 4, '2', 'C', 'Maths', '2c'),
 (2430, 'T028', 'Friday', 5, '2', 'B', 'Maths', '2b'),
-(2431, 'T028', 'Monday', 9, '2', 'B', 'Maths', '2b');
+(2431, 'T028', 'Monday', 9, '2', 'B', 'Maths', '2b'),
+(2432, 'T003', 'Thursday', 2, '1', 'C', 'Maths', '1c'),
+(2433, 'T047', 'Friday', 9, '1', 'A', 'Maths', '1a'),
+(2434, 'T032', 'Thursday', 9, '1', 'B', 'Art', 'art'),
+(2435, 'T024', 'Thursday', 1, '8', 'C', 'Maths', '8c'),
+(2436, 'T024', 'Friday', 1, '8', 'C', 'Maths', '8c'),
+(2437, 'T044', 'Wednesday', 1, '12', 'SCI', 'English', '12sci');
 
 -- Insert Teacher Priority Classes (1 Entries)
 INSERT INTO `teacher_priority_class` (`teacher_id`, `class_name`, `division`) VALUES
