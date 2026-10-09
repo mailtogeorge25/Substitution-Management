@@ -105,6 +105,14 @@
     .btn-header-csv:hover {
       background: #059669;
     }
+    .btn-header-excel {
+      background: #059669;
+      color: #FFFFFF;
+      border-color: #047857;
+    }
+    .btn-header-excel:hover {
+      background: #047857;
+    }
     .btn-header-print {
       background: #3B82F6;
       color: #FFFFFF;
@@ -461,7 +469,7 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 10mm 12mm;
+        margin: 8mm 10mm;
       }
       *, *:before, *:after {
         -webkit-print-color-adjust: exact !important;
@@ -470,58 +478,68 @@
       body {
         background: #FFFFFF !important;
         color: #0F172A !important;
-        font-size: 9.5pt !important;
+        font-size: 9pt !important;
       }
       header, .date-nav-card, footer, .no-print, .btn-header, .header-actions, .section-header a, .section-header button {
         display: none !important;
       }
       .print-header {
         display: block !important;
-        margin-bottom: 14px !important;
+        margin-bottom: 12px !important;
+      }
+      .print-school-banner {
+        background: linear-gradient(135deg, #1E4F91 0%, #173B6C 100%) !important;
+        color: #FFFFFF !important;
+        padding: 10px 14px !important;
+        border-radius: 6px !important;
+        border-bottom: 3.5px solid #F59E0B !important;
       }
       .print-sign-off {
         display: block !important;
-        margin-top: 24px !important;
+        margin-top: 18px !important;
         page-break-inside: avoid;
         break-inside: avoid;
       }
       .sign-grid {
         display: grid !important;
         grid-template-columns: repeat(4, 1fr) !important;
-        gap: 10px !important;
-        margin-top: 12px !important;
+        gap: 8px !important;
+        margin-top: 10px !important;
       }
       .sign-card {
         border: 1px solid #CBD5E1 !important;
-        padding: 8px !important;
+        padding: 8px 6px !important;
         text-align: center !important;
         border-radius: 4px !important;
+        background: #F8FAFC !important;
       }
       .sign-line {
         font-size: 8pt !important;
         color: #94A3B8 !important;
-        margin-top: 22px !important;
-        margin-bottom: 4px !important;
+        margin-top: 18px !important;
+        margin-bottom: 3px !important;
       }
       .sign-label {
-        font-size: 8.5pt !important;
+        font-size: 8pt !important;
         font-weight: 700 !important;
         color: #0F172A !important;
       }
       .sign-sub {
-        font-size: 7.5pt !important;
+        font-size: 7pt !important;
         color: #64748B !important;
       }
       .seal-box {
-        height: 42px !important;
+        height: 38px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
         font-weight: 700 !important;
-        font-size: 8pt !important;
-        color: #64748B !important;
-        border: 1px dashed #94A3B8 !important;
-        margin-bottom: 4px !important;
+        font-size: 7.5pt !important;
+        color: #B45309 !important;
+        background: #FFFBEB !important;
+        border: 1.5px dashed #F59E0B !important;
+        border-radius: 4px !important;
+        margin-bottom: 3px !important;
       }
       main {
         max-width: 100% !important;
@@ -535,32 +553,76 @@
         margin-bottom: 12px !important;
       }
       .kpi-card {
-        border: 1px solid #CBD5E1 !important;
+        border-radius: 6px !important;
         box-shadow: none !important;
         padding: 8px 10px !important;
         page-break-inside: avoid;
         break-inside: avoid;
       }
+      .kpi-emerald {
+        background: #ECFDF5 !important;
+        border: 1.5px solid #10B981 !important;
+      }
+      .kpi-emerald .kpi-value {
+        color: #059669 !important;
+      }
+      .kpi-emerald .kpi-label {
+        color: #047857 !important;
+      }
+      .kpi-amber {
+        background: #FEF2F2 !important;
+        border: 1.5px solid #EF4444 !important;
+      }
+      .kpi-amber .kpi-value {
+        color: #DC2626 !important;
+      }
+      .kpi-amber .kpi-label {
+        color: #B91C1C !important;
+      }
+      .kpi-blue {
+        background: #EFF6FF !important;
+        border: 1.5px solid #3B82F6 !important;
+      }
+      .kpi-blue .kpi-value {
+        color: #2563EB !important;
+      }
+      .kpi-blue .kpi-label {
+        color: #1D4ED8 !important;
+      }
+      .kpi-purple {
+        background: #F5F3FF !important;
+        border: 1.5px solid #8B5CF6 !important;
+      }
+      .kpi-purple .kpi-value {
+        color: #7C3AED !important;
+      }
+      .kpi-purple .kpi-label {
+        color: #6D28D9 !important;
+      }
       .kpi-value {
-        font-size: 15pt !important;
+        font-size: 14pt !important;
+        font-weight: 800 !important;
       }
       .kpi-sub {
-        font-size: 8pt !important;
+        font-size: 7.5pt !important;
       }
       .section-card {
         border: 1px solid #CBD5E1 !important;
+        border-radius: 6px !important;
         box-shadow: none !important;
         margin-bottom: 12px !important;
         page-break-inside: avoid;
         break-inside: avoid;
       }
       .section-header {
-        padding: 8px 12px !important;
-        background: #F8FAFC !important;
-        border-bottom: 1px solid #CBD5E1 !important;
+        padding: 6px 10px !important;
+        background: #F1F5F9 !important;
+        border-bottom: 2.5px solid #1E4F91 !important;
       }
       .section-title {
-        font-size: 10.5pt !important;
+        font-size: 10pt !important;
+        color: #1E4F91 !important;
+        font-weight: 800 !important;
       }
       .table-container {
         overflow: visible !important;
@@ -570,29 +632,82 @@
         border-collapse: collapse !important;
       }
       th, td {
-        border: 1px solid #CBD5E1 !important;
-        padding: 5px 8px !important;
-        font-size: 8.5pt !important;
+        border: 1px solid #E2E8F0 !important;
+        padding: 4px 6px !important;
+        font-size: 8pt !important;
       }
       th {
-        background-color: #F1F5F9 !important;
-        color: #0F172A !important;
+        background-color: #1E4F91 !important;
+        color: #FFFFFF !important;
         font-weight: 700 !important;
+      }
+      tr:nth-child(even) td {
+        background-color: #F8FAFC !important;
       }
       tr {
         page-break-inside: avoid;
         break-inside: avoid;
       }
+      .period-badge {
+        background: #EFF6FF !important;
+        color: #1D4ED8 !important;
+        border: 1px solid #BFDBFE !important;
+        font-weight: 700 !important;
+      }
+      .absent-pill {
+        background: #FEF2F2 !important;
+        color: #DC2626 !important;
+        border: 1px solid #FECACA !important;
+        font-weight: 700 !important;
+      }
+      .sub-pill {
+        background: #ECFDF5 !important;
+        color: #059669 !important;
+        border: 1px solid #A7F3D0 !important;
+        font-weight: 700 !important;
+      }
+      .arrow-icon {
+        color: #059669 !important;
+        font-weight: 800 !important;
+      }
+      .tag-note {
+        background: #EEF2FF !important;
+        color: #4338CA !important;
+        border: 1px solid #C7D2FE !important;
+        font-weight: 700 !important;
+      }
+      .badge-success {
+        background: #DCFCE7 !important;
+        color: #15803D !important;
+        border: 1px solid #86EFAC !important;
+      }
+      .badge-warning {
+        background: #FEF3C7 !important;
+        color: #92400E !important;
+        border: 1px solid #FDE68A !important;
+      }
+      .badge-info {
+        background: #EFF6FF !important;
+        color: #1E40AF !important;
+        border: 1px solid #BFDBFE !important;
+      }
       .workload-grid {
         display: grid !important;
         grid-template-columns: repeat(2, 1fr) !important;
-        gap: 6px !important;
+        gap: 5px !important;
       }
       .workload-item {
         border: 1px solid #CBD5E1 !important;
-        padding: 6px 8px !important;
+        background: #F8FAFC !important;
+        padding: 5px 7px !important;
         page-break-inside: avoid;
         break-inside: avoid;
+      }
+      .wl-badge {
+        background: #EDE9FE !important;
+        color: #6D28D9 !important;
+        border: 1px solid #DDD6FE !important;
+        font-weight: 700 !important;
       }
     }
   </style>
@@ -616,8 +731,11 @@
         <button type="button" onclick="window.print()" class="btn-header btn-header-print">
           <span>🖨️</span> <span>Print A4</span>
         </button>
+        <a href="/principal/export-excel?date={{ target_date }}" class="btn-header btn-header-excel" download>
+          <span>📊</span> <span>Export Excel</span>
+        </a>
         <a href="/principal/export-csv?date={{ target_date }}" class="btn-header btn-header-csv" download>
-          <span>📥</span> <span>Export A4 CSV</span>
+          <span>📥</span> <span>Export CSV</span>
         </a>
         <a href="/logout" class="btn-header btn-header-logout">
           <span>🚪</span> <span>Logout</span>
@@ -629,17 +747,20 @@
   <main>
     <!-- Official Print Header (Visible on A4 Print/PDF only) -->
     <div class="print-header">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1E4F91; padding-bottom: 10px; margin-bottom: 12px;">
-        <div>
-          <h1 style="font-size: 17pt; font-weight: 800; color: #1E4F91; margin: 0; line-height: 1.2;">GOOD SHEPHERD'S CENTRAL SCHOOL</h1>
-          <h2 style="font-size: 11pt; font-weight: 700; color: #334155; margin: 3px 0 0 0;">OFFICIAL FACULTY ATTENDANCE &amp; SUBSTITUTION MASTER REPORT</h2>
-          <div style="font-size: 8.5pt; color: #64748B; margin-top: 3px;">CBSE Affiliation Standard • Daily Institutional Executive Audit Ledger</div>
-        </div>
-        <div style="text-align: right; font-size: 8.5pt; color: #475569; line-height: 1.4;">
-          <div><strong>Audit Date:</strong> {{ display_date_str }}</div>
-          <div><strong>Affiliation:</strong> CBSE New Delhi</div>
-          <div><strong>Collision Check:</strong> 100% Conflict-Free</div>
-          <div><strong>Document:</strong> Official Record (A4 Form)</div>
+      <div class="print-school-banner">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="font-size: 24pt; background: rgba(255, 255, 255, 0.2); width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center;">🏫</div>
+            <div>
+              <h1 style="font-size: 16pt; font-weight: 900; color: #FFFFFF; margin: 0; letter-spacing: -0.2px;">GOOD SHEPHERD'S CENTRAL SCHOOL</h1>
+              <div style="font-size: 9.5pt; font-weight: 700; color: #FEF08A; margin-top: 2px;">OFFICE OF THE PRINCIPAL • FACULTY ATTENDANCE &amp; SUBSTITUTION MASTER AUDIT</div>
+            </div>
+          </div>
+          <div style="text-align: right; font-size: 8.5pt; color: #E0E7FF; line-height: 1.4;">
+            <div><strong>Audit Date:</strong> <span style="color: #FEF08A; font-weight: 700;">{{ display_date_str }}</span></div>
+            <div><strong>Affiliation:</strong> CBSE New Delhi</div>
+            <div><strong>Audit Status:</strong> 100% Conflict-Free Validated</div>
+          </div>
         </div>
       </div>
     </div>
@@ -721,8 +842,11 @@
           <button type="button" onclick="window.print()" class="date-btn" style="color: #1E4F91; font-weight: 700;">
             🖨️ Print Sheet
           </button>
+          <a href="/principal/export-excel?date={{ target_date }}" class="date-btn" style="color: #047857; font-weight: 700; border-color: #10B981; background: #ECFDF5;">
+            📊 Download Excel
+          </a>
           <a href="/principal/export-csv?date={{ target_date }}" class="date-btn" style="color: #059669; font-weight: 700;">
-            📥 Download A4 CSV
+            📥 Download CSV
           </a>
         </div>
       </div>

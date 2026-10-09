@@ -369,8 +369,14 @@ class HODDashboard(config.BaseWindow):
 
         # Right Export Actions
         Button(
-            top_card, text="📥 Export A4 Report", font=config.FONT_BODY_BOLD,
-            bg="#10B981", fg="#FFFFFF", bd=0, cursor="hand2", padx=12, pady=4,
+            top_card, text="📊 Export Colourful Excel", font=config.FONT_BODY_BOLD,
+            bg="#059669", fg="#FFFFFF", bd=0, cursor="hand2", padx=12, pady=4,
+            command=self.export_excel_report
+        ).pack(side=tk.RIGHT, padx=(6, 0))
+
+        Button(
+            top_card, text="📥 Export A4 CSV", font=config.FONT_BODY_BOLD,
+            bg="#1E4F91", fg="#FFFFFF", bd=0, cursor="hand2", padx=12, pady=4,
             command=self.export_csv_report
         ).pack(side=tk.RIGHT, padx=(6, 0))
 
@@ -596,6 +602,28 @@ class HODDashboard(config.BaseWindow):
         report_content = reports.generate_daily_substitution_report_text(rdate)
         self.txt_hod_report.delete("1.0", tk.END)
         self.txt_hod_report.insert(tk.END, report_content)
+
+    def export_excel_report(self):
+        rdate = self.ent_hod_date.get().strip() or datetime.date.today().strftime("%Y-%m-%d")
+        initial_file = f"GSCS_Substitution_Report_{rdate}.xlsx"
+        filepath = filedialog.asksaveasfilename(
+            parent=self,
+            title="Export Colourful Principal Excel Workbook (.xlsx)",
+            initialfile=initial_file,
+            defaultextension=".xlsx",
+            filetypes=[
+                ("Excel Spreadsheet (*.xlsx)", "*.xlsx"),
+                ("All Files", "*.*")
+            ]
+        )
+        if not filepath:
+            return
+
+        ok, msg = reports.export_range_report_excel(rdate, rdate, filepath)
+        if ok:
+            messagebox.showinfo("Export Successful", f"Colourful A4 Excel report saved successfully to:\n\n{filepath}", parent=self)
+        else:
+            messagebox.showerror("Export Failed", f"Could not save Excel report: {msg}", parent=self)
 
     def export_csv_report(self):
         rdate = self.ent_hod_date.get().strip() or datetime.date.today().strftime("%Y-%m-%d")

@@ -210,6 +210,28 @@ def export_principal_csv():
         )
     return "Failed to generate report", 500
 
+@app.route("/principal/export-excel")
+@principal_required
+def export_principal_excel():
+    """One-click download of official institution Colourful Excel report for the selected date."""
+    target_date = request.args.get("date", "").strip() or datetime.date.today().strftime("%Y-%m-%d")
+    import tempfile
+    import reports
+    from flask import send_file
+
+    with tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False) as tmp:
+        tmp_path = tmp.name
+
+    success, msg = reports.export_range_report_excel(target_date, target_date, tmp_path)
+    if success and os.path.exists(tmp_path):
+        return send_file(
+            tmp_path,
+            as_attachment=True,
+            download_name=f"GSCS_Substitution_Report_{target_date}.xlsx",
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    return "Failed to generate Excel report", 500
+
 @app.route("/dashboard")
 @login_required
 def dashboard():

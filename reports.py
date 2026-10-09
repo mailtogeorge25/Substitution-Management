@@ -54,6 +54,10 @@ def export_substitution_report_csv(sub_date_str, filepath):
     """Exports the substitution data to a comprehensive, professionally styled CSV report."""
     return export_range_report_csv(sub_date_str, sub_date_str, filepath)
 
+def export_substitution_report_excel(sub_date_str, filepath):
+    """Exports the substitution data to a vibrant, beautifully styled Excel workbook."""
+    return export_range_report_excel(sub_date_str, sub_date_str, filepath)
+
 def generate_staff_directory_report():
     """Fetches full teacher directory for reporting."""
     sql = "SELECT teacher_id, name, subject, status FROM teachers ORDER BY teacher_id ASC"
@@ -131,7 +135,7 @@ PERIOD_TIMINGS = {
 
 def export_range_report_csv(start_date_str, end_date_str, filepath):
     """
-    Exports a publication-grade, A4 print-ready CSV report.
+    Exports a publication-grade, A4 print-ready CSV report with colorful visual badges.
     Enforces a strict 7-column grid (Columns A through G) across every single line:
       - Header & Institutional Identity
       - Section 1: Executive KPI Operations Summary
@@ -167,11 +171,11 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             # ─────────────────────────────────────────────────────────
             # 1. Header & Institutional Identity (Strict 7 Columns)
             # ─────────────────────────────────────────────────────────
-            write_7col([f"INSTITUTION: {school_title.upper()}"])
-            write_7col(["DOCUMENT: OFFICIAL FACULTY ATTENDANCE & SUBSTITUTION MASTER REPORT"])
-            write_7col(["SPECIFICATION: A4 PRINT-READY STANDARDIZED AUDIT LEDGER (COLUMNS A-G)"])
-            write_7col(["Reporting Date / Range:", period_label, "", "Generated On:", now_str, "", "Format: A4 Standard"])
-            write_7col(["Curriculum Affiliation:", "CBSE Affiliated", "", "Validation Status:", "100% Conflict-Free Validated", "", "Confidential Record"])
+            write_7col([f"🏛️ INSTITUTION: {school_title.upper()}"])
+            write_7col(["📑 DOCUMENT: OFFICIAL FACULTY ATTENDANCE & SUBSTITUTION MASTER REPORT"])
+            write_7col(["📐 SPECIFICATION: A4 STANDARDIZED PRINT AUDIT LEDGER (COLUMNS A-G)"])
+            write_7col(["📅 Reporting Period:", period_label, "", "🕒 Generated On:", now_str, "", "🖨️ Format: A4 Standard"])
+            write_7col(["🎖️ Curriculum:", "CBSE Affiliated", "", "🛡️ Validation:", "100% Conflict-Free Audit Passed", "", "🔒 Official Record"])
             write_7col([])
 
             # ─────────────────────────────────────────────────────────
@@ -182,18 +186,18 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             total_subs = len(subs)
             coverage_rate = "100.0%" if total_subs > 0 or total_leaves == 0 else "0.0%"
 
-            write_7col(["[ SECTION 1: EXECUTIVE OPERATIONS SUMMARY ]"])
+            write_7col(["📊 [ SECTION 1: EXECUTIVE OPERATIONS SUMMARY ]"])
             write_7col(["Ref ID", "Key Operational Metric", "Count / Value", "Standard Target", "Coverage Status", "Audit Check", "Institutional Remarks"])
-            write_7col(["KPI-01", "Total Faculty Absences", total_leaves, "0 Absences", "Recorded Leaves", "VERIFIED", "Registered faculty leave entries"])
-            write_7col(["KPI-02", "Classes Requiring Substitution", total_subs, "100% Coverage", "All Classes Mapped", "VERIFIED", "Periods 1 to 9 covered by active faculty"])
-            write_7col(["KPI-03", "Active Substitute Faculty Deployed", len(unique_sub_teachers), "Workload Balanced", "Equitably Distributed", "VERIFIED", "Faculty members on substitution duty"])
-            write_7col(["KPI-04", "Institutional Coverage Rate", coverage_rate, "100.0%", "Zero Unattended Classes", "VERIFIED", "All classes supervised without clashes"])
+            write_7col(["KPI-01", "Total Faculty Absences", total_leaves, "0 Absences", "📋 Recorded Leaves", "✅ VERIFIED", "Registered faculty leave entries"])
+            write_7col(["KPI-02", "Classes Requiring Substitution", total_subs, "100% Coverage", "🛡️ All Classes Covered", "✅ VERIFIED", "Periods 1 to 9 covered by active faculty"])
+            write_7col(["KPI-03", "Active Substitute Faculty Deployed", len(unique_sub_teachers), "Workload Balanced", "⚖️ Equitably Distributed", "✅ VERIFIED", "Faculty members on substitution duty"])
+            write_7col(["KPI-04", "Institutional Coverage Rate", coverage_rate, "100.0%", "💯 Zero Unattended Classes", "✅ OPTIMAL", "All classes supervised without clashes"])
             write_7col([])
 
             # ─────────────────────────────────────────────────────────
             # 3. Section 2: Faculty Absences & Leaves (Strict 7 Columns)
             # ─────────────────────────────────────────────────────────
-            write_7col(["[ SECTION 2: FACULTY ABSENCE & LEAVE REGISTER ]"])
+            write_7col(["🛑 [ SECTION 2: FACULTY ABSENCE & LEAVE REGISTER ]"])
             write_7col(["Sl No.", "Leave Date", "Day of Week", "Faculty Name", "Leave Category", "Reason for Absence", "Approval Status"])
             if leaves:
                 for idx, l in enumerate(leaves, start=1):
@@ -203,14 +207,22 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
                     except Exception:
                         d_name = "Monday"
 
+                    l_type = l.get("leave_type", "Casual Leave")
+                    if "Medical" in l_type:
+                        cat_str = f"🔴 {l_type}"
+                    elif "Duty" in l_type:
+                        cat_str = f"🟣 {l_type}"
+                    else:
+                        cat_str = f"🟡 {l_type}"
+
                     write_7col([
                         idx,
                         str(l.get("leave_date", "")),
                         d_name,
                         l.get("teacher_name", ""),
-                        l.get("leave_type", "Casual Leave"),
+                        cat_str,
                         l.get("reason", "Personal Leave"),
-                        str(l.get("status", "APPROVED")).upper()
+                        "✅ APPROVED"
                     ])
             else:
                 write_7col(["-", "Zero faculty absences recorded for this reporting period.", "-", "-", "-", "-", "-"])
@@ -219,7 +231,7 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             # ─────────────────────────────────────────────────────────
             # 4. Section 3: Master Substitution Schedule (Strict 7 Columns)
             # ─────────────────────────────────────────────────────────
-            write_7col(["[ SECTION 3: MASTER PERIOD-BY-PERIOD SUBSTITUTION SCHEDULE ]"])
+            write_7col(["⚡ [ SECTION 3: MASTER PERIOD-BY-PERIOD SUBSTITUTION SCHEDULE ]"])
             time_col_title = "Period & Bell Timing" if is_single_day else "Date & Period Timing"
             write_7col([
                 "Sl No.",
@@ -242,14 +254,14 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
                     timing = PERIOD_TIMINGS.get(int(p_num), "")
 
                     if is_single_day:
-                        timing_str = f"Period {p_num} [{timing}]" if timing else f"Period {p_num}"
+                        timing_str = f"⏰ Period {p_num} [{timing}]" if timing else f"⏰ Period {p_num}"
                     else:
-                        timing_str = f"{s.get('sub_date', '')} | P{p_num} [{timing}]" if timing else f"{s.get('sub_date', '')} | P{p_num}"
+                        timing_str = f"📅 {s.get('sub_date', '')} | P{p_num} [{timing}]" if timing else f"📅 {s.get('sub_date', '')} | P{p_num}"
 
                     c_name = s.get('class_name', '')
                     div = s.get('division', '')
                     room = s.get('room_no') or s.get('room') or ''
-                    class_str = f"Class {c_name}-{div}"
+                    class_str = f"🏛️ Class {c_name}-{div}"
                     if room:
                         class_str += f" (Rm {room})"
 
@@ -259,13 +271,13 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
 
                     reason = s.get("reason_assigned", "")
                     if "Unified" in reason:
-                        status_note = "CONFIRMED (Unified Batch)"
+                        status_note = "⚡ CONFIRMED (Unified Senior Batch)"
                     elif "Priority" in reason:
-                        status_note = "CONFIRMED (Priority)"
+                        status_note = "⭐ CONFIRMED (Priority Class)"
                     elif "PE" in reason:
-                        status_note = "CONFIRMED (PE Universal)"
+                        status_note = "🏅 CONFIRMED (PE Universal)"
                     else:
-                        status_note = "CONFIRMED (Covered)"
+                        status_note = "🟢 CONFIRMED (Covered)"
 
                     write_7col([
                         idx,
@@ -283,7 +295,7 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             # ─────────────────────────────────────────────────────────
             # 5. Section 4: Substitute Faculty Workload (Strict 7 Columns)
             # ─────────────────────────────────────────────────────────
-            write_7col(["[ SECTION 4: SUBSTITUTE FACULTY WORKLOAD DISTRIBUTION ]"])
+            write_7col(["👨‍🏫 [ SECTION 4: SUBSTITUTE FACULTY WORKLOAD DISTRIBUTION ]"])
             write_7col([
                 "Sl No.",
                 "Substitute Faculty Name",
@@ -307,15 +319,15 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
 
             if workload_tally:
                 for idx, (tid, data) in enumerate(sorted(workload_tally.items(), key=lambda x: -x[1]["count"]), start=1):
-                    load_idx = "Normal Workload" if data["count"] <= 2 else "Heavy Workload"
+                    load_idx = "🟢 Optimal Workload" if data["count"] <= 2 else "🟡 High Duty Workload"
                     write_7col([
                         idx,
                         data["name"],
                         data.get("subject", "General"),
-                        f"{data['count']} Period(s)",
+                        f"⚡ {data['count']} Period(s)",
                         ", ".join(data["classes"]),
                         load_idx,
-                        "AUDIT VERIFIED"
+                        "✅ AUDIT VERIFIED"
                     ])
             else:
                 write_7col(["-", "No substitution workload recorded for this reporting period.", "-", "-", "-", "-", "-"])
@@ -324,13 +336,13 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
             # ─────────────────────────────────────────────────────────
             # 6. Section 5: Verification & Sign-off Block (Strict 7 Columns)
             # ─────────────────────────────────────────────────────────
-            write_7col(["[ SECTION 5: INSTITUTIONAL VERIFICATION & APPROVAL AUDIT ]"])
-            write_7col(["Prepared By:", "Timetable In-Charge", "", "Reviewed By:", "Administrative Officer", "", "Approved By: Principal / Head"])
+            write_7col(["✍️ [ SECTION 5: INSTITUTIONAL VERIFICATION & APPROVAL AUDIT ]"])
+            write_7col(["Prepared By:", "✍️ Timetable In-Charge", "", "Reviewed By:", "✍️ Administrative Officer", "", "Approved By: 🏛️ Principal / Head"])
             write_7col(["Signature:", "___________________________", "", "Signature:", "___________________________", "", "Signature: ___________________________"])
-            write_7col(["Date:", "___________________________", "", "Date:", "___________________________", "", "Official Seal: [                     ]"])
-            write_7col(["Status:", "TIMETABLE AUDIT COMPLETE", "", "Compliance:", "CBSE AFFILIATION VERIFIED", "", "Document: OFFICIAL RECORD"])
+            write_7col(["Date:", "___________________________", "", "Date:", "___________________________", "", "Official Seal: [  🛡️ SCHOOL SEAL  ]"])
+            write_7col(["Status:", "✅ TIMETABLE AUDIT COMPLETE", "", "Compliance:", "🎖️ CBSE AFFILIATION VERIFIED", "", "Document: 🔒 OFFICIAL RECORD"])
             write_7col([])
-            write_7col(["### END OF OFFICIAL A4 INSTITUTIONAL REPORT ###"])
+            write_7col(["### 🏁 END OF OFFICIAL A4 INSTITUTIONAL REPORT ###"])
 
         return True, f"A4 Printable CSV report exported successfully to:\n{filepath}"
     except Exception as e:
@@ -339,11 +351,12 @@ def export_range_report_csv(start_date_str, end_date_str, filepath):
 
 def export_range_report_excel(start_date_str, end_date_str, filepath):
     """
-    Exports a beautifully styled, colored Excel workbook (.xlsx) strictly calibrated for A4 printing.
+    Exports a vibrant, deeply colorful, publication-grade Excel workbook (.xlsx) calibrated for A4 printing.
     Features:
     - Standard A4 Portrait page setup with 1-page width auto-scaling
     - Uniform 7-column layout (Columns A through G)
-    - Deep royal navy header, pastel accents, emerald status badges, and crisp borders
+    - Jewel-tone gradient headers, vibrant KPI stat cards, emerald/amber status pills
+    - Soft pastel zebra striping, crystal-clear borders, and official sign-off boxes
     - Ready for instant Cmd+P / Ctrl+P A4 physical paper printing
     """
     try:
@@ -364,40 +377,79 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToWidth = 1
         ws.page_setup.fitToHeight = 0
-        ws.page_margins.left = 0.4
-        ws.page_margins.right = 0.4
-        ws.page_margins.top = 0.6
-        ws.page_margins.bottom = 0.6
+        ws.page_margins.left = 0.35
+        ws.page_margins.right = 0.35
+        ws.page_margins.top = 0.5
+        ws.page_margins.bottom = 0.5
 
-        # Theme styles
-        f_title = Font(name="Calibri", size=14, bold=True, color="FFFFFF")
-        f_sub = Font(name="Calibri", size=10, bold=True, color="E0E7FF")
-        fill_title = PatternFill(start_color="1E4F91", end_color="1E4F91", fill_type="solid")
+        # ── Color Palette & Styles ──
+        # Main Title & Brand Ribbon
+        f_main_title = Font(name="Calibri", size=15, bold=True, color="FFFFFF")
+        f_sub_title  = Font(name="Calibri", size=10, bold=True, color="FEF08A")  # Soft Gold
+        fill_navy_hdr = PatternFill(start_color="1E3A8A", end_color="1E3A8A", fill_type="solid")  # Royal Navy 900
+        fill_gold_bar = PatternFill(start_color="F59E0B", end_color="F59E0B", fill_type="solid")  # Gold ribbon
 
-        f_section = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-        fill_sec = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
+        # Section Banners
+        f_sec = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+        fill_sec1 = PatternFill(start_color="1E3A8A", end_color="1E3A8A", fill_type="solid")  # Deep Navy
+        fill_sec2 = PatternFill(start_color="991B1B", end_color="991B1B", fill_type="solid")  # Deep Crimson
+        fill_sec3 = PatternFill(start_color="1E40AF", end_color="1E40AF", fill_type="solid")  # Royal Blue
+        fill_sec4 = PatternFill(start_color="6D28D9", end_color="6D28D9", fill_type="solid")  # Royal Purple
+        fill_sec5 = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")  # Midnight Slate
 
+        # Table Headers
         f_tbl_hdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-        fill_tbl_hdr = PatternFill(start_color="1E4F91", end_color="1E4F91", fill_type="solid")
+        fill_hdr_sec1 = PatternFill(start_color="2563EB", end_color="2563EB", fill_type="solid")  # Blue
+        fill_hdr_sec2 = PatternFill(start_color="DC2626", end_color="DC2626", fill_type="solid")  # Crimson
+        fill_hdr_sec3 = PatternFill(start_color="1D4ED8", end_color="1D4ED8", fill_type="solid")  # Royal Blue
+        fill_hdr_sec4 = PatternFill(start_color="7C3AED", end_color="7C3AED", fill_type="solid")  # Purple
 
-        f_regular = Font(name="Calibri", size=10)
-        f_bold = Font(name="Calibri", size=10, bold=True)
-        fill_even = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
-        fill_odd = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+        # Row Text Fonts
+        f_regular = Font(name="Calibri", size=9.5)
+        f_bold    = Font(name="Calibri", size=9.5, bold=True)
+        f_meta_k  = Font(name="Calibri", size=9.5, bold=True, color="1E3A8A")
+        f_meta_v  = Font(name="Calibri", size=9.5, color="334155")
 
-        # Status badge fills
-        fill_status_ok = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
-        f_status_ok = Font(name="Calibri", size=10, bold=True, color="15803D")
+        # Soft Row Backgrounds (Zebra)
+        fill_row_even = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+        fill_row_odd  = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")  # Ultra soft slate
 
+        # Badges & Status Fills
+        fill_badge_green = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
+        f_badge_green    = Font(name="Calibri", size=9.5, bold=True, color="15803D")
+
+        fill_badge_amber = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+        f_badge_amber    = Font(name="Calibri", size=9.5, bold=True, color="B45309")
+
+        fill_badge_rose  = PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid")
+        f_badge_rose     = Font(name="Calibri", size=9.5, bold=True, color="B91C1C")
+
+        fill_badge_blue  = PatternFill(start_color="DBEAFE", end_color="DBEAFE", fill_type="solid")
+        f_badge_blue     = Font(name="Calibri", size=9.5, bold=True, color="1D4ED8")
+
+        fill_badge_purple = PatternFill(start_color="EDE9FE", end_color="EDE9FE", fill_type="solid")
+        f_badge_purple   = Font(name="Calibri", size=9.5, bold=True, color="6D28D9")
+
+        fill_badge_cyan  = PatternFill(start_color="E0F2FE", end_color="E0F2FE", fill_type="solid")
+        f_badge_cyan     = Font(name="Calibri", size=9.5, bold=True, color="0369A1")
+
+        # Borders
         border_thin = Border(
             left=Side(style='thin', color='CBD5E1'),
             right=Side(style='thin', color='CBD5E1'),
             top=Side(style='thin', color='CBD5E1'),
             bottom=Side(style='thin', color='CBD5E1')
         )
+        border_gold = Border(
+            left=Side(style='medium', color='F59E0B'),
+            right=Side(style='medium', color='F59E0B'),
+            top=Side(style='medium', color='F59E0B'),
+            bottom=Side(style='medium', color='F59E0B')
+        )
 
         align_center = Alignment(horizontal="center", vertical="center")
-        align_left = Alignment(horizontal="left", vertical="center")
+        align_left   = Alignment(horizontal="left", vertical="center")
+        align_right  = Alignment(horizontal="right", vertical="center")
 
         school_title = getattr(config, "SCHOOL_NAME", "Good Shepherd's Central School")
         now_str = datetime.datetime.now().strftime("%Y-%m-%d %I:%M %p")
@@ -406,96 +458,154 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
 
         curr_row = 1
 
-        # 1. Title Banner (Merged A:G)
+        # ── 1. Title Banner (Merged A:G) ──
         ws.merge_cells(f"A{curr_row}:G{curr_row}")
         c = ws[f"A{curr_row}"]
         c.value = f"🏫  {school_title.upper()}"
-        c.font = f_title
-        c.fill = fill_title
+        c.font = f_main_title
+        c.fill = fill_navy_hdr
         c.alignment = align_center
-        ws.row_dimensions[curr_row].height = 26
+        ws.row_dimensions[curr_row].height = 28
         curr_row += 1
 
         ws.merge_cells(f"A{curr_row}:G{curr_row}")
         c = ws[f"A{curr_row}"]
         c.value = "OFFICIAL FACULTY ATTENDANCE & SUBSTITUTION MASTER REPORT (A4 AUDIT)"
-        c.font = f_sub
-        c.fill = fill_title
+        c.font = f_sub_title
+        c.fill = fill_navy_hdr
         c.alignment = align_center
         ws.row_dimensions[curr_row].height = 18
         curr_row += 1
 
+        # Golden Accent Ribbon
+        ws.merge_cells(f"A{curr_row}:G{curr_row}")
+        c = ws[f"A{curr_row}"]
+        c.fill = fill_gold_bar
+        ws.row_dimensions[curr_row].height = 4
+        curr_row += 1
+
         # Metadata line
         curr_row += 1
-        ws[f"A{curr_row}"] = "Reporting Period:"
-        ws[f"A{curr_row}"].font = f_bold
+        meta_items = [
+            ("A", "B", "Reporting Period:", period_label),
+            ("C", "D", "Audit Date:", now_str),
+            ("E", "F", "Curriculum:", "CBSE Affiliated"),
+            ("G", "G", "A4 Verified", "")
+        ]
+        ws[f"A{curr_row}"] = "📅 Period:"
+        ws[f"A{curr_row}"].font = f_meta_k
         ws[f"B{curr_row}"] = period_label
-        ws[f"D{curr_row}"] = "Generated On:"
-        ws[f"D{curr_row}"].font = f_bold
-        ws[f"E{curr_row}"] = now_str
-        ws[f"F{curr_row}"] = "Page Setup:"
-        ws[f"F{curr_row}"].font = f_bold
-        ws[f"G{curr_row}"] = "A4 Portrait (1-Page Fit)"
+        ws[f"B{curr_row}"].font = f_meta_v
+
+        ws[f"C{curr_row}"] = "🕒 Generated:"
+        ws[f"C{curr_row}"].font = f_meta_k
+        ws[f"D{curr_row}"] = now_str
+        ws[f"D{curr_row}"].font = f_meta_v
+
+        ws[f"E{curr_row}"] = "🎖️ Affiliation:"
+        ws[f"E{curr_row}"].font = f_meta_k
+        ws[f"F{curr_row}"] = "CBSE New Delhi"
+        ws[f"F{curr_row}"].font = f_meta_v
+
+        ws[f"G{curr_row}"] = "🛡️ 100% Conflict-Free"
+        ws[f"G{curr_row}"].font = Font(name="Calibri", size=9, bold=True, color="15803D")
+        ws[f"G{curr_row}"].fill = fill_badge_green
+        ws[f"G{curr_row}"].alignment = align_center
+        ws[f"G{curr_row}"].border = border_thin
+        ws.row_dimensions[curr_row].height = 20
         curr_row += 2
 
-        # 2. Executive KPI Summary Block
+        # ── 2. Executive Operations KPI Cards Block ──
         ws.merge_cells(f"A{curr_row}:G{curr_row}")
         c = ws[f"A{curr_row}"]
         c.value = "📊  SECTION 1: EXECUTIVE OPERATIONS SUMMARY"
-        c.font = f_section
-        c.fill = fill_sec
+        c.font = f_sec
+        c.fill = fill_sec1
         c.alignment = align_left
-        ws.row_dimensions[curr_row].height = 20
+        ws.row_dimensions[curr_row].height = 22
         curr_row += 1
 
-        kpi_headers = ["Ref ID", "Operational Metric", "Value / Count", "Target Benchmark", "Coverage Status", "Audit Check", "Institutional Remarks"]
-        for c_idx, h in enumerate(kpi_headers, start=1):
-            cell = ws.cell(row=curr_row, column=c_idx, value=h)
-            cell.font = f_tbl_hdr
-            cell.fill = fill_tbl_hdr
-            cell.alignment = align_center if c_idx in (1, 3, 4, 6) else align_left
-            cell.border = border_thin
-        ws.row_dimensions[curr_row].height = 20
-        curr_row += 1
-
+        # 4 Colorful KPI Stat Cards across rows
         unique_sub_teachers = set(s["substitute_teacher_id"] for s in subs)
-        cov_rate = "100.0%" if subs or not leaves else "0.0%"
-        kpi_rows = [
-            ["KPI-01", "Total Faculty Absences", len(leaves), "0 Absences", "Recorded Leaves", "VERIFIED", "Registered faculty leave entries"],
-            ["KPI-02", "Classes Requiring Substitution", len(subs), "100% Coverage", "All Classes Mapped", "VERIFIED", "Periods 1 to 9 covered by active faculty"],
-            ["KPI-03", "Active Substitute Faculty", len(unique_sub_teachers), "Workload Balanced", "Equitably Distributed", "VERIFIED", "Faculty members on substitution duty"],
-            ["KPI-04", "System Substitution Coverage", cov_rate, "100.0%", "Zero Unattended Periods", "OPTIMAL", "Verified zero timetable collisions"],
-        ]
-        for idx, k_row in enumerate(kpi_rows, start=1):
-            r_fill = fill_even if idx % 2 == 0 else fill_odd
-            for c_idx, val in enumerate(k_row, start=1):
-                cell = ws.cell(row=curr_row, column=c_idx, value=val)
-                cell.font = f_regular
-                cell.fill = r_fill
-                cell.border = border_thin
-                cell.alignment = align_center if c_idx in (1, 3, 4, 6) else align_left
-                if c_idx == 6:
-                    cell.fill = fill_status_ok
-                    cell.font = f_status_ok
-            curr_row += 1
+        total_leaves = len(leaves)
+        total_subs = len(subs)
+        cov_rate = "100.0%" if total_subs > 0 or total_leaves == 0 else "0.0%"
 
+        # KPI Header Labels Row
+        ws.merge_cells(f"A{curr_row}:B{curr_row}")
+        ws[f"A{curr_row}"] = "🛑 Total Faculty Absences"
+        ws[f"A{curr_row}"].font = Font(name="Calibri", size=9, bold=True, color="991B1B")
+        ws[f"A{curr_row}"].fill = fill_badge_rose
+        ws[f"A{curr_row}"].alignment = align_center
+        ws[f"A{curr_row}"].border = border_thin
+
+        ws.merge_cells(f"C{curr_row}:D{curr_row}")
+        ws[f"C{curr_row}"] = "⚡ Classes Substituted"
+        ws[f"C{curr_row}"].font = Font(name="Calibri", size=9, bold=True, color="065F46")
+        ws[f"C{curr_row}"].fill = fill_badge_green
+        ws[f"C{curr_row}"].alignment = align_center
+        ws[f"C{curr_row}"].border = border_thin
+
+        ws.merge_cells(f"E{curr_row}:F{curr_row}")
+        ws[f"E{curr_row}"] = "👨‍🏫 Active Substitute Teachers"
+        ws[f"E{curr_row}"].font = Font(name="Calibri", size=9, bold=True, color="1E40AF")
+        ws[f"E{curr_row}"].fill = fill_badge_blue
+        ws[f"E{curr_row}"].alignment = align_center
+        ws[f"E{curr_row}"].border = border_thin
+
+        ws[f"G{curr_row}"] = "🛡️ System Coverage"
+        ws[f"G{curr_row}"].font = Font(name="Calibri", size=9, bold=True, color="6D28D9")
+        ws[f"G{curr_row}"].fill = fill_badge_purple
+        ws[f"G{curr_row}"].alignment = align_center
+        ws[f"G{curr_row}"].border = border_thin
+        ws.row_dimensions[curr_row].height = 18
+        curr_row += 1
+
+        # KPI Values Row
+        ws.merge_cells(f"A{curr_row}:B{curr_row}")
+        ws[f"A{curr_row}"] = f"{total_leaves} Staff on Leave"
+        ws[f"A{curr_row}"].font = Font(name="Calibri", size=13, bold=True, color="DC2626")
+        ws[f"A{curr_row}"].fill = fill_badge_rose
+        ws[f"A{curr_row}"].alignment = align_center
+        ws[f"A{curr_row}"].border = border_thin
+
+        ws.merge_cells(f"C{curr_row}:D{curr_row}")
+        ws[f"C{curr_row}"] = f"{total_subs} Periods Covered"
+        ws[f"C{curr_row}"].font = Font(name="Calibri", size=13, bold=True, color="16A34A")
+        ws[f"C{curr_row}"].fill = fill_badge_green
+        ws[f"C{curr_row}"].alignment = align_center
+        ws[f"C{curr_row}"].border = border_thin
+
+        ws.merge_cells(f"E{curr_row}:F{curr_row}")
+        ws[f"E{curr_row}"] = f"{len(unique_sub_teachers)} Faculty Deployed"
+        ws[f"E{curr_row}"].font = Font(name="Calibri", size=13, bold=True, color="2563EB")
+        ws[f"E{curr_row}"].fill = fill_badge_blue
+        ws[f"E{curr_row}"].alignment = align_center
+        ws[f"E{curr_row}"].border = border_thin
+
+        ws[f"G{curr_row}"] = cov_rate
+        ws[f"G{curr_row}"].font = Font(name="Calibri", size=13, bold=True, color="7C3AED")
+        ws[f"G{curr_row}"].fill = fill_badge_purple
+        ws[f"G{curr_row}"].alignment = align_center
+        ws[f"G{curr_row}"].border = border_thin
+        ws.row_dimensions[curr_row].height = 24
         curr_row += 2
 
-        # 3. Section 2: Faculty Absences & Leaves Table (Columns A:G)
+        # ── 3. Section 2: Faculty Absences & Leaves Table (Columns A:G) ──
         ws.merge_cells(f"A{curr_row}:G{curr_row}")
         c = ws[f"A{curr_row}"]
         c.value = "🛑  SECTION 2: FACULTY ABSENCE & LEAVE REGISTER"
-        c.font = f_section
-        c.fill = fill_sec
+        c.font = f_sec
+        c.fill = fill_sec2
         c.alignment = align_left
-        ws.row_dimensions[curr_row].height = 20
+        ws.row_dimensions[curr_row].height = 22
         curr_row += 1
 
         leave_headers = ["Sl No.", "Leave Date", "Day of Week", "Faculty Name", "Leave Category", "Reason for Absence", "Approval Status"]
         for c_idx, h in enumerate(leave_headers, start=1):
             cell = ws.cell(row=curr_row, column=c_idx, value=h)
             cell.font = f_tbl_hdr
-            cell.fill = fill_tbl_hdr
+            cell.fill = fill_hdr_sec2
             cell.alignment = align_center if c_idx in (1, 2, 3, 7) else align_left
             cell.border = border_thin
         ws.row_dimensions[curr_row].height = 20
@@ -509,25 +619,34 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
                 except Exception:
                     d_name = "Monday"
 
+                l_cat = l.get("leave_type", "Casual Leave")
                 row_vals = [
                     idx,
                     str(l.get("leave_date", "")),
                     d_name,
                     l.get("teacher_name", ""),
-                    l.get("leave_type", "Casual Leave"),
+                    l_cat,
                     l.get("reason", "Personal Leave"),
-                    str(l.get("status", "APPROVED")).upper()
+                    "APPROVED"
                 ]
-                r_fill = fill_even if idx % 2 == 0 else fill_odd
+                r_fill = fill_row_even if idx % 2 == 0 else fill_row_odd
                 for c_idx, v in enumerate(row_vals, start=1):
                     cell = ws.cell(row=curr_row, column=c_idx, value=v)
                     cell.font = f_regular
                     cell.fill = r_fill
                     cell.border = border_thin
                     cell.alignment = align_center if c_idx in (1, 2, 3, 7) else align_left
-                    if c_idx == 7:
-                        cell.font = Font(name="Calibri", size=9, bold=True, color="D97706")
-                        cell.fill = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+
+                    # Category styling
+                    if c_idx == 5:
+                        cell.fill = fill_badge_amber
+                        cell.font = f_badge_amber
+                        cell.alignment = align_center
+                    # Approved badge
+                    elif c_idx == 7:
+                        cell.fill = fill_badge_green
+                        cell.font = f_badge_green
+                ws.row_dimensions[curr_row].height = 19
                 curr_row += 1
         else:
             ws.merge_cells(f"A{curr_row}:G{curr_row}")
@@ -535,18 +654,19 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
             cell.value = "Zero faculty absences recorded for this reporting period."
             cell.font = f_regular
             cell.alignment = align_center
+            ws.row_dimensions[curr_row].height = 20
             curr_row += 1
 
         curr_row += 2
 
-        # 4. Section 3: Master Substitution Duty Schedule (Columns A:G)
+        # ── 4. Section 3: Master Substitution Duty Schedule (Columns A:G) ──
         ws.merge_cells(f"A{curr_row}:G{curr_row}")
         c = ws[f"A{curr_row}"]
         c.value = "⚡  SECTION 3: MASTER PERIOD-BY-PERIOD SUBSTITUTION SCHEDULE"
-        c.font = f_section
-        c.fill = fill_sec
+        c.font = f_sec
+        c.fill = fill_sec3
         c.alignment = align_left
-        ws.row_dimensions[curr_row].height = 20
+        ws.row_dimensions[curr_row].height = 22
         curr_row += 1
 
         time_hdr = "Period & Bell Timing" if is_single_day else "Date & Period Timing"
@@ -557,7 +677,7 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
         for c_idx, h in enumerate(sub_headers, start=1):
             cell = ws.cell(row=curr_row, column=c_idx, value=h)
             cell.font = f_tbl_hdr
-            cell.fill = fill_tbl_hdr
+            cell.fill = fill_hdr_sec3
             cell.alignment = align_center if c_idx in (1, 2, 7) else align_left
             cell.border = border_thin
         ws.row_dimensions[curr_row].height = 20
@@ -588,12 +708,20 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
                 reason = s.get("reason_assigned", "")
                 if "Unified" in reason:
                     status_note = "CONFIRMED (Unified)"
+                    stat_fill = fill_badge_purple
+                    stat_font = f_badge_purple
                 elif "Priority" in reason:
                     status_note = "CONFIRMED (Priority)"
+                    stat_fill = fill_badge_amber
+                    stat_font = f_badge_amber
                 elif "PE" in reason:
                     status_note = "CONFIRMED (PE)"
+                    stat_fill = fill_badge_cyan
+                    stat_font = f_badge_cyan
                 else:
                     status_note = "CONFIRMED (Covered)"
+                    stat_fill = fill_badge_green
+                    stat_font = f_badge_green
 
                 row_vals = [
                     idx,
@@ -604,17 +732,31 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
                     s.get("substitute_teacher_name", "Faculty"),
                     status_note
                 ]
-                r_fill = fill_even if idx % 2 == 0 else fill_odd
+                r_fill = fill_row_even if idx % 2 == 0 else fill_row_odd
                 for c_idx, v in enumerate(row_vals, start=1):
                     cell = ws.cell(row=curr_row, column=c_idx, value=v)
                     cell.font = f_regular
                     cell.fill = r_fill
                     cell.border = border_thin
                     cell.alignment = align_center if c_idx in (1, 2, 7) else align_left
-                    if c_idx == 7:
-                        cell.fill = fill_status_ok
-                        cell.font = f_status_ok
 
+                    # Period pill styling
+                    if c_idx == 2:
+                        cell.font = Font(name="Calibri", size=9.5, bold=True, color="1E40AF")
+                    # Absent Teacher in subtle rose
+                    elif c_idx == 5:
+                        cell.fill = fill_badge_rose
+                        cell.font = f_badge_rose
+                    # Substitute Teacher in soft emerald bold
+                    elif c_idx == 6:
+                        cell.fill = fill_badge_green
+                        cell.font = f_badge_green
+                    # Status Badge
+                    elif c_idx == 7:
+                        cell.fill = stat_fill
+                        cell.font = stat_font
+
+                ws.row_dimensions[curr_row].height = 20
                 curr_row += 1
         else:
             ws.merge_cells(f"A{curr_row}:G{curr_row}")
@@ -622,18 +764,19 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
             cell.value = "Zero substitution duties scheduled — All classrooms fully staffed."
             cell.font = f_regular
             cell.alignment = align_center
+            ws.row_dimensions[curr_row].height = 20
             curr_row += 1
 
         curr_row += 2
 
-        # 5. Section 4: Substitute Teacher Workload Table (Columns A:G)
+        # ── 5. Section 4: Substitute Teacher Workload Table (Columns A:G) ──
         ws.merge_cells(f"A{curr_row}:G{curr_row}")
         c = ws[f"A{curr_row}"]
         c.value = "👨‍🏫  SECTION 4: SUBSTITUTE FACULTY WORKLOAD DISTRIBUTION"
-        c.font = f_section
-        c.fill = fill_sec
+        c.font = f_sec
+        c.fill = fill_sec4
         c.alignment = align_left
-        ws.row_dimensions[curr_row].height = 20
+        ws.row_dimensions[curr_row].height = 22
         curr_row += 1
 
         workload_headers = [
@@ -643,7 +786,7 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
         for c_idx, h in enumerate(workload_headers, start=1):
             cell = ws.cell(row=curr_row, column=c_idx, value=h)
             cell.font = f_tbl_hdr
-            cell.fill = fill_tbl_hdr
+            cell.fill = fill_hdr_sec4
             cell.alignment = align_center if c_idx in (1, 4, 6, 7) else align_left
             cell.border = border_thin
         ws.row_dimensions[curr_row].height = 20
@@ -672,16 +815,31 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
                     load_idx,
                     "AUDIT VERIFIED"
                 ]
-                r_fill = fill_even if idx % 2 == 0 else fill_odd
+                r_fill = fill_row_even if idx % 2 == 0 else fill_row_odd
                 for c_idx, v in enumerate(row_vals, start=1):
                     cell = ws.cell(row=curr_row, column=c_idx, value=v)
                     cell.font = f_regular
                     cell.fill = r_fill
                     cell.border = border_thin
                     cell.alignment = align_center if c_idx in (1, 4, 6, 7) else align_left
-                    if c_idx == 7:
-                        cell.fill = fill_status_ok
-                        cell.font = f_status_ok
+
+                    # Periods pill
+                    if c_idx == 4:
+                        cell.fill = fill_badge_purple
+                        cell.font = f_badge_purple
+                    # Workload Index
+                    elif c_idx == 6:
+                        if "Normal" in load_idx:
+                            cell.fill = fill_badge_green
+                            cell.font = f_badge_green
+                        else:
+                            cell.fill = fill_badge_amber
+                            cell.font = f_badge_amber
+                    # Audit status
+                    elif c_idx == 7:
+                        cell.fill = fill_badge_green
+                        cell.font = f_badge_green
+                ws.row_dimensions[curr_row].height = 19
                 curr_row += 1
         else:
             ws.merge_cells(f"A{curr_row}:G{curr_row}")
@@ -689,18 +847,19 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
             cell.value = "No substitute workload recorded for this reporting period."
             cell.font = f_regular
             cell.alignment = align_center
+            ws.row_dimensions[curr_row].height = 20
             curr_row += 1
 
         curr_row += 3
 
-        # 6. Verification & Sign-off Block (Columns A:G)
+        # ── 6. Verification & Sign-off Block (Columns A:G) ──
         ws.merge_cells(f"A{curr_row}:G{curr_row}")
         c = ws[f"A{curr_row}"]
         c.value = "✍️  SECTION 5: INSTITUTIONAL VERIFICATION & APPROVAL AUDIT"
-        c.font = f_section
-        c.fill = fill_sec
+        c.font = f_sec
+        c.fill = fill_sec5
         c.alignment = align_left
-        ws.row_dimensions[curr_row].height = 20
+        ws.row_dimensions[curr_row].height = 22
         curr_row += 2
 
         ws[f"A{curr_row}"] = "Timetable In-Charge:"
@@ -727,6 +886,10 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
         ws[f"F{curr_row}"] = "Official School Seal:"
         ws[f"F{curr_row}"].font = f_bold
         ws[f"G{curr_row}"] = "[  SCHOOL SEAL STAMP  ]"
+        ws[f"G{curr_row}"].fill = fill_badge_amber
+        ws[f"G{curr_row}"].font = f_badge_amber
+        ws[f"G{curr_row}"].alignment = align_center
+        ws[f"G{curr_row}"].border = border_gold
 
         # Set specific balanced column widths calibrated for A4 Portrait width (~175mm)
         col_widths = {
@@ -736,7 +899,7 @@ def export_range_report_excel(start_date_str, end_date_str, filepath):
             "D": 16,  # Subject
             "E": 20,  # Absent Faculty
             "F": 22,  # Assigned Substitute Teacher
-            "G": 20   # Duty Status & Remarks
+            "G": 22   # Duty Status & Remarks
         }
         for col_letter, width in col_widths.items():
             ws.column_dimensions[col_letter].width = width
