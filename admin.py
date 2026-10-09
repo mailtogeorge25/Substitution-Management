@@ -4514,14 +4514,14 @@ class AdminDashboard(config.BaseWindow):
         start_str, end_str, label = self._get_report_date_range()
         safe_label = label.replace(" ", "_").replace("—", "").replace("/", "-").strip("_")
         filepath = filedialog.asksaveasfilename(
-            defaultextension=".xlsx",
+            defaultextension=".csv",
             filetypes=[
+                ("A4 CSV File (*.csv)", "*.csv"),
                 ("Excel Spreadsheet (*.xlsx)", "*.xlsx"),
-                ("CSV Data (*.csv)", "*.csv"),
                 ("All Files", "*.*")
             ],
-            initialfile=f"Report_{safe_label}.xlsx",
-            title="Export Substitution Report"
+            initialfile=f"Report_{safe_label}.csv",
+            title="Export Official A4 Substitution Report"
         )
         if filepath:
             if filepath.lower().endswith(".xlsx"):

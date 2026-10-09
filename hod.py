@@ -369,7 +369,7 @@ class HODDashboard(config.BaseWindow):
 
         # Right Export Actions
         Button(
-            top_card, text="📥 Export Clean CSV", font=config.FONT_BODY_BOLD,
+            top_card, text="📥 Export A4 Report", font=config.FONT_BODY_BOLD,
             bg="#10B981", fg="#FFFFFF", bd=0, cursor="hand2", padx=12, pady=4,
             command=self.export_csv_report
         ).pack(side=tk.RIGHT, padx=(6, 0))
@@ -602,19 +602,27 @@ class HODDashboard(config.BaseWindow):
         initial_file = f"GSCS_Substitution_Report_{rdate}.csv"
         filepath = filedialog.asksaveasfilename(
             parent=self,
-            title="Export Clean Principal CSV Report",
+            title="Export Official A4 Principal Report (CSV / Excel)",
             initialfile=initial_file,
             defaultextension=".csv",
-            filetypes=[("CSV Files", "*.csv"), ("All Files", "*.*")]
+            filetypes=[
+                ("A4 CSV File (*.csv)", "*.csv"),
+                ("Excel Spreadsheet (*.xlsx)", "*.xlsx"),
+                ("All Files", "*.*")
+            ]
         )
         if not filepath:
             return
 
-        ok, msg = reports.export_substitution_report_csv(rdate, filepath)
-        if ok:
-            messagebox.showinfo("Export Successful", f"Clean official CSV report saved successfully to:\n\n{filepath}", parent=self)
+        if filepath.lower().endswith(".xlsx"):
+            ok, msg = reports.export_range_report_excel(rdate, rdate, filepath)
         else:
-            messagebox.showerror("Export Failed", f"Could not save CSV report: {msg}", parent=self)
+            ok, msg = reports.export_substitution_report_csv(rdate, filepath)
+
+        if ok:
+            messagebox.showinfo("Export Successful", f"Official A4 printable report saved successfully to:\n\n{filepath}", parent=self)
+        else:
+            messagebox.showerror("Export Failed", f"Could not save report: {msg}", parent=self)
 
     def export_txt_report(self):
         rdate = self.ent_hod_date.get().strip() or datetime.date.today().strftime("%Y-%m-%d")

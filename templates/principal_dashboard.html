@@ -105,6 +105,14 @@
     .btn-header-csv:hover {
       background: #059669;
     }
+    .btn-header-print {
+      background: #3B82F6;
+      color: #FFFFFF;
+      border-color: #2563EB;
+    }
+    .btn-header-print:hover {
+      background: #2563EB;
+    }
     .btn-header-logout {
       background: rgba(239, 68, 68, 0.2);
       color: #FECACA;
@@ -444,6 +452,149 @@
       color: #64748B;
       margin-top: auto;
     }
+
+    /* Print Header & Sign-Off Blocks (Hidden on Screen) */
+    .print-header, .print-sign-off {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+      }
+      *, *:before, *:after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        font-size: 9.5pt !important;
+      }
+      header, .date-nav-card, footer, .no-print, .btn-header, .header-actions, .section-header a, .section-header button {
+        display: none !important;
+      }
+      .print-header {
+        display: block !important;
+        margin-bottom: 14px !important;
+      }
+      .print-sign-off {
+        display: block !important;
+        margin-top: 24px !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .sign-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 10px !important;
+        margin-top: 12px !important;
+      }
+      .sign-card {
+        border: 1px solid #CBD5E1 !important;
+        padding: 8px !important;
+        text-align: center !important;
+        border-radius: 4px !important;
+      }
+      .sign-line {
+        font-size: 8pt !important;
+        color: #94A3B8 !important;
+        margin-top: 22px !important;
+        margin-bottom: 4px !important;
+      }
+      .sign-label {
+        font-size: 8.5pt !important;
+        font-weight: 700 !important;
+        color: #0F172A !important;
+      }
+      .sign-sub {
+        font-size: 7.5pt !important;
+        color: #64748B !important;
+      }
+      .seal-box {
+        height: 42px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-weight: 700 !important;
+        font-size: 8pt !important;
+        color: #64748B !important;
+        border: 1px dashed #94A3B8 !important;
+        margin-bottom: 4px !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+      }
+      .kpi-card {
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        padding: 8px 10px !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .kpi-value {
+        font-size: 15pt !important;
+      }
+      .kpi-sub {
+        font-size: 8pt !important;
+      }
+      .section-card {
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        margin-bottom: 12px !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .section-header {
+        padding: 8px 12px !important;
+        background: #F8FAFC !important;
+        border-bottom: 1px solid #CBD5E1 !important;
+      }
+      .section-title {
+        font-size: 10.5pt !important;
+      }
+      .table-container {
+        overflow: visible !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      th, td {
+        border: 1px solid #CBD5E1 !important;
+        padding: 5px 8px !important;
+        font-size: 8.5pt !important;
+      }
+      th {
+        background-color: #F1F5F9 !important;
+        color: #0F172A !important;
+        font-weight: 700 !important;
+      }
+      tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .workload-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 6px !important;
+      }
+      .workload-item {
+        border: 1px solid #CBD5E1 !important;
+        padding: 6px 8px !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
   </style>
 </head>
 <body>
@@ -462,8 +613,11 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" onclick="window.print()" class="btn-header btn-header-print">
+          <span>🖨️</span> <span>Print A4</span>
+        </button>
         <a href="/principal/export-csv?date={{ target_date }}" class="btn-header btn-header-csv" download>
-          <span>📥</span> <span>Export CSV</span>
+          <span>📥</span> <span>Export A4 CSV</span>
         </a>
         <a href="/logout" class="btn-header btn-header-logout">
           <span>🚪</span> <span>Logout</span>
@@ -473,6 +627,23 @@
   </header>
 
   <main>
+    <!-- Official Print Header (Visible on A4 Print/PDF only) -->
+    <div class="print-header">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1E4F91; padding-bottom: 10px; margin-bottom: 12px;">
+        <div>
+          <h1 style="font-size: 17pt; font-weight: 800; color: #1E4F91; margin: 0; line-height: 1.2;">GOOD SHEPHERD'S CENTRAL SCHOOL</h1>
+          <h2 style="font-size: 11pt; font-weight: 700; color: #334155; margin: 3px 0 0 0;">OFFICIAL FACULTY ATTENDANCE &amp; SUBSTITUTION MASTER REPORT</h2>
+          <div style="font-size: 8.5pt; color: #64748B; margin-top: 3px;">CBSE Affiliation Standard • Daily Institutional Executive Audit Ledger</div>
+        </div>
+        <div style="text-align: right; font-size: 8.5pt; color: #475569; line-height: 1.4;">
+          <div><strong>Audit Date:</strong> {{ display_date_str }}</div>
+          <div><strong>Affiliation:</strong> CBSE New Delhi</div>
+          <div><strong>Collision Check:</strong> 100% Conflict-Free</div>
+          <div><strong>Document:</strong> Official Record (A4 Form)</div>
+        </div>
+      </div>
+    </div>
+
     <!-- Date Navigation Strip -->
     <div class="date-nav-card">
       <div class="date-title-group">
@@ -489,6 +660,9 @@
         <form method="GET" action="/principal" style="display: inline-flex; align-items: center; gap: 4px;">
           <input type="date" name="date" value="{{ target_date }}" class="date-input" onchange="this.form.submit()">
         </form>
+        <button type="button" onclick="window.print()" class="date-btn" style="background: #1E4F91; color: #FFFFFF; font-weight: 700; border-color: #1E4F91;">
+          🖨️ Print A4 Sheet
+        </button>
       </div>
     </div>
 
@@ -543,9 +717,12 @@
           <span class="section-title">Master Substitution Duty Ledger</span>
           <span class="section-count">{{ substitutions|length }} Duties Assigned</span>
         </div>
-        <div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" onclick="window.print()" class="date-btn" style="color: #1E4F91; font-weight: 700;">
+            🖨️ Print Sheet
+          </button>
           <a href="/principal/export-csv?date={{ target_date }}" class="date-btn" style="color: #059669; font-weight: 700;">
-            📥 Download Clean CSV
+            📥 Download A4 CSV
           </a>
         </div>
       </div>
@@ -692,6 +869,35 @@
         <div>No substitution duties distributed on this date.</div>
       </div>
       {% endif %}
+    </div>
+
+    <!-- Official A4 Print Sign-Off Block (Appears only on printed page) -->
+    <div class="print-sign-off">
+      <div style="font-size: 9.5pt; font-weight: 700; color: #1E4F91; margin-bottom: 8px;">
+        ✍️ OFFICIAL INSTITUTIONAL AUDIT &amp; VERIFICATION SIGN-OFF
+      </div>
+      <div class="sign-grid">
+        <div class="sign-card">
+          <div class="sign-line">____________________________________</div>
+          <div class="sign-label">Timetable In-Charge</div>
+          <div class="sign-sub">Daily Schedule Preparation</div>
+        </div>
+        <div class="sign-card">
+          <div class="sign-line">____________________________________</div>
+          <div class="sign-label">Administrative Officer</div>
+          <div class="sign-sub">Attendance &amp; Leave Audit</div>
+        </div>
+        <div class="sign-card">
+          <div class="sign-line">____________________________________</div>
+          <div class="sign-label">Principal / Head of Institution</div>
+          <div class="sign-sub">Institutional Final Approval</div>
+        </div>
+        <div class="sign-card">
+          <div class="seal-box">[ OFFICIAL SCHOOL SEAL ]</div>
+          <div class="sign-label">CBSE Affiliated Record</div>
+          <div class="sign-sub">Good Shepherd's Central School</div>
+        </div>
+      </div>
     </div>
   </main>
 

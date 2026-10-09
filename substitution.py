@@ -463,7 +463,13 @@ def get_substitutions_by_date(sub_date_str):
         SELECT s.*, 
                t_abs.name as absent_teacher_name, 
                t_sub.name as substitute_teacher_name,
-               t_sub.subject as substitute_subject
+               t_sub.subject as substitute_subject,
+               (SELECT room_no FROM timetable tt 
+                WHERE tt.teacher_id = s.absent_teacher_id 
+                  AND tt.period = s.period 
+                  AND tt.class_name = s.class_name 
+                  AND tt.division = s.division 
+                LIMIT 1) as room_no
         FROM substitutions s
         JOIN teachers t_abs ON s.absent_teacher_id = t_abs.teacher_id
         JOIN teachers t_sub ON s.substitute_teacher_id = t_sub.teacher_id
@@ -478,7 +484,13 @@ def get_substitutions_by_date_range(start_date_str, end_date_str):
         SELECT s.*,
                t_abs.name as absent_teacher_name,
                t_sub.name as substitute_teacher_name,
-               t_sub.subject as substitute_subject
+               t_sub.subject as substitute_subject,
+               (SELECT room_no FROM timetable tt 
+                WHERE tt.teacher_id = s.absent_teacher_id 
+                  AND tt.period = s.period 
+                  AND tt.class_name = s.class_name 
+                  AND tt.division = s.division 
+                LIMIT 1) as room_no
         FROM substitutions s
         JOIN teachers t_abs ON s.absent_teacher_id = t_abs.teacher_id
         JOIN teachers t_sub ON s.substitute_teacher_id = t_sub.teacher_id
