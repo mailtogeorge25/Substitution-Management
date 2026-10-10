@@ -116,6 +116,8 @@ def export_database_to_sql(output_file="schema.sql"):
     lines.append("  `status` VARCHAR(20) DEFAULT 'CONFIRMED',")
     lines.append("  `assigned_by` VARCHAR(50) DEFAULT 'ADMIN',")
     lines.append("  `reason_assigned` VARCHAR(255) DEFAULT NULL,")
+    lines.append("  `teacher_confirmed` TINYINT(1) DEFAULT 0,")
+    lines.append("  `teacher_confirmed_at` VARCHAR(30) DEFAULT NULL,")
     lines.append("  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,")
     lines.append("  PRIMARY KEY (`sub_id`),")
     lines.append("  UNIQUE KEY `unique_sub_subject_slot` (`class_name`, `division`, `sub_date`, `period`, `absent_teacher_id`),")

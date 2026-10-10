@@ -1,7 +1,7 @@
 -- ============================================================================
 -- CBSE CLASS 12 COMPUTER SCIENCE PROJECT
 -- SCHOOL STAFF MANAGEMENT, TIMETABLE & SUBSTITUTION SYSTEM
--- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (1281 TIMETABLE SLOTS)
+-- MYSQL DATABASE SCHEMA & FULL LIVE DATA SCRIPT (1286 TIMETABLE SLOTS)
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS `school_management_db` DEFAULT CHARACTER SET utf8mb4;
@@ -101,7 +101,7 @@ CREATE TABLE `substitutions` (
   `assigned_by` VARCHAR(50) DEFAULT 'ADMIN',
   `reason_assigned` VARCHAR(255) DEFAULT NULL,
   `teacher_confirmed` TINYINT(1) DEFAULT 0,
-  `teacher_confirmed_at` TIMESTAMP NULL DEFAULT NULL,
+  `teacher_confirmed_at` VARCHAR(30) DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`sub_id`),
   UNIQUE KEY `unique_sub_subject_slot` (`class_name`, `division`, `sub_date`, `period`, `absent_teacher_id`),
@@ -231,7 +231,7 @@ INSERT INTO `users` (`user_id`, `username`, `password`, `role`, `teacher_id`) VA
 (67, 'jyothi', 'jyothi@123', 'TEACHER', 'T048'),
 (68, 'principal', 'principal123', 'PRINCIPAL', NULL);
 
--- Insert Timetable Slots (1281 Slots)
+-- Insert Timetable Slots (1286 Slots)
 INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_name`, `division`, `subject`, `room_no`) VALUES
 (994, 'T025', 'Monday', 1, '10', 'B', 'Malayalam', 'Class Room'),
 (996, 'T025', 'Monday', 5, '8', 'B', 'Malayalam', 'Class Room'),
@@ -1448,7 +1448,6 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2361, 'T009', 'Friday', 9, '9', 'B', 'IT', '9b'),
 (2362, 'T031', 'Thursday', 5, '12', 'SCI', 'Physics', 'Main Building'),
 (2363, 'T031', 'Thursday', 6, '12', 'SCI', 'Physics', 'Main Building'),
-(2364, 'T031', 'Monday', 8, '11', 'SCI', 'Physics', 'Main Building'),
 (2365, 'T031', 'Thursday', 8, '12', 'SCI', 'Physics', 'Main Building'),
 (2366, 'T031', 'Thursday', 9, '12', 'SCI', 'Physics', 'Main Building'),
 (2368, 'T030', 'Friday', 6, '9', 'A', 'Physical Education', 'Main Building'),
@@ -1513,10 +1512,16 @@ INSERT INTO `timetable` (`timetable_id`, `teacher_id`, `day`, `period`, `class_n
 (2434, 'T032', 'Thursday', 9, '1', 'B', 'Art', 'art'),
 (2435, 'T024', 'Thursday', 1, '8', 'C', 'Maths', '8c'),
 (2436, 'T024', 'Friday', 1, '8', 'C', 'Maths', '8c'),
-(2437, 'T044', 'Wednesday', 1, '12', 'SCI', 'English', '12sci');
+(2437, 'T044', 'Wednesday', 1, '12', 'SCI', 'English', '12sci'),
+(2444, 'T041', 'Saturday', 1, '10', 'A', 'Physical Education', 'Ground'),
+(2445, 'T031', 'Monday', 8, '11', 'SCI', 'Physics', '11sci'),
+(2446, 'T014', 'Monday', 3, '9', 'A', 'Social Science', '9a'),
+(2447, 'T044', 'Wednesday', 5, '9', 'A', 'English', '9a'),
+(2448, 'T044', 'Friday', 6, '9', 'B', 'English', '9b'),
+(2449, 'T048', 'Tuesday', 3, '7', 'C', 'Maths', '7c');
 
 -- Insert Teacher Priority Classes (1 Entries)
 INSERT INTO `teacher_priority_class` (`teacher_id`, `class_name`, `division`) VALUES
-('T002', '10', 'A');
+('T036', '10', 'A');
 
 COMMIT;
