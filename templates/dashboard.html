@@ -832,18 +832,30 @@
       try {
         const res = await fetch("/api/confirm-substitution", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
           body: JSON.stringify({ sub_id: subId })
         });
-        const data = await res.json();
-        if (data.success) {
+
+        let data;
+        const textResp = await res.text();
+        try {
+          data = JSON.parse(textResp);
+        } catch (jsonErr) {
+          throw new Error("Server response was not valid JSON. Please check server status or re-login.");
+        }
+
+        if (data && data.success) {
           showToast("✅ Duty confirmed! Administration notified.");
+          const confirmedTime = data.confirmed_at ? ` (${data.confirmed_at})` : "";
           const ackRow = document.getElementById(`sub-ack-row-${subId}`);
           if (ackRow) {
             ackRow.innerHTML = `
               <div class="duty-confirmed-badge">
                 <span>✅</span>
-                <span>Duty Confirmed &amp; Acknowledged</span>
+                <span>Duty Confirmed &amp; Acknowledged${confirmedTime}</span>
               </div>
               <span style="font-size: 11px; color: #059669; font-weight: 600;">Administration notified ✔</span>
             `;
@@ -852,19 +864,19 @@
           if (periodAck) {
             periodAck.innerHTML = `
               <span class="duty-confirmed-badge" style="padding: 3px 8px; font-size: 11px;">
-                <span>✅</span> Confirmed &amp; Acknowledged
+                <span>✅</span> Confirmed &amp; Acknowledged${confirmedTime}
               </span>
             `;
           }
         } else {
-          alert(data.message || "Could not confirm substitution duty.");
+          alert((data && data.message) || "Could not confirm substitution duty.");
           if (btn) {
             btn.disabled = false;
             btn.innerHTML = `<span>✔</span> <span>Confirm Acceptance</span>`;
           }
         }
       } catch (err) {
-        alert("Network error: " + err.message);
+        alert("Confirmation notice: " + err.message);
         if (btn) {
           btn.disabled = false;
           btn.innerHTML = `<span>✔</span> <span>Confirm Acceptance</span>`;

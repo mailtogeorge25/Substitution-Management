@@ -405,22 +405,30 @@ def api_set_priority_class():
 @login_required
 def api_confirm_substitution():
     """Allows assigned teacher to confirm acceptance of a substitution duty."""
-    teacher_id = session.get("teacher_id")
-    if not teacher_id:
-        return jsonify({"success": False, "message": "Unauthorized: Please log in."}), 401
-
-    data = request.get_json(silent=True) or request.form
-    sub_id = data.get("sub_id")
-    if not sub_id:
-        return jsonify({"success": False, "message": "Missing substitution ID."}), 400
-
     try:
-        sub_id = int(sub_id)
-    except (ValueError, TypeError):
-        return jsonify({"success": False, "message": "Invalid substitution ID format."}), 400
+        teacher_id = session.get("teacher_id")
+        if not teacher_id:
+            return jsonify({"success": False, "message": "Unauthorized: Please log in."}), 401
 
-    success, msg = substitution.confirm_substitution_by_teacher(sub_id, teacher_id)
-    return jsonify({"success": success, "message": msg})
+        data = request.get_json(silent=True) or request.form or {}
+        sub_id = data.get("sub_id")
+        if not sub_id:
+            return jsonify({"success": False, "message": "Missing substitution ID."}), 400
+
+        try:
+            sub_id = int(sub_id)
+        except (ValueError, TypeError):
+            return jsonify({"success": False, "message": "Invalid substitution ID format."}), 400
+
+        success, msg = substitution.confirm_substitution_by_teacher(sub_id, teacher_id)
+        now_time = datetime.datetime.now().strftime("%H:%M")
+        return jsonify({
+            "success": success,
+            "message": msg,
+            "confirmed_at": now_time
+        })
+    except Exception as e:
+        return jsonify({"success": False, "message": f"Server processing error: {str(e)}"}), 500
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5050))

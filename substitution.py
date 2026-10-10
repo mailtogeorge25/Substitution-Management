@@ -536,8 +536,11 @@ def confirm_substitution_by_teacher(sub_id, teacher_id):
     sub = database.fetch_one("SELECT * FROM substitutions WHERE sub_id = %s", (sub_id,))
     if not sub:
         return False, "Substitution assignment not found."
-    if int(sub["substitute_teacher_id"]) != int(teacher_id):
-        return False, "Unauthorized: This substitution duty is not assigned to your account."
+    
+    sub_tid = str(sub.get("substitute_teacher_id") or "").strip().upper()
+    req_tid = str(teacher_id or "").strip().upper()
+    if sub_tid != req_tid:
+        return False, f"Unauthorized: This duty is assigned to {sub_tid}, not {req_tid}."
     
     now_ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     sql = """
