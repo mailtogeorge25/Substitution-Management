@@ -70,6 +70,33 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
                 continue
 
         # --- CANDIDATE IS COMPLETELY FREE & NON-OVERLAPPING ---
+        # Fetch current substitution duties taken today by this candidate
+        sub_count_row = database.fetch_one(
+            "SELECT COUNT(*) as count FROM substitutions WHERE substitute_teacher_id = %s AND sub_date = %s AND status = 'CONFIRMED'",
+            (tid, sub_date_str)
+        )
+        subs_today = sub_count_row["count"] if sub_count_row else 0
+
+        # Conflict Filter 4: Physical Education (PT) Duty Quota Cap
+        is_pe_teacher = is_physical_education_teacher(tsubject)
+        is_subject_pe = is_physical_education_teacher(subject)
+
+        # If this is an academic class (not PE), enforce strict daily caps on PT substitutions
+        if is_pe_teacher and not is_subject_pe:
+            max_pe_per_teacher = getattr(config, "MAX_PE_SUBS_PER_TEACHER_PER_DAY", 1)
+            if subs_today >= max_pe_per_teacher:
+                continue  # Disqualify: PT teacher has completed maximum allowed duties today
+
+            max_total_pe = getattr(config, "MAX_TOTAL_PE_SUBS_PER_DAY", 2)
+            pe_today_row = database.fetch_one("""
+                SELECT COUNT(*) as cnt FROM substitutions s
+                JOIN teachers tr ON s.substitute_teacher_id = tr.teacher_id
+                WHERE s.sub_date = %s AND s.status = 'CONFIRMED'
+                  AND (LOWER(tr.subject) LIKE '%physical education%' OR LOWER(tr.subject) LIKE '%p.e%' OR LOWER(tr.subject) LIKE '%pet%' OR LOWER(tr.subject) LIKE '%sports%' OR LOWER(tr.subject) = 'pt')
+            """, (sub_date_str,))
+            if pe_today_row and pe_today_row["cnt"] >= max_total_pe:
+                continue  # Disqualify: Daily school-wide PT substitution limit reached
+
         score = 0
         reasons = []
 
@@ -98,16 +125,17 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             score += 50
             reasons.append(f"Teaches {tsubject}")
 
-        # Rule PE: Physical Education Universal Substitution
-        # Physical Education teachers can substitute all classes across all grades (PT/Sports/Activity)
-        # with dynamic randomized priority boost ensuring fair, randomized distribution across classes and grades.
-        is_pe_teacher = is_physical_education_teacher(tsubject)
+        # Rule PE: Physical Education Substitution (Regulated & Calibrated)
         if is_pe_teacher and getattr(config, "ENABLE_PE_UNIVERSAL_SUBSTITUTION", True):
-            min_b = getattr(config, "PE_RANDOM_MIN_BOOST", 40)
-            max_b = getattr(config, "PE_RANDOM_MAX_BOOST", 110)
-            pe_boost = random.randint(min_b, max_b)
+            if is_subject_pe:
+                pe_boost = 60
+                reasons.append(f"🏅 PE Specialist for Physical Education Class (+{pe_boost})")
+            else:
+                min_b = getattr(config, "PE_RANDOM_MIN_BOOST", 12)
+                max_b = getattr(config, "PE_RANDOM_MAX_BOOST", 25)
+                pe_boost = random.randint(min_b, max_b)
+                reasons.append(f"🏅 Physical Education Activity Fallback (+{pe_boost})")
             score += pe_boost
-            reasons.append(f"🏅 Physical Education (Universal Substitution to All Classes, roll: +{pe_boost})")
 
         # Rule 3: Other Free Teacher
         if not is_same_class and not is_same_subject and not is_priority_request and not is_pe_teacher:
@@ -115,14 +143,8 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
             reasons.append(f"Free in Period {period}")
 
         # Rule 4: Substitution Workload Balancing
-        sub_count_row = database.fetch_one(
-            "SELECT COUNT(*) as count FROM substitutions WHERE substitute_teacher_id = %s AND sub_date = %s AND status = 'CONFIRMED'",
-            (tid, sub_date_str)
-        )
-        subs_today = sub_count_row["count"] if sub_count_row else 0
-
-        # Workload penalty (-15 points per sub today)
-        score -= (subs_today * 15)
+        penalty_per_sub = 40 if is_pe_teacher else 15
+        score -= (subs_today * penalty_per_sub)
 
         # Priority Rating Label
         if is_priority_request:
@@ -130,7 +152,7 @@ def get_substitute_candidates(absent_teacher_id, sub_date_str, period, class_nam
         elif is_same_class:
             priority = "High"
         elif is_pe_teacher:
-            priority = "PE / Sports (Universal)"
+            priority = "PE Specialist" if is_subject_pe else "PE / Sports (Activity)"
         elif is_same_subject:
             priority = "Medium"
         else:
