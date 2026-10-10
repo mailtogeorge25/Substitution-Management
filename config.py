@@ -885,10 +885,10 @@ AFTERNOON_FIRST_PERIOD = 6 # periods 6-9 are afternoon
 # Physical Education (PE / Sports / PT) Regulated Substitution Policy
 # Limits PT substitutions so academic classes remain academically staffed.
 ENABLE_PE_UNIVERSAL_SUBSTITUTION = True
-MAX_PE_SUBS_PER_TEACHER_PER_DAY = 1  # Strict limit: Max 1 substitution duty per PT teacher per day
-MAX_TOTAL_PE_SUBS_PER_DAY = 2        # Strict limit: Max 2 PT substitutions across the entire school per day
-PE_RANDOM_MIN_BOOST = 12             # Calibrated moderate boost: Academic faculty are preferred first
-PE_RANDOM_MAX_BOOST = 25
+MAX_PE_SUBS_PER_TEACHER_PER_DAY = 2  # Allows up to 2 substitution duties per PT teacher per day
+MAX_TOTAL_PE_SUBS_PER_DAY = 3        # Allows up to 3 PT substitutions across the school per day
+PE_RANDOM_MIN_BOOST = 15             # Balanced boost: Academic faculty (+50/+100) take precedence
+PE_RANDOM_MAX_BOOST = 30
 
 # DatePicker Widget Export
 from datepicker import DatePickerEntry, CalendarPopup
