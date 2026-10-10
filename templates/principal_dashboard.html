@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#1E4F91">
   <title>Principal Executive Suite - Good Shepherd's Central School</title>
+  <!-- Chart.js for Colourful Interactive Visual Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -112,6 +114,14 @@
     }
     .btn-header-excel:hover {
       background: #047857;
+    }
+    .btn-header-pdf {
+      background: #DC2626;
+      color: #FFFFFF;
+      border-color: #B91C1C;
+    }
+    .btn-header-pdf:hover {
+      background: #B91C1C;
     }
     .btn-header-print {
       background: #3B82F6;
@@ -731,6 +741,9 @@
         <button type="button" onclick="window.print()" class="btn-header btn-header-print">
           <span>🖨️</span> <span>Print A4</span>
         </button>
+        <a href="/principal/export-pdf?date={{ target_date }}" class="btn-header btn-header-pdf" download>
+          <span>📄</span> <span>Export PDF</span>
+        </a>
         <a href="/principal/export-excel?date={{ target_date }}" class="btn-header btn-header-excel" download>
           <span>📊</span> <span>Export Excel</span>
         </a>
@@ -830,6 +843,42 @@
       </div>
     </div>
 
+    <!-- Section 0: Executive Visual Intelligence & Analytics (Powered by Chart.js) -->
+    <div class="section-card" id="analyticsCard" style="background: #FFFFFF; border-radius: 14px; padding: 20px; margin-bottom: 24px; border: 1px solid #E2E8F0; box-shadow: 0 1px 4px rgba(0,0,0,0.04);">
+      <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #F1F5F9; padding-bottom: 10px;">
+        <div class="section-title-wrap" style="display: flex; align-items: center; gap: 8px;">
+          <span>📈</span>
+          <span class="section-title" style="font-size: 16px; font-weight: 700; color: #0F172A;">Visual Analytics &amp; Operations Intelligence</span>
+          <span class="section-count" style="background: #EFF6FF; color: #1D4ED8; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 9999px;">Powered by Chart.js</span>
+        </div>
+        <div style="font-size: 12px; color: #64748B; font-weight: 600;">
+          Live Institution Attendance &amp; Period Workload Distribution
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+        <!-- Donut Chart: Coverage & Attendance -->
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: center;">
+          <div style="font-size: 13px; font-weight: 700; color: #1E293B; margin-bottom: 12px; align-self: flex-start;">
+            🍩 Faculty Attendance &amp; Duty Breakdown
+          </div>
+          <div style="position: relative; width: 100%; max-width: 280px; height: 210px;">
+            <canvas id="attendanceDonutChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Bar Chart: Period Substitution Demand -->
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column;">
+          <div style="font-size: 13px; font-weight: 700; color: #1E293B; margin-bottom: 12px;">
+            📊 Period-by-Period Substitution Frequency
+          </div>
+          <div style="position: relative; width: 100%; height: 210px;">
+            <canvas id="periodBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Section 1: Redesigned Principal Master Substitution Schedule -->
     <div class="section-card">
       <div class="section-header">
@@ -842,10 +891,13 @@
           <button type="button" onclick="window.print()" class="date-btn" style="color: #1E4F91; font-weight: 700;">
             🖨️ Print Sheet
           </button>
-          <a href="/principal/export-excel?date={{ target_date }}" class="date-btn" style="color: #047857; font-weight: 700; border-color: #10B981; background: #ECFDF5;">
+          <a href="/principal/export-pdf?date={{ target_date }}" class="date-btn" style="color: #B91C1C; font-weight: 700; border-color: #F87171; background: #FEF2F2;" download>
+            📄 Download PDF
+          </a>
+          <a href="/principal/export-excel?date={{ target_date }}" class="date-btn" style="color: #047857; font-weight: 700; border-color: #10B981; background: #ECFDF5;" download>
             📊 Download Excel
           </a>
-          <a href="/principal/export-csv?date={{ target_date }}" class="date-btn" style="color: #059669; font-weight: 700;">
+          <a href="/principal/export-csv?date={{ target_date }}" class="date-btn" style="color: #059669; font-weight: 700;" download>
             📥 Download CSV
           </a>
         </div>
@@ -862,6 +914,7 @@
               <th>Duty Reassignment (Absent → Substitute)</th>
               <th>Room</th>
               <th>Assignment Details</th>
+              <th>Faculty Confirmation</th>
             </tr>
           </thead>
           <tbody>
@@ -896,6 +949,20 @@
                 <span class="tag-note">🏅 PE Universal</span>
                 {% else %}
                 <span style="font-size: 12px; color: #64748B;">{{ s.reason_assigned or 'Standard Substitution' }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if s.teacher_confirmed %}
+                <span class="badge-confirmed-ack" style="background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; font-weight: 700; font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
+                  <span>✅</span> Confirmed
+                  {% if s.teacher_confirmed_at %}
+                  <span style="font-size: 9.5px; opacity: 0.8; font-weight: normal;">({{ s.teacher_confirmed_at.strftime('%H:%M') if s.teacher_confirmed_at.strftime is defined else s.teacher_confirmed_at }})</span>
+                  {% endif %}
+                </span>
+                {% else %}
+                <span class="badge-pending-ack" style="background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; font-weight: 700; font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
+                  <span>⏳</span> Awaiting Ack
+                </span>
                 {% endif %}
               </td>
             </tr>
@@ -1029,5 +1096,101 @@
     Institutional Audit Suite • Good Shepherd's Central School • Read-Only Executive Mode
   </footer>
 
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      // 1. Data extraction from backend template
+      const facultyPresent = {{ faculty_present_count }};
+      const facultyAbsent = {{ faculty_absent_count }};
+      const substitutionsCount = {{ substitutions_count }};
+
+      // 2. Attendance & Deployment Donut Chart
+      const donutCtx = document.getElementById("attendanceDonutChart");
+      if (donutCtx) {
+        new Chart(donutCtx, {
+          type: "doughnut",
+          data: {
+            labels: ["Present Faculty", "On Leave", "Active Substitutions"],
+            datasets: [{
+              data: [facultyPresent, facultyAbsent, substitutionsCount],
+              backgroundColor: ["#10B981", "#EF4444", "#3B82F6"],
+              hoverBackgroundColor: ["#059669", "#DC2626", "#2563EB"],
+              borderWidth: 2,
+              borderColor: "#FFFFFF"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: {
+                  boxWidth: 12,
+                  font: { size: 11, weight: "bold" },
+                  color: "#334155"
+                }
+              }
+            },
+            cutout: "65%"
+          }
+        });
+      }
+
+      // 3. Period-by-Period Substitution Demand Bar Chart
+      const periodCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      {% for s in substitutions %}
+        const pNum = parseInt("{{ s.period }}", 10);
+        if (pNum >= 1 && pNum <= 9) {
+          periodCounts[pNum - 1] += 1;
+        }
+      {% endfor %}
+
+      const barCtx = document.getElementById("periodBarChart");
+      if (barCtx) {
+        new Chart(barCtx, {
+          type: "bar",
+          data: {
+            labels: ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"],
+            datasets: [{
+              label: "Substitutions Arranged",
+              data: periodCounts,
+              backgroundColor: [
+                "#3B82F6", "#6366F1", "#8B5CF6", "#A855F7",
+                "#EC4899", "#F43F5E", "#F97316", "#EAB308", "#10B981"
+              ],
+              borderRadius: 6,
+              borderWidth: 1,
+              borderColor: "rgba(0,0,0,0.05)"
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  stepSize: 1,
+                  font: { size: 11, weight: "bold" },
+                  color: "#64748B"
+                },
+                grid: { color: "#F1F5F9" }
+              },
+              x: {
+                ticks: {
+                  font: { size: 11, weight: "bold" },
+                  color: "#334155"
+                },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+    });
+  </script>
 </body>
 </html>

@@ -514,13 +514,41 @@ def get_leave_summary_by_range(start_date_str, end_date_str):
 def get_substitutions_by_teacher(teacher_id, sub_date_str):
     """Retrieve substitution duties assigned to a specific teacher on a date."""
     sql = """
-        SELECT s.*, t_abs.name as absent_teacher_name
+        SELECT s.*, t_abs.name as absent_teacher_name,
+               (SELECT room_no FROM timetable tt 
+                WHERE tt.teacher_id = s.absent_teacher_id 
+                  AND tt.period = s.period 
+                  AND tt.class_name = s.class_name 
+                  AND tt.division = s.division 
+                LIMIT 1) as room_no
         FROM substitutions s
         JOIN teachers t_abs ON s.absent_teacher_id = t_abs.teacher_id
         WHERE s.substitute_teacher_id = %s AND s.sub_date = %s AND s.status = 'CONFIRMED'
         ORDER BY s.period ASC
     """
     return database.fetch_all(sql, (teacher_id, sub_date_str))
+
+def confirm_substitution_by_teacher(sub_id, teacher_id):
+    """
+    Allows assigned teacher to confirm acceptance of a substitution duty.
+    Note: Teachers cannot decline substitution duties — confirmation only.
+    """
+    sub = database.fetch_one("SELECT * FROM substitutions WHERE sub_id = %s", (sub_id,))
+    if not sub:
+        return False, "Substitution assignment not found."
+    if int(sub["substitute_teacher_id"]) != int(teacher_id):
+        return False, "Unauthorized: This substitution duty is not assigned to your account."
+    
+    now_ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    sql = """
+        UPDATE substitutions 
+        SET teacher_confirmed = 1, teacher_confirmed_at = %s 
+        WHERE sub_id = %s
+    """
+    success, result = database.execute_query(sql, (now_ts, sub_id))
+    if success:
+        return True, "Substitution duty confirmed and acknowledged successfully."
+    return False, f"Database error: {result}"
 
 def cancel_substitution(sub_id):
     """Cancel a substitution duty."""

@@ -4336,7 +4336,7 @@ class AdminDashboard(config.BaseWindow):
         self._rpt_table_frame = tk.Frame(main_card, bg=config.COLOR_CARD_BG)
         self._rpt_table_frame.pack(fill=tk.BOTH, expand=True)
 
-        cols_rpt = ("period", "class", "subject", "absent", "sub", "status")
+        cols_rpt = ("period", "class", "subject", "absent", "sub", "status", "ack")
         self.rpt_tree = ttk.Treeview(self._rpt_table_frame, columns=cols_rpt, show="headings", selectmode="browse")
 
         self.rpt_tree.heading("period", text="Period Bell Timing", anchor=tk.W)
@@ -4345,13 +4345,15 @@ class AdminDashboard(config.BaseWindow):
         self.rpt_tree.heading("absent", text="Absent Faculty", anchor=tk.W)
         self.rpt_tree.heading("sub", text="Assigned Substitute Teacher", anchor=tk.W)
         self.rpt_tree.heading("status", text="Status", anchor=tk.CENTER)
+        self.rpt_tree.heading("ack", text="Faculty Ack", anchor=tk.CENTER)
 
         self.rpt_tree.column("period", width=145, anchor=tk.W)
         self.rpt_tree.column("class", width=110, anchor=tk.CENTER)
         self.rpt_tree.column("subject", width=135, anchor=tk.W)
-        self.rpt_tree.column("absent", width=180, anchor=tk.W)
-        self.rpt_tree.column("sub", width=200, anchor=tk.W)
-        self.rpt_tree.column("status", width=120, anchor=tk.CENTER)
+        self.rpt_tree.column("absent", width=170, anchor=tk.W)
+        self.rpt_tree.column("sub", width=190, anchor=tk.W)
+        self.rpt_tree.column("status", width=110, anchor=tk.CENTER)
+        self.rpt_tree.column("ack", width=110, anchor=tk.CENTER)
 
         self.rpt_tree.tag_configure("confirmed_tag", foreground="#059669")
         self.rpt_tree.tag_configure("even_row", background="#FFFFFF")
@@ -4483,12 +4485,13 @@ class AdminDashboard(config.BaseWindow):
                     sub_str = s.get('substitute_teacher_name', 'Faculty')
 
                     row_tag = "even_row" if idx % 2 == 0 else "odd_row"
+                    ack_str = "✔ Confirmed" if s.get("teacher_confirmed") else "⏳ Awaiting Ack"
                     self.rpt_tree.insert("", tk.END, values=(
-                        p_str, c_str, s.get("subject", ""), abs_str, sub_str, "✔ CONFIRMED"
+                        p_str, c_str, s.get("subject", ""), abs_str, sub_str, "✔ CONFIRMED", ack_str
                     ), tags=(row_tag, "confirmed_tag"))
             else:
                 self.rpt_tree.insert("", tk.END, values=(
-                    "—", "All Classes", "Regular Classes", "0 Staff Absent", "Fully Manned", "✔ ALL CLEAR"
+                    "—", "All Classes", "Regular Classes", "0 Staff Absent", "Fully Manned", "✔ ALL CLEAR", "✔ ON SCHEDULE"
                 ), tags=("confirmed_tag",))
 
     def save_report_txt(self):
@@ -4514,17 +4517,20 @@ class AdminDashboard(config.BaseWindow):
         start_str, end_str, label = self._get_report_date_range()
         safe_label = label.replace(" ", "_").replace("—", "").replace("/", "-").strip("_")
         filepath = filedialog.asksaveasfilename(
-            defaultextension=".csv",
+            defaultextension=".pdf",
             filetypes=[
-                ("A4 CSV File (*.csv)", "*.csv"),
+                ("PDF Document (*.pdf)", "*.pdf"),
                 ("Excel Spreadsheet (*.xlsx)", "*.xlsx"),
+                ("A4 CSV File (*.csv)", "*.csv"),
                 ("All Files", "*.*")
             ],
-            initialfile=f"Report_{safe_label}.csv",
-            title="Export Official A4 Substitution Report"
+            initialfile=f"Report_{safe_label}.pdf",
+            title="Export Official A4 Substitution Report (PDF / Excel / CSV)"
         )
         if filepath:
-            if filepath.lower().endswith(".xlsx"):
+            if filepath.lower().endswith(".pdf"):
+                success, msg = reports.export_range_report_pdf(start_str, end_str, filepath)
+            elif filepath.lower().endswith(".xlsx"):
                 success, msg = reports.export_range_report_excel(start_str, end_str, filepath)
             else:
                 success, msg = reports.export_range_report_csv(start_str, end_str, filepath)

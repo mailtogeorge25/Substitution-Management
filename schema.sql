@@ -100,6 +100,8 @@ CREATE TABLE `substitutions` (
   `status` VARCHAR(20) DEFAULT 'CONFIRMED',
   `assigned_by` VARCHAR(50) DEFAULT 'ADMIN',
   `reason_assigned` VARCHAR(255) DEFAULT NULL,
+  `teacher_confirmed` TINYINT(1) DEFAULT 0,
+  `teacher_confirmed_at` TIMESTAMP NULL DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`sub_id`),
   UNIQUE KEY `unique_sub_subject_slot` (`class_name`, `division`, `sub_date`, `period`, `absent_teacher_id`),

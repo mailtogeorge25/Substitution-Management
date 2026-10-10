@@ -232,6 +232,28 @@ def export_principal_excel():
         )
     return "Failed to generate Excel report", 500
 
+@app.route("/principal/export-pdf")
+@principal_required
+def export_principal_pdf():
+    """One-click download of official institution PDF report for the selected date."""
+    target_date = request.args.get("date", "").strip() or datetime.date.today().strftime("%Y-%m-%d")
+    import tempfile
+    import reports
+    from flask import send_file
+
+    with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:
+        tmp_path = tmp.name
+
+    success, msg = reports.export_range_report_pdf(target_date, target_date, tmp_path)
+    if success and os.path.exists(tmp_path):
+        return send_file(
+            tmp_path,
+            as_attachment=True,
+            download_name=f"GSCS_Substitution_Report_{target_date}.pdf",
+            mimetype="application/pdf"
+        )
+    return f"Failed to generate PDF report: {msg}", 500
+
 @app.route("/dashboard")
 @login_required
 def dashboard():
@@ -288,6 +310,7 @@ def dashboard():
             periods_data.append({
                 "period": p,
                 "is_sub": True,
+                "sub_id": sub.get("sub_id"),
                 "is_regular": False,
                 "class_name": sub["class_name"],
                 "division": sub["division"],
@@ -295,7 +318,9 @@ def dashboard():
                 "room": sub.get("room_no") or "Main Building",
                 "absent_teacher": sub.get("absent_teacher_name") or "Absent Teacher",
                 "badge_text": "SUBSTITUTE",
-                "is_priority_class": False
+                "is_priority_class": False,
+                "teacher_confirmed": bool(sub.get("teacher_confirmed")),
+                "teacher_confirmed_at": str(sub.get("teacher_confirmed_at") or "")
             })
         elif p in slot_map:
             slots_in_p = slot_map[p]
@@ -374,6 +399,27 @@ def api_set_priority_class():
     div = parts[1] if len(parts) > 1 else "A"
 
     success, msg = substitution.set_teacher_priority_class(teacher_id, cname, div)
+    return jsonify({"success": success, "message": msg})
+
+@app.route("/api/confirm-substitution", methods=["POST"])
+@login_required
+def api_confirm_substitution():
+    """Allows assigned teacher to confirm acceptance of a substitution duty."""
+    teacher_id = session.get("teacher_id")
+    if not teacher_id:
+        return jsonify({"success": False, "message": "Unauthorized: Please log in."}), 401
+
+    data = request.get_json(silent=True) or request.form
+    sub_id = data.get("sub_id")
+    if not sub_id:
+        return jsonify({"success": False, "message": "Missing substitution ID."}), 400
+
+    try:
+        sub_id = int(sub_id)
+    except (ValueError, TypeError):
+        return jsonify({"success": False, "message": "Invalid substitution ID format."}), 400
+
+    success, msg = substitution.confirm_substitution_by_teacher(sub_id, teacher_id)
     return jsonify({"success": success, "message": msg})
 
 if __name__ == "__main__":

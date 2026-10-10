@@ -255,6 +255,18 @@ def init_database():
         except Exception:
             pass
 
+        # Migration: Ensure teacher_confirmed and teacher_confirmed_at exist in substitutions
+        try:
+            cursor.execute("""
+                SELECT COUNT(*) FROM information_schema.columns 
+                WHERE table_schema = %s AND table_name = 'substitutions' AND column_name = 'teacher_confirmed'
+            """, (db_name,))
+            row = cursor.fetchone()
+            if not row or row[0] == 0:
+                cursor.execute("ALTER TABLE substitutions ADD COLUMN teacher_confirmed TINYINT(1) DEFAULT 0, ADD COLUMN teacher_confirmed_at TIMESTAMP NULL DEFAULT NULL;")
+        except Exception as e:
+            print(f"Notice during substitutions confirmation columns migration: {e}")
+
         conn.commit()
         cursor.close()
         conn.close()

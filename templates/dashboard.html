@@ -190,6 +190,46 @@
       color: var(--muted);
       line-height: 1.4;
     }
+    .sub-ack-bar {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .duty-confirmed-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #DCFCE7;
+      color: #15803D;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #86EFAC;
+    }
+    .btn-confirm-duty {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
+      transition: all 0.2s;
+    }
+    .btn-confirm-duty:active {
+      transform: scale(0.96);
+    }
 
     /* Date & Day Tabs Slider */
     .day-tabs-scroll {
@@ -543,7 +583,7 @@
         You have been assigned coverage duty on <strong>{{ selected_date }}</strong>:
       </div>
       {% for sub in assigned_substitutions %}
-      <div class="sub-duty-item">
+      <div class="sub-duty-item" id="sub-duty-card-{{ sub.sub_id }}">
         <div class="sub-duty-header">
           <span>Period {{ sub.period }} • Class {{ sub.class_name }}-{{ sub.division }}</span>
           <span style="color: #D97706; font-size: 12px;">{{ sub.subject }}</span>
@@ -553,6 +593,24 @@
           <div>📍 Room: <strong>{{ sub.room_no or 'Main Building' }}</strong></div>
           {% if sub.reason_assigned %}
           <div style="font-size: 11px; color: #92400E; margin-top: 2px;">Note: {{ sub.reason_assigned }}</div>
+          {% endif %}
+        </div>
+        <div class="sub-ack-bar" id="sub-ack-row-{{ sub.sub_id }}">
+          {% if sub.teacher_confirmed %}
+          <div class="duty-confirmed-badge">
+            <span>✅</span>
+            <span>Duty Confirmed &amp; Acknowledged</span>
+            {% if sub.teacher_confirmed_at %}
+            <span style="font-size: 10px; opacity: 0.8; font-weight: normal;">({{ sub.teacher_confirmed_at }})</span>
+            {% endif %}
+          </div>
+          <span style="font-size: 11px; color: #059669; font-weight: 600;">Administration notified ✔</span>
+          {% else %}
+          <button type="button" class="btn-confirm-duty" id="btn-ack-{{ sub.sub_id }}" onclick="confirmSubstitutionDuty({{ sub.sub_id }})">
+            <span>✔</span>
+            <span>Confirm Acceptance</span>
+          </button>
+          <span style="font-size: 11px; color: #B45309; font-weight: 600;">⚠️ Please confirm to notify administration</span>
           {% endif %}
         </div>
       </div>
@@ -621,10 +679,21 @@
               {{ item.badge_text }}
             </span>
           </div>
-          <div class="period-meta">
+          <div class="period-meta" style="flex-wrap: wrap;">
             {% if item.is_sub %}
               <span>⚡ Subbing for: <strong>{{ item.absent_teacher }}</strong></span>
               <span>📍 {{ item.room }}</span>
+              <div id="period-sub-ack-{{ item.sub_id }}" style="width: 100%; margin-top: 4px;">
+                {% if item.teacher_confirmed %}
+                <span class="duty-confirmed-badge" style="padding: 3px 8px; font-size: 11px;">
+                  <span>✅</span> Confirmed &amp; Acknowledged
+                </span>
+                {% elif item.sub_id %}
+                <button type="button" class="btn-confirm-duty" onclick="confirmSubstitutionDuty({{ item.sub_id }})" style="padding: 4px 10px; font-size: 11px;">
+                  <span>✔</span> Confirm Duty
+                </button>
+                {% endif %}
+              </div>
             {% elif item.is_regular %}
               <span>📘 {{ item.subject }}</span>
               <span>📍 {{ item.room }}</span>
@@ -750,6 +819,56 @@
         }
       } catch (err) {
         alert("Network error: " + err.message);
+      }
+    }
+
+    async function confirmSubstitutionDuty(subId) {
+      if (!subId) return;
+      const btn = document.getElementById(`btn-ack-${subId}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span>⏳</span> <span>Confirming...</span>`;
+      }
+      try {
+        const res = await fetch("/api/confirm-substitution", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sub_id: subId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast("✅ Duty confirmed! Administration notified.");
+          const ackRow = document.getElementById(`sub-ack-row-${subId}`);
+          if (ackRow) {
+            ackRow.innerHTML = `
+              <div class="duty-confirmed-badge">
+                <span>✅</span>
+                <span>Duty Confirmed &amp; Acknowledged</span>
+              </div>
+              <span style="font-size: 11px; color: #059669; font-weight: 600;">Administration notified ✔</span>
+            `;
+          }
+          const periodAck = document.getElementById(`period-sub-ack-${subId}`);
+          if (periodAck) {
+            periodAck.innerHTML = `
+              <span class="duty-confirmed-badge" style="padding: 3px 8px; font-size: 11px;">
+                <span>✅</span> Confirmed &amp; Acknowledged
+              </span>
+            `;
+          }
+        } else {
+          alert(data.message || "Could not confirm substitution duty.");
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<span>✔</span> <span>Confirm Acceptance</span>`;
+          }
+        }
+      } catch (err) {
+        alert("Network error: " + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<span>✔</span> <span>Confirm Acceptance</span>`;
+        }
       }
     }
   </script>

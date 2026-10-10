@@ -369,6 +369,12 @@ class HODDashboard(config.BaseWindow):
 
         # Right Export Actions
         Button(
+            top_card, text="📄 Export PDF", font=config.FONT_BODY_BOLD,
+            bg="#DC2626", fg="#FFFFFF", bd=0, cursor="hand2", padx=12, pady=4,
+            command=self.export_pdf_report
+        ).pack(side=tk.RIGHT, padx=(6, 0))
+
+        Button(
             top_card, text="📊 Export Colourful Excel", font=config.FONT_BODY_BOLD,
             bg="#059669", fg="#FFFFFF", bd=0, cursor="hand2", padx=12, pady=4,
             command=self.export_excel_report
@@ -403,7 +409,7 @@ class HODDashboard(config.BaseWindow):
         tab_duties = tk.Frame(self.report_notebook, bg=config.COLOR_CARD_BG, padx=8, pady=8)
         self.report_notebook.add(tab_duties, text="⚡ Master Duty Ledger")
 
-        duties_cols = ("period", "timing", "class", "subject", "absent", "substitute", "room", "status", "notes")
+        duties_cols = ("period", "timing", "class", "subject", "absent", "substitute", "room", "status", "ack", "notes")
         self.tree_duties = ttk.Treeview(tab_duties, columns=duties_cols, show="headings", selectmode="browse")
         self.tree_duties.heading("period", text="Period")
         self.tree_duties.heading("timing", text="Bell Timing")
@@ -413,6 +419,7 @@ class HODDashboard(config.BaseWindow):
         self.tree_duties.heading("substitute", text="Substitute Teacher")
         self.tree_duties.heading("room", text="Room")
         self.tree_duties.heading("status", text="Status")
+        self.tree_duties.heading("ack", text="Faculty Ack")
         self.tree_duties.heading("notes", text="Assignment Details / Notes")
 
         self.tree_duties.column("period", width=65, anchor="center")
@@ -423,6 +430,7 @@ class HODDashboard(config.BaseWindow):
         self.tree_duties.column("substitute", width=150, anchor="w")
         self.tree_duties.column("room", width=80, anchor="center")
         self.tree_duties.column("status", width=85, anchor="center")
+        self.tree_duties.column("ack", width=110, anchor="center")
         self.tree_duties.column("notes", width=220, anchor="w")
 
         sb_dy = ttk.Scrollbar(tab_duties, orient=tk.VERTICAL, command=self.tree_duties.yview)
@@ -547,6 +555,7 @@ class HODDashboard(config.BaseWindow):
             p = s.get("period", 1)
             timing = self.period_timings.get(p, "")
             c_label = f"Class {s.get('class_name')}-{s.get('division')}"
+            ack_status = "✅ Confirmed" if s.get("teacher_confirmed") else "⏳ Pending Ack"
             self.tree_duties.insert("", tk.END, values=(
                 f"P{p}",
                 timing,
@@ -556,6 +565,7 @@ class HODDashboard(config.BaseWindow):
                 s.get("substitute_teacher_name", ""),
                 s.get("room_no") or "Main Bldg",
                 s.get("status", "CONFIRMED"),
+                ack_status,
                 s.get("reason_assigned") or ""
             ))
 
@@ -602,6 +612,28 @@ class HODDashboard(config.BaseWindow):
         report_content = reports.generate_daily_substitution_report_text(rdate)
         self.txt_hod_report.delete("1.0", tk.END)
         self.txt_hod_report.insert(tk.END, report_content)
+
+    def export_pdf_report(self):
+        rdate = self.ent_hod_date.get().strip() or datetime.date.today().strftime("%Y-%m-%d")
+        initial_file = f"GSCS_Substitution_Report_{rdate}.pdf"
+        filepath = filedialog.asksaveasfilename(
+            parent=self,
+            title="Export Publication-Grade Colourful Principal PDF (.pdf)",
+            initialfile=initial_file,
+            defaultextension=".pdf",
+            filetypes=[
+                ("PDF Document (*.pdf)", "*.pdf"),
+                ("All Files", "*.*")
+            ]
+        )
+        if not filepath:
+            return
+
+        ok, msg = reports.export_range_report_pdf(rdate, rdate, filepath)
+        if ok:
+            messagebox.showinfo("Export Successful", f"Colourful A4 Landscape PDF saved successfully to:\n\n{filepath}", parent=self)
+        else:
+            messagebox.showerror("Export Failed", f"Could not save PDF report: {msg}", parent=self)
 
     def export_excel_report(self):
         rdate = self.ent_hod_date.get().strip() or datetime.date.today().strftime("%Y-%m-%d")
